@@ -7,13 +7,22 @@
 
     <h1>{{ recipe.title }}</h1>
     <p class="recipe-meta">
-        {{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию · Порций: {{ recipe.servings }}
+        {{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию
     </p>
 
-    <h2>Ингредиенты</h2>
+    <form method="get" action="/recipes/{{ recipe.id }}">
+        <label>
+            Порций:
+            <input type="number" name="servings" value="{{ servings }}"
+                   min="{{ min_servings }}" max="{{ max_servings }}">
+        </label>
+        <button type="submit">Пересчитать</button>
+    </form>
+
+    <h2>Ингредиенты {{ servings | servings_phrase }}</h2>
     <ul>
-        {% for ingredient in recipe.ingredients %}
-        <li>{{ ingredient.name }} — {{ ingredient.amount }} {{ ingredient.unit }}</li>
+        {% for ingredient in ingredients %}
+        <li>{{ ingredient.name }} — {{ ingredient.amount | amount(ingredient.unit) }}</li>
         {% endfor %}
     </ul>
 

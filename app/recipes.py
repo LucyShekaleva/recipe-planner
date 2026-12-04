@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 
 RECIPES_FILE = Path(__file__).parent.parent / "data" / "recipes.json"
@@ -16,3 +17,19 @@ def get_recipe(recipe_id, path=RECIPES_FILE):
         if recipe["id"] == recipe_id:
             return recipe
     return None
+
+
+def scale_ingredients(recipe, servings):
+    """Пересчитывает ингредиенты рецепта на нужное число порций (ТЗ 5.6).
+
+    Граммы и миллилитры считаются точно, без округления.
+    Штучное (яйца) округляется вверх до целого.
+    """
+    scaled = []
+    for ingredient in recipe["ingredients"]:
+        # Сначала умножаем, потом делим: так меньше ошибок округления в дробях.
+        amount = ingredient["amount"] * servings / recipe["servings"]
+        if ingredient["unit"] == "шт":
+            amount = math.ceil(amount)
+        scaled.append({**ingredient, "amount": amount})
+    return scaled
