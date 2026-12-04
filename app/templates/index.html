@@ -2,6 +2,22 @@
 
 {% block content %}
     <h1>Рецепты</h1>
+
+    <form method="get" action="/" class="filters">
+        <input type="hidden" name="filtered" value="1">
+        <fieldset>
+            <legend>Кухонная техника</legend>
+            {% for item in all_equipment %}
+            <label>
+                <input type="checkbox" name="equipment" value="{{ item }}"{% if item in selected_equipment %} checked{% endif %}>
+                {{ item }}
+            </label>
+            {% endfor %}
+        </fieldset>
+        <button type="submit">Показать рецепты</button>
+    </form>
+
+    {% if recipes %}
     <ul class="recipe-list">
         {% for recipe in recipes %}
         <li class="recipe-card">
@@ -10,4 +26,7 @@
         </li>
         {% endfor %}
     </ul>
+    {% else %}
+    <p class="empty-state">Ничего не нашлось</p>
+    {% endif %}
 {% endblock %}

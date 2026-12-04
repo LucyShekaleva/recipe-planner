@@ -4,6 +4,11 @@ from pathlib import Path
 
 RECIPES_FILE = Path(__file__).parent.parent / "data" / "recipes.json"
 
+EQUIPMENT = [  # ТЗ 5.2
+    "плита", "духовка", "микроволновка", "блендер",
+    "миксер", "мультиварка", "гриль", "пароварка",
+]
+
 
 def load_recipes(path=RECIPES_FILE):
     """Читает рецепты из JSON-файла и возвращает их списком."""
@@ -33,3 +38,9 @@ def scale_ingredients(recipe, servings):
             amount = math.ceil(amount)
         scaled.append({**ingredient, "amount": amount})
     return scaled
+
+
+def filter_by_equipment(recipes, available_equipment):
+    """Оставляет рецепты, для которых есть ВСЯ нужная техника (ТЗ 5.2)."""
+    available = set(available_equipment)
+    return [recipe for recipe in recipes if set(recipe["equipment"]) <= available]

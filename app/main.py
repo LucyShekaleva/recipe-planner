@@ -5,7 +5,13 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.templating import Jinja2Templates
 
 from app.formatting import format_amount, servings_phrase
-from app.recipes import get_recipe, load_recipes, scale_ingredients
+from app.recipes import (
+    EQUIPMENT,
+    filter_by_equipment,
+    get_recipe,
+    load_recipes,
+    scale_ingredients,
+)
 
 DEFAULT_SERVINGS = 2  # ТЗ 5.6
 MIN_SERVINGS = 1
@@ -18,9 +24,25 @@ templates.env.filters["servings_phrase"] = servings_phrase
 
 
 @app.get("/")
-def index(request: Request):
-    recipes = load_recipes()
-    return templates.TemplateResponse(request, "index.html", {"recipes": recipes})
+def index(
+    request: Request,
+    filtered: bool = False,
+    equipment: Annotated[list[str] | None, Query()] = None,
+):
+    # Первый заход (форму ещё не отправляли) — вся техника отмечена (ТЗ 5.2).
+    # Форма отправлена — берём ровно отмеченное, даже если не отмечено ничего.
+    selected_equipment = (equipment or []) if filtered else EQUIPMENT
+
+    recipes = filter_by_equipment(load_recipes(), selected_equipment)
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        {
+            "recipes": recipes,
+            "all_equipment": EQUIPMENT,
+            "selected_equipment": selected_equipment,
+        },
+    )
 
 
 @app.get("/recipes/{recipe_id}")

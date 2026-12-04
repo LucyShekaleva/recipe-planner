@@ -1,6 +1,6 @@
 """Проверки файла data/recipes.json: формат рецептов соответствует ТЗ (раздел 4)."""
 
-from app.recipes import load_recipes
+from app.recipes import EQUIPMENT, load_recipes
 
 REQUIRED_FIELDS = {
     "id",
@@ -17,10 +17,7 @@ REQUIRED_FIELDS = {
     "diets",
 }
 ALLOWED_UNITS = {"г", "мл", "шт"}  # ТЗ 4.3: только базовые единицы
-ALLOWED_EQUIPMENT = {  # ТЗ 5.2
-    "плита", "духовка", "микроволновка", "блендер",
-    "миксер", "мультиварка", "гриль", "пароварка",
-}
+ALLOWED_EQUIPMENT = set(EQUIPMENT)  # ТЗ 5.2
 ALLOWED_COOKING_METHODS = {  # ТЗ 4.2 + «тушение»
     "жарка", "фритюр", "маринование", "копчение", "выпечка", "пюре", "тушение",
 }
