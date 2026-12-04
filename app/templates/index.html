@@ -3,8 +3,23 @@
 <head>
     <meta charset="utf-8">
     <title>Подбор рецептов</title>
+    <style>
+        body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+        .recipe-list { list-style: none; padding: 0; }
+        .recipe-card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+        .recipe-card h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+        .recipe-card p { margin: 0; color: #555; }
+    </style>
 </head>
 <body>
-    <h1>Hello</h1>
+    <h1>Рецепты</h1>
+    <ul class="recipe-list">
+        {% for recipe in recipes %}
+        <li class="recipe-card">
+            <h2>{{ recipe.title }}</h2>
+            <p>{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
+        </li>
+        {% endfor %}
+    </ul>
 </body>
 </html>

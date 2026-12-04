@@ -1,9 +1,6 @@
 """Проверки файла data/recipes.json: формат рецептов соответствует ТЗ (раздел 4)."""
 
-import json
-from pathlib import Path
-
-RECIPES_FILE = Path(__file__).parent.parent / "data" / "recipes.json"
+from app.recipes import load_recipes
 
 REQUIRED_FIELDS = {
     "id",
@@ -28,11 +25,6 @@ ALLOWED_COOKING_METHODS = {  # ТЗ 4.2 + «тушение»
     "жарка", "фритюр", "маринование", "копчение", "выпечка", "пюре", "тушение",
 }
 ALLOWED_DIETS = {"вегетарианское", "веган"}  # ТЗ 4.2
-
-
-def load_recipes():
-    with open(RECIPES_FILE, encoding="utf-8") as file:
-        return json.load(file)
 
 
 def test_file_contains_recipes():
