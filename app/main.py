@@ -1,9 +1,11 @@
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.templating import Jinja2Templates
 
+from app import auth
 from app.formatting import format_amount, servings_phrase
 from app.recipes import (
     EQUIPMENT,
@@ -12,7 +14,14 @@ from app.recipes import (
     load_recipes,
     scale_ingredients,
 )
-from app.schemas import ErrorResponse, RecipeDetail, RecipeList
+from app.schemas import (
+    ErrorResponse,
+    LoginRequest,
+    RecipeDetail,
+    RecipeList,
+    Token,
+    User,
+)
 
 DEFAULT_SERVINGS = 2  # ТЗ 5.6
 MIN_SERVINGS = 1
@@ -120,3 +129,59 @@ def api_get_recipe(recipe_id: int, servings: ServingsQuery = DEFAULT_SERVINGS):
         "source_servings": recipe["servings"],
         "ingredients": ingredients,
     }
+
+
+# ---------- Вход и пользователь ----------
+
+# Достаёт токен из заголовка «Authorization: Bearer <токен>».
+# Благодаря ему в Swagger появляется кнопка Authorize.
+# auto_error=False: если заголовка нет, ошибку 401 вернём сами, с понятным текстом.
+bearer = HTTPBearer(auto_error=False, description="Токен из POST /api/auth/login")
+
+UNAUTHORIZED = {401: {"model": ErrorResponse, "description": "Нет токена или он недействителен"}}
+
+
+def current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+):
+    """Пользователь по токену из запроса. Нет токена или он неверный — 401."""
+    user = None if credentials is None else auth.get_user_by_token(credentials.credentials)
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Нужен вход: передайте токен в заголовке Authorization",
+            headers={"WWW-Authenticate": "Bearer"},  # так требует стандарт для 401
+        )
+    return {**dict(user), "token": credentials.credentials}
+
+
+CurrentUser = Annotated[dict, Depends(current_user)]
+
+
+@app.post(
+    "/api/auth/login",
+    response_model=Token,
+    responses={401: {"model": ErrorResponse, "description": "Неверный логин или пароль"}},
+    tags=["Вход"],
+)
+def api_login(credentials: LoginRequest):
+    """Вход по логину и паролю. В ответе — токен для остальных запросов."""
+    user = auth.authenticate(credentials.username, credentials.password)
+    if user is None:
+        # Один и тот же ответ для «нет такого пользователя» и «неверный пароль»:
+        # иначе по ответу можно узнать, какие логины существуют.
+        raise HTTPException(status_code=401, detail="Неверный логин или пароль")
+    return {"access_token": auth.create_token(user["id"]), "token_type": "bearer"}
+
+
+@app.post("/api/auth/logout", status_code=204, responses=UNAUTHORIZED, tags=["Вход"])
+def api_logout(user: CurrentUser):
+    """Выход: токен перестаёт работать. Ответ 204 — без тела."""
+    auth.revoke_token(user["token"])
+    return Response(status_code=204)
+
+
+@app.get("/api/me", response_model=User, responses=UNAUTHORIZED, tags=["Вход"])
+def api_me(user: CurrentUser):
+    """Кто я: пользователь, которому выдан токен."""
+    return user

@@ -54,3 +54,28 @@ class ErrorResponse(BaseModel):
     """Ответ с ошибкой, например 404."""
 
     detail: str = Field(examples=["Рецепт не найден"])
+
+
+# ---------- Вход ----------
+
+
+class LoginRequest(BaseModel):
+    """Тело запроса POST /api/auth/login."""
+
+    username: str = Field(min_length=1, examples=["user"])
+    password: str = Field(min_length=1, examples=["user123"])
+
+
+class Token(BaseModel):
+    """Ответ на успешный вход."""
+
+    access_token: str = Field(description="Передавайте в заголовке Authorization: Bearer <токен>")
+    token_type: Literal["bearer"] = "bearer"
+
+
+class User(BaseModel):
+    """Ответ GET /api/me. Хеша пароля здесь нет и быть не должно."""
+
+    id: int = Field(examples=[2])
+    username: str = Field(examples=["user"])
+    role: Literal["admin", "user"]
