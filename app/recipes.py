@@ -1,8 +1,7 @@
-import json
 import math
-from pathlib import Path
+from contextlib import closing
 
-RECIPES_FILE = Path(__file__).parent.parent / "data" / "recipes.json"
+from app import db
 
 EQUIPMENT = [  # ТЗ 5.2
     "плита", "духовка", "микроволновка", "блендер",
@@ -10,18 +9,49 @@ EQUIPMENT = [  # ТЗ 5.2
 ]
 
 
-def load_recipes(path=RECIPES_FILE):
-    """Читает рецепты из JSON-файла и возвращает их списком."""
-    with open(path, encoding="utf-8") as file:
-        return json.load(file)
+def _build_recipe(connection, row):
+    """Собирает рецепт-словарь из строки таблицы recipes и связанных таблиц."""
+    recipe = dict(row)
+    recipe["ingredients"] = [
+        dict(ingredient)
+        for ingredient in connection.execute(
+            "SELECT name, amount, unit FROM ingredients"
+            " WHERE recipe_id = ? ORDER BY position",
+            (recipe["id"],),
+        )
+    ]
+    recipe["steps"] = [
+        step["text"]
+        for step in connection.execute(
+            "SELECT text FROM steps WHERE recipe_id = ? ORDER BY position",
+            (recipe["id"],),
+        )
+    ]
+    for field, table in db.LIST_TABLES.items():
+        recipe[field] = [
+            item["value"]
+            for item in connection.execute(
+                f"SELECT value FROM {table} WHERE recipe_id = ? ORDER BY position",
+                (recipe["id"],),
+            )
+        ]
+    return recipe
 
 
-def get_recipe(recipe_id, path=RECIPES_FILE):
+def load_recipes():
+    """Возвращает все рецепты из базы списком, по возрастанию id."""
+    with closing(db.connect()) as connection:  # closing — закрыть базу в конце
+        rows = connection.execute("SELECT * FROM recipes ORDER BY id").fetchall()
+        return [_build_recipe(connection, row) for row in rows]
+
+
+def get_recipe(recipe_id):
     """Возвращает рецепт с нужным id или None, если такого рецепта нет."""
-    for recipe in load_recipes(path):
-        if recipe["id"] == recipe_id:
-            return recipe
-    return None
+    with closing(db.connect()) as connection:
+        row = connection.execute(
+            "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
+        ).fetchone()
+        return None if row is None else _build_recipe(connection, row)
 
 
 def scale_ingredients(recipe, servings):

@@ -8,5 +8,5 @@
 __pycache__/
 .pytest_cache/
 
-# База данных SQLite (появится позже)
+# База данных SQLite (создаётся сама из data/recipes.json)
 *.db

@@ -1,4 +1,4 @@
-"""Проверки файла data/recipes.json: формат рецептов соответствует ТЗ (раздел 4)."""
+"""Проверки рецептов в базе (начальные данные — data/recipes.json): формат по ТЗ (раздел 4)."""
 
 from app.recipes import EQUIPMENT, load_recipes
 
