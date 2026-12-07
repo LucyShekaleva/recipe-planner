@@ -5,7 +5,7 @@
 
     <form method="get" action="/" class="filters">
         <input type="hidden" name="filtered" value="1">
-        <fieldset>
+        <fieldset data-testid="equipment-filter">
             <legend>Кухонная техника</legend>
             {% for item in all_equipment %}
             <label>
@@ -18,15 +18,15 @@
     </form>
 
     {% if recipes %}
-    <ul class="recipe-list">
+    <ul class="recipe-list" data-testid="recipe-list">
         {% for recipe in recipes %}
-        <li class="recipe-card">
+        <li class="recipe-card" data-testid="recipe-card">
             <h2><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></h2>
-            <p>{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
+            <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
         </li>
         {% endfor %}
     </ul>
     {% else %}
-    <p class="empty-state">Ничего не нашлось</p>
+    <p class="empty-state" data-testid="empty-state">Ничего не нашлось</p>
     {% endif %}
 {% endblock %}

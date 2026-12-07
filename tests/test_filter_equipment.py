@@ -3,7 +3,8 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.recipes import filter_by_equipment
+from app.recipes import EQUIPMENT, filter_by_equipment
+from tests.pages import HomePage
 
 client = TestClient(app)
 
@@ -40,28 +41,33 @@ def test_recipe_without_equipment_always_shown():
 
 # --- Главная страница ---
 
-def test_first_visit_shows_all_recipes_with_all_equipment_checked():
-    response = client.get("/")
+def test_filter_lists_all_equipment_from_spec():
+    page = HomePage(client.get("/"))
 
-    assert "Омлет" in response.text
-    assert "Запечённый картофель" in response.text
-    assert 'value="духовка" checked' in response.text
+    assert page.equipment_options == EQUIPMENT
+
+
+def test_first_visit_shows_all_recipes_with_all_equipment_checked():
+    page = HomePage(client.get("/"))
+
+    assert page.checked_equipment == EQUIPMENT
+    assert page.card_titles == ["Омлет", "Сырники", "Запечённый картофель"]
+    assert page.empty_state is None
 
 
 def test_no_oven_hides_oven_recipes():
     # Критерий №2: духовка не отмечена -> запечённого картофеля нет
     response = client.get("/", params={"filtered": 1, "equipment": ["плита"]})
 
-    assert "Омлет" in response.text
-    assert "Сырники" in response.text
-    assert "Запечённый картофель" not in response.text
+    page = HomePage(response)
+    assert page.card_titles == ["Омлет", "Сырники"]
     # Отмеченное остаётся отмеченным, снятое — снятым
-    assert 'value="плита" checked' in response.text
-    assert 'value="духовка" checked' not in response.text
+    assert page.checked_equipment == ["плита"]
 
 
 def test_nothing_checked_shows_empty_state():
-    response = client.get("/", params={"filtered": 1})
+    page = HomePage(client.get("/", params={"filtered": 1}))
 
-    assert "Омлет" not in response.text
-    assert "Ничего не нашлось" in response.text
+    assert page.card_titles == []
+    assert page.checked_equipment == []
+    assert page.empty_state == "Ничего не нашлось"
