@@ -63,3 +63,16 @@ class ValidationError(StrictModel):
 
     model_config = ConfigDict(extra="allow", strict=True)  # формат задаёт FastAPI
     detail: list[dict]
+
+
+class Token(StrictModel):
+    access_token: str = Field(min_length=20)  # короткий токен легко подобрать
+    token_type: Literal["bearer"]
+
+
+class User(StrictModel):
+    """extra="forbid" здесь особенно важен: хеш пароля в ответе = падение теста."""
+
+    id: int = Field(ge=1)
+    username: str = Field(min_length=1)
+    role: Literal["admin", "user"]

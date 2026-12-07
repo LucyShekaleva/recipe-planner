@@ -47,6 +47,20 @@ CREATE TABLE IF NOT EXISTS steps (
     position  INTEGER NOT NULL,
     text      TEXT    NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY,
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,  -- не сам пароль, а его хеш (см. app/auth.py)
+    role          TEXT NOT NULL CHECK (role IN ('admin', 'user'))
+);
+
+-- Выданные токены. Вышел (logout) — строка удаляется, токен больше не работает.
+CREATE TABLE IF NOT EXISTS tokens (
+    token      TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 """ + "".join(
     f"""
 CREATE TABLE IF NOT EXISTS {table} (
@@ -68,7 +82,29 @@ def connect():
     connection.executescript(SCHEMA)
     if connection.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0:
         seed(connection)
+    if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
+        seed_users(connection)
     return connection
+
+
+# Учебные пользователи. Пароли открыто лежат здесь и в docs/api.md —
+# для песочницы это нормально, для настоящего сервиса так делать нельзя.
+SEED_USERS = [
+    {"username": "admin", "password": "admin123", "role": "admin"},
+    {"username": "user", "password": "user123", "role": "user"},
+]
+
+
+def seed_users(connection):
+    """Создаёт учебных пользователей. В базу пишется хеш пароля, не сам пароль."""
+    from app.auth import hash_password  # здесь, а не наверху: auth сам импортирует db
+
+    with connection:
+        for user in SEED_USERS:
+            connection.execute(
+                "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+                (user["username"], hash_password(user["password"]), user["role"]),
+            )
 
 
 def seed(connection):
