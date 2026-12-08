@@ -42,6 +42,7 @@ class RecipeDetail(StrictModel):
     id: int = Field(ge=1)
     title: str = Field(min_length=1)
     author: str = Field(min_length=1)
+    photo_url: str | None  # обязательное поле, но может быть null
     servings: int = Field(ge=1, le=20)
     source_servings: int = Field(ge=1)
     ready_in_minutes: int = Field(gt=0)
@@ -77,3 +78,12 @@ class User(StrictModel):
     id: int = Field(ge=1)
     username: str = Field(min_length=1)
     role: Literal["admin", "user"]
+
+
+class PhotoInfo(StrictModel):
+    recipe_id: int = Field(ge=1)
+    url: str
+    content_type: Literal["image/jpeg", "image/png"]
+    size_bytes: int = Field(gt=0, le=2 * 1024 * 1024)
+    width: int = Field(gt=0, le=5000)
+    height: int = Field(gt=0, le=5000)

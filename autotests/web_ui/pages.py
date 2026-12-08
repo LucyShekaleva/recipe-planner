@@ -111,5 +111,11 @@ class RecipePage(Page):
         return [clean(item.get_text()) for item in self.find("steps").find_all("li")]
 
     @property
+    def photo(self):
+        """Фото рецепта: адрес и подпись; None, если фото нет."""
+        image = self.find("recipe-photo")
+        return None if image is None else {"src": image["src"], "alt": image["alt"]}
+
+    @property
     def back_link(self):
         return self.find("back-link")["href"]

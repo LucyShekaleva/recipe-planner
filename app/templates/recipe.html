@@ -6,6 +6,9 @@
     <p><a href="/" data-testid="back-link">← Все рецепты</a></p>
 
     <h1>{{ recipe.title }}</h1>
+    {% if photo_url %}
+    <img src="{{ photo_url }}" alt="{{ recipe.title }}" class="recipe-photo" data-testid="recipe-photo">
+    {% endif %}
     <p class="recipe-meta" data-testid="recipe-meta">
         {{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию
     </p>
