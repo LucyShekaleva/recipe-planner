@@ -24,8 +24,11 @@ LIST_TABLES = {
 # NUMERIC у amount: целое число (3) вернётся как 3, дробное (2.5) — как 2.5.
 # ON DELETE CASCADE: удалили рецепт — его ингредиенты, шаги и списки удалятся сами.
 SCHEMA = """
+-- AUTOINCREMENT: номер удалённого рецепта никогда не достанется новому.
+-- Иначе старая ссылка /recipes/4 вдруг открыла бы совсем другой рецепт.
 CREATE TABLE IF NOT EXISTS recipes (
-    id                   INTEGER PRIMARY KEY,
+    id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_id             INTEGER NOT NULL REFERENCES users(id),  -- кто создал
     title                TEXT    NOT NULL UNIQUE,
     servings             INTEGER NOT NULL,
     ready_in_minutes     INTEGER NOT NULL,
@@ -80,10 +83,11 @@ def connect():
     connection.row_factory = sqlite3.Row  # строки можно читать по имени: row["title"]
     connection.execute("PRAGMA foreign_keys = ON")  # без этого CASCADE не работает
     connection.executescript(SCHEMA)
-    if connection.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0:
-        seed(connection)
+    # Сначала пользователи: у каждого рецепта должен быть хозяин.
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
+    if connection.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0:
+        seed(connection)
     return connection
 
 
@@ -108,34 +112,48 @@ def seed_users(connection):
 
 
 def seed(connection):
-    """Заполняет пустую базу рецептами из data/recipes.json."""
+    """Заполняет пустую базу рецептами из data/recipes.json. Хозяин — admin."""
     with open(SEED_FILE, encoding="utf-8") as file:
         recipes = json.load(file)
+    admin_id = connection.execute(
+        "SELECT id FROM users WHERE username = 'admin'"
+    ).fetchone()["id"]
 
     with connection:  # всё в одной транзакции: либо всё запишется, либо ничего
         for recipe in recipes:
             connection.execute(
-                "INSERT INTO recipes (id, title, servings, ready_in_minutes,"
+                "INSERT INTO recipes (id, owner_id, title, servings, ready_in_minutes,"
                 " calories_per_serving, sugar_per_serving_g, calories_per_100g)"
-                " VALUES (:id, :title, :servings, :ready_in_minutes,"
+                " VALUES (:id, :owner_id, :title, :servings, :ready_in_minutes,"
                 " :calories_per_serving, :sugar_per_serving_g, :calories_per_100g)",
-                recipe,
+                {**recipe, "owner_id": admin_id},
             )
-            for position, ingredient in enumerate(recipe["ingredients"]):
-                connection.execute(
-                    "INSERT INTO ingredients (recipe_id, position, name, amount, unit)"
-                    " VALUES (?, ?, ?, ?, ?)",
-                    (recipe["id"], position, ingredient["name"],
-                     ingredient["amount"], ingredient["unit"]),
-                )
-            for position, text in enumerate(recipe["steps"]):
-                connection.execute(
-                    "INSERT INTO steps (recipe_id, position, text) VALUES (?, ?, ?)",
-                    (recipe["id"], position, text),
-                )
-            for field, table in LIST_TABLES.items():
-                for position, value in enumerate(recipe[field]):
-                    connection.execute(
-                        f"INSERT INTO {table} (recipe_id, position, value) VALUES (?, ?, ?)",
-                        (recipe["id"], position, value),
-                    )
+            insert_recipe_parts(connection, recipe["id"], recipe)
+
+
+def insert_recipe_parts(connection, recipe_id, recipe):
+    """Записывает ингредиенты, шаги и списки рецепта в их таблицы."""
+    for position, ingredient in enumerate(recipe["ingredients"]):
+        connection.execute(
+            "INSERT INTO ingredients (recipe_id, position, name, amount, unit)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (recipe_id, position, ingredient["name"],
+             ingredient["amount"], ingredient["unit"]),
+        )
+    for position, text in enumerate(recipe["steps"]):
+        connection.execute(
+            "INSERT INTO steps (recipe_id, position, text) VALUES (?, ?, ?)",
+            (recipe_id, position, text),
+        )
+    for field, table in LIST_TABLES.items():
+        for position, value in enumerate(recipe[field]):
+            connection.execute(
+                f"INSERT INTO {table} (recipe_id, position, value) VALUES (?, ?, ?)",
+                (recipe_id, position, value),
+            )
+
+
+def delete_recipe_parts(connection, recipe_id):
+    """Удаляет ингредиенты, шаги и списки рецепта (перед перезаписью в PUT)."""
+    for table in ["ingredients", "steps", *LIST_TABLES.values()]:
+        connection.execute(f"DELETE FROM {table} WHERE recipe_id = ?", (recipe_id,))
