@@ -67,6 +67,16 @@ CREATE TABLE IF NOT EXISTS photos (
     data         BLOB    NOT NULL
 );
 
+-- Избранное: какой пользователь какой рецепт отметил.
+-- UNIQUE — одна пара «пользователь + рецепт» только один раз.
+-- id растёт с каждой отметкой — по нему сортируем «последние сверху».
+CREATE TABLE IF NOT EXISTS favorites (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    UNIQUE (user_id, recipe_id)
+);
+
 -- Выданные токены. Вышел (logout) — строка удаляется, токен больше не работает.
 CREATE TABLE IF NOT EXISTS tokens (
     token      TEXT PRIMARY KEY,

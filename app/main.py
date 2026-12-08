@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Respo
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.templating import Jinja2Templates
 
-from app import auth, photos
+from app import auth, favorites, photos
 from app.formatting import format_amount, servings_phrase
 from app.recipes import (
     EQUIPMENT,
@@ -348,4 +348,42 @@ def api_delete_photo(recipe_id: int, user: CurrentUser):
     if not photos.has_photo(recipe_id):
         raise HTTPException(status_code=404, detail="У рецепта нет фото")
     photos.delete_photo(recipe_id)
+    return Response(status_code=204)
+
+
+# ---------- Избранное ----------
+# PUT и DELETE идемпотентны: повторный одинаковый запрос ничего не меняет
+# и отвечает так же — 204. Ошибка только если такого рецепта вообще нет (404).
+
+
+@app.get("/api/favorites", response_model=RecipeList, responses=UNAUTHORIZED, tags=["Избранное"])
+def api_list_favorites(user: CurrentUser):
+    """Мои избранные рецепты, последние добавленные — первыми."""
+    items = favorites.list_recipes(user["id"])
+    return {"total": len(items), "items": items}
+
+
+@app.put(
+    "/api/favorites/{recipe_id}",
+    status_code=204,
+    responses={**UNAUTHORIZED, **NOT_FOUND},
+    tags=["Избранное"],
+)
+def api_add_favorite(recipe_id: int, user: CurrentUser):
+    """Добавить рецепт в избранное. Уже там — тоже 204."""
+    find_recipe_or_404(recipe_id)
+    favorites.add(user["id"], recipe_id)
+    return Response(status_code=204)
+
+
+@app.delete(
+    "/api/favorites/{recipe_id}",
+    status_code=204,
+    responses={**UNAUTHORIZED, **NOT_FOUND},
+    tags=["Избранное"],
+)
+def api_remove_favorite(recipe_id: int, user: CurrentUser):
+    """Убрать рецепт из избранного. Его там не было — тоже 204."""
+    find_recipe_or_404(recipe_id)
+    favorites.remove(user["id"], recipe_id)
     return Response(status_code=204)
