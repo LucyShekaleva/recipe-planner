@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.recipes import load_recipes
-from tests.pages import HomePage, RecipePage
+from autotests.web_ui.pages import HomePage, RecipePage
 
 client = TestClient(app)
 

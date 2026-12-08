@@ -9,8 +9,8 @@ from contextlib import closing
 import pytest
 
 from app import db
-from tests import api_schemas
-from tests.pages import HomePage
+from autotests.main_api import api_schemas
+from autotests.web_ui.pages import HomePage
 
 ADMIN_RECIPE_ID = 1  # Омлет, автор admin
 

@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.pages import RecipePage
+from autotests.web_ui.pages import RecipePage
 
 client = TestClient(app)
 
