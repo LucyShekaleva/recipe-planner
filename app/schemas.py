@@ -40,6 +40,7 @@ class RecipeDetail(BaseModel):
     id: int
     title: str
     author: str = Field(description="Логин того, кто создал рецепт", examples=["admin"])
+    photo_url: str | None = Field(description="Адрес фото; null — фото нет", examples=["/api/recipes/1/photo"])
     servings: int = Field(description="На сколько порций пересчитаны ингредиенты", examples=[2])
     source_servings: int = Field(description="На сколько порций рецепт в источнике", examples=[4])
     ready_in_minutes: int
@@ -115,3 +116,17 @@ class RecipeIn(BaseModel):
     equipment: list[Literal[tuple(EQUIPMENT)]] = Field(default=[], examples=[["плита"]])
     cooking_methods: list[Literal[tuple(COOKING_METHODS)]] = Field(default=[], examples=[[]])
     diets: list[Literal[tuple(DIETS)]] = Field(default=[], examples=[["веган"]])
+
+
+# ---------- Фото ----------
+
+
+class PhotoInfo(BaseModel):
+    """Ответ на загрузку фото."""
+
+    recipe_id: int = Field(examples=[1])
+    url: str = Field(description="Адрес, по которому фото можно получить", examples=["/api/recipes/1/photo"])
+    content_type: Literal["image/jpeg", "image/png"] = Field(description="Формат по содержимому файла")
+    size_bytes: int = Field(examples=[48213])
+    width: int = Field(description="Ширина, пикселей", examples=[800])
+    height: int = Field(description="Высота, пикселей", examples=[600])

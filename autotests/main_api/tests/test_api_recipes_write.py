@@ -10,40 +10,8 @@ import pytest
 
 from app import db
 from autotests.main_api import api_schemas
+from autotests.common.data.recipes import ADMIN_RECIPE_ID, new_recipe
 from autotests.web_ui.pages import HomePage
-
-ADMIN_RECIPE_ID = 1  # Омлет, автор admin
-
-
-def new_recipe(**changes):
-    """Правильное тело запроса. changes — что поменять: new_recipe(servings=0)."""
-    recipe = {
-        "title": "Гречка с грибами",
-        "servings": 3,
-        "ready_in_minutes": 30,
-        "calories_per_serving": 310,
-        "sugar_per_serving_g": 2,
-        "calories_per_100g": 120,
-        "ingredients": [
-            {"name": "гречка", "amount": 200, "unit": "г"},
-            {"name": "шампиньоны", "amount": 300, "unit": "г"},
-            {"name": "масло растительное", "amount": 20, "unit": "мл"},
-        ],
-        "steps": ["Сварить гречку.", "Обжарить грибы и смешать с гречкой."],
-        "equipment": ["плита"],
-        "cooking_methods": ["жарка"],
-        "diets": ["вегетарианское", "веган"],
-    }
-    recipe.update(changes)
-    return recipe
-
-
-@pytest.fixture
-def user_recipe(client, user_headers):
-    """Рецепт, созданный пользователем user. Возвращает тело ответа."""
-    response = client.post("/api/recipes", json=new_recipe(), headers=user_headers)
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 def recipes_count(client):

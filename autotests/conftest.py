@@ -6,6 +6,10 @@ from fastapi.testclient import TestClient
 from app import auth, db
 from app.main import app
 
+# Фикстуры из других файлов: pytest ищет фикстуры только в conftest.py,
+# поэтому импортируем их сюда — так они доступны всем тестам.
+from autotests.main_api.fixtures.recipes import user_recipe  # noqa: F401
+
 
 @pytest.fixture(autouse=True)
 def test_database(tmp_path, monkeypatch):

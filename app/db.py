@@ -58,6 +58,15 @@ CREATE TABLE IF NOT EXISTS users (
     role          TEXT NOT NULL CHECK (role IN ('admin', 'user'))
 );
 
+-- Фото рецепта: одно на рецепт. BLOB — «как есть», байты файла.
+CREATE TABLE IF NOT EXISTS photos (
+    recipe_id    INTEGER PRIMARY KEY REFERENCES recipes(id) ON DELETE CASCADE,
+    content_type TEXT    NOT NULL,  -- image/jpeg или image/png
+    width        INTEGER NOT NULL,
+    height       INTEGER NOT NULL,
+    data         BLOB    NOT NULL
+);
+
 -- Выданные токены. Вышел (logout) — строка удаляется, токен больше не работает.
 CREATE TABLE IF NOT EXISTS tokens (
     token      TEXT PRIMARY KEY,
