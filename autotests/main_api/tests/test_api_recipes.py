@@ -2,7 +2,7 @@
 
 Каждый тест проверяет три вещи:
 1. статус-код;
-2. что ответ — JSON нужной формы (схема из tests/api_schemas.py);
+2. что ответ — JSON нужной формы (схема из autotests/main_api/api_schemas.py);
 3. сами значения.
 """
 
@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests import api_schemas
+from autotests.main_api import api_schemas
 
 client = TestClient(app)
 
