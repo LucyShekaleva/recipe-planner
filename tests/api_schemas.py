@@ -41,6 +41,7 @@ class Ingredient(StrictModel):
 class RecipeDetail(StrictModel):
     id: int = Field(ge=1)
     title: str = Field(min_length=1)
+    author: str = Field(min_length=1)
     servings: int = Field(ge=1, le=20)
     source_servings: int = Field(ge=1)
     ready_in_minutes: int = Field(gt=0)

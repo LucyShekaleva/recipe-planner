@@ -7,6 +7,17 @@ EQUIPMENT = [  # ТЗ 5.2
     "плита", "духовка", "микроволновка", "блендер",
     "миксер", "мультиварка", "гриль", "пароварка",
 ]
+COOKING_METHODS = [  # ТЗ 4.2 + «тушение»
+    "жарка", "фритюр", "маринование", "копчение", "выпечка", "пюре", "тушение",
+]
+DIETS = ["вегетарианское", "веган"]  # ТЗ 4.6
+
+
+# Рецепт вместе с логином хозяина (author) — JOIN с таблицей users.
+SELECT_RECIPES = (
+    "SELECT recipes.*, users.username AS author FROM recipes"
+    " JOIN users ON users.id = recipes.owner_id"
+)
 
 
 def _build_recipe(connection, row):
@@ -41,7 +52,7 @@ def _build_recipe(connection, row):
 def load_recipes():
     """Возвращает все рецепты из базы списком, по возрастанию id."""
     with closing(db.connect()) as connection:  # closing — закрыть базу в конце
-        rows = connection.execute("SELECT * FROM recipes ORDER BY id").fetchall()
+        rows = connection.execute(SELECT_RECIPES + " ORDER BY recipes.id").fetchall()
         return [_build_recipe(connection, row) for row in rows]
 
 
@@ -49,7 +60,7 @@ def get_recipe(recipe_id):
     """Возвращает рецепт с нужным id или None, если такого рецепта нет."""
     with closing(db.connect()) as connection:
         row = connection.execute(
-            "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
+            SELECT_RECIPES + " WHERE recipes.id = ?", (recipe_id,)
         ).fetchone()
         return None if row is None else _build_recipe(connection, row)
 
@@ -74,3 +85,57 @@ def filter_by_equipment(recipes, available_equipment):
     """Оставляет рецепты, для которых есть ВСЯ нужная техника (ТЗ 5.2)."""
     available = set(available_equipment)
     return [recipe for recipe in recipes if set(recipe["equipment"]) <= available]
+
+
+# ---------- Запись (POST, PUT, DELETE) ----------
+
+RECIPE_COLUMNS = [
+    "title", "servings", "ready_in_minutes",
+    "calories_per_serving", "sugar_per_serving_g", "calories_per_100g",
+]
+
+
+def title_taken(title, except_id=None):
+    """Есть ли уже рецепт с таким названием (без учёта регистра).
+
+    except_id — не считать этот рецепт: при изменении рецепт может оставить своё название.
+    Сравниваем в Python: в SQLite lower() не понимает русские буквы.
+    """
+    with closing(db.connect()) as connection:
+        rows = connection.execute("SELECT id, title FROM recipes").fetchall()
+    return any(
+        row["title"].casefold() == title.casefold() and row["id"] != except_id
+        for row in rows
+    )
+
+
+def create_recipe(data, owner_id):
+    """Создаёт рецепт и возвращает его целиком (с id и автором)."""
+    with closing(db.connect()) as connection, connection:
+        cursor = connection.execute(
+            f"INSERT INTO recipes (owner_id, {', '.join(RECIPE_COLUMNS)})"
+            f" VALUES (?, {', '.join('?' * len(RECIPE_COLUMNS))})",
+            [owner_id, *(data[column] for column in RECIPE_COLUMNS)],
+        )
+        recipe_id = cursor.lastrowid  # номер, который база выдала новому рецепту
+        db.insert_recipe_parts(connection, recipe_id, data)
+    return get_recipe(recipe_id)
+
+
+def update_recipe(recipe_id, data):
+    """Перезаписывает рецепт целиком (PUT) и возвращает новую версию."""
+    with closing(db.connect()) as connection, connection:
+        connection.execute(
+            f"UPDATE recipes SET {', '.join(f'{column} = ?' for column in RECIPE_COLUMNS)}"
+            " WHERE id = ?",
+            [*(data[column] for column in RECIPE_COLUMNS), recipe_id],
+        )
+        db.delete_recipe_parts(connection, recipe_id)
+        db.insert_recipe_parts(connection, recipe_id, data)
+    return get_recipe(recipe_id)
+
+
+def delete_recipe(recipe_id):
+    """Удаляет рецепт; ингредиенты и шаги удалятся сами (ON DELETE CASCADE)."""
+    with closing(db.connect()) as connection, connection:
+        connection.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))

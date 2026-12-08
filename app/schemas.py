@@ -3,9 +3,11 @@
 FastAPI по ним проверяет и собирает ответ и показывает их в Swagger (/docs).
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.recipes import COOKING_METHODS, DIETS, EQUIPMENT
 
 
 class RecipeCard(BaseModel):
@@ -37,6 +39,7 @@ class RecipeDetail(BaseModel):
 
     id: int
     title: str
+    author: str = Field(description="Логин того, кто создал рецепт", examples=["admin"])
     servings: int = Field(description="На сколько порций пересчитаны ингредиенты", examples=[2])
     source_servings: int = Field(description="На сколько порций рецепт в источнике", examples=[4])
     ready_in_minutes: int
@@ -79,3 +82,36 @@ class User(BaseModel):
     id: int = Field(examples=[2])
     username: str = Field(examples=["user"])
     role: Literal["admin", "user"]
+
+
+# ---------- Создание и изменение рецепта (тело POST и PUT) ----------
+
+# Строка без пробелов по краям: «  Омлет » -> «Омлет»; после этого не пустая.
+def text(max_length):
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)]
+
+
+class IngredientIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: text(50) = Field(examples=["яйца"])
+    amount: float = Field(gt=0, le=100_000, description="Количество на servings порций", examples=[3])
+    unit: Literal["г", "мл", "шт"]
+
+
+class RecipeIn(BaseModel):
+    """Рецепт, который присылает клиент. Неизвестное поле — ошибка 422."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: text(100) = Field(examples=["Гречка с грибами"])
+    servings: int = Field(ge=1, le=20, description="На сколько порций рецепт", examples=[3])
+    ready_in_minutes: int = Field(ge=1, le=1440, examples=[30])
+    calories_per_serving: int = Field(ge=1, le=5000, examples=[310])
+    sugar_per_serving_g: int = Field(ge=0, le=500, examples=[2])
+    calories_per_100g: int = Field(ge=1, le=900, examples=[120])
+    ingredients: list[IngredientIn] = Field(min_length=1, max_length=50)
+    steps: list[text(500)] = Field(min_length=1, max_length=50, examples=[["Сварить гречку."]])
+    equipment: list[Literal[tuple(EQUIPMENT)]] = Field(default=[], examples=[["плита"]])
+    cooking_methods: list[Literal[tuple(COOKING_METHODS)]] = Field(default=[], examples=[[]])
+    diets: list[Literal[tuple(DIETS)]] = Field(default=[], examples=[["веган"]])

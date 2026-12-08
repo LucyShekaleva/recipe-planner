@@ -14,10 +14,12 @@ from app.recipes import (
     load_recipes,
     scale_ingredients,
 )
+from app import recipes as recipes_store
 from app.schemas import (
     ErrorResponse,
     LoginRequest,
     RecipeDetail,
+    RecipeIn,
     RecipeList,
     Token,
     User,
@@ -114,10 +116,18 @@ def api_list_recipes(
 )
 def api_get_recipe(recipe_id: int, servings: ServingsQuery = DEFAULT_SERVINGS):
     """Один рецепт; ингредиенты пересчитаны на `servings` порций (ТЗ 5.6)."""
+    return recipe_detail(find_recipe_or_404(recipe_id), servings)
+
+
+def find_recipe_or_404(recipe_id):
     recipe = get_recipe(recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="Рецепт не найден")
+    return recipe
 
+
+def recipe_detail(recipe, servings):
+    """Ответ «рецепт целиком», ингредиенты пересчитаны на servings порций."""
     ingredients = [
         # Округляем до сотых, чтобы не отдавать 33.333333333333336
         {**ingredient, "amount": round(ingredient["amount"], 2)}
@@ -185,3 +195,66 @@ def api_logout(user: CurrentUser):
 def api_me(user: CurrentUser):
     """Кто я: пользователь, которому выдан токен."""
     return user
+
+
+# ---------- Создание, изменение, удаление рецептов ----------
+
+FORBIDDEN = {403: {"model": ErrorResponse, "description": "Рецепт чужой"}}
+NOT_FOUND = {404: {"model": ErrorResponse, "description": "Рецепта нет"}}
+CONFLICT = {409: {"model": ErrorResponse, "description": "Рецепт с таким названием уже есть"}}
+
+
+def check_title_free(title, except_id=None):
+    if recipes_store.title_taken(title, except_id):
+        raise HTTPException(status_code=409, detail="Рецепт с таким названием уже есть")
+
+
+def check_can_edit(user, recipe):
+    """Менять и удалять рецепт может его автор или админ. Остальным — 403."""
+    if user["role"] != "admin" and recipe["owner_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Можно менять только свои рецепты")
+
+
+@app.post(
+    "/api/recipes",
+    status_code=201,
+    response_model=RecipeDetail,
+    responses={**UNAUTHORIZED, **CONFLICT},
+    tags=["Рецепты"],
+)
+def api_create_recipe(data: RecipeIn, user: CurrentUser, response: Response):
+    """Создать рецепт. Автор — тот, кто вошёл. Ответ 201 и заголовок Location."""
+    check_title_free(data.title)
+    recipe = recipes_store.create_recipe(data.model_dump(), owner_id=user["id"])
+    # Location — адрес нового рецепта: по нему его можно сразу получить через GET
+    response.headers["Location"] = f"/api/recipes/{recipe['id']}"
+    return recipe_detail(recipe, recipe["servings"])
+
+
+@app.put(
+    "/api/recipes/{recipe_id}",
+    response_model=RecipeDetail,
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
+    tags=["Рецепты"],
+)
+def api_update_recipe(recipe_id: int, data: RecipeIn, user: CurrentUser):
+    """Заменить рецепт целиком: присылается полный рецепт, как в POST."""
+    recipe = find_recipe_or_404(recipe_id)
+    check_can_edit(user, recipe)
+    check_title_free(data.title, except_id=recipe_id)
+    updated = recipes_store.update_recipe(recipe_id, data.model_dump())
+    return recipe_detail(updated, updated["servings"])
+
+
+@app.delete(
+    "/api/recipes/{recipe_id}",
+    status_code=204,
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+    tags=["Рецепты"],
+)
+def api_delete_recipe(recipe_id: int, user: CurrentUser):
+    """Удалить рецепт. Ответ 204 — без тела."""
+    recipe = find_recipe_or_404(recipe_id)
+    check_can_edit(user, recipe)
+    recipes_store.delete_recipe(recipe_id)
+    return Response(status_code=204)
