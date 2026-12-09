@@ -1,15 +1,11 @@
 """Страница рецепта (ТЗ, раздел 6, экран 2)."""
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app.main import app
 from autotests.web_ui.pages import RecipePage
 
-client = TestClient(app)
 
-
-def test_recipe_page_shows_ingredients_equipment_and_steps():
+def test_recipe_page_shows_ingredients_equipment_and_steps(client):
     response = client.get("/recipes/1")  # Омлет
 
     assert response.status_code == 200
@@ -26,19 +22,19 @@ def test_recipe_page_shows_ingredients_equipment_and_steps():
     ]
 
 
-def test_recipe_page_has_link_back_to_list():
+def test_recipe_page_has_link_back_to_list(client):
     page = RecipePage(client.get("/recipes/1"))
 
     assert page.back_link == "/"
 
 
-def test_unknown_recipe_returns_404():
+def test_unknown_recipe_returns_404(client):
     response = client.get("/recipes/999")
 
     assert response.status_code == 404
 
 
-def test_recipe_page_defaults_to_two_servings():
+def test_recipe_page_defaults_to_two_servings(client):
     # Критерий №7: картофель в источнике на 4 порции, 800 г -> по умолчанию 2 порции, 400 г
     page = RecipePage(client.get("/recipes/3"))
 
@@ -47,7 +43,7 @@ def test_recipe_page_defaults_to_two_servings():
     assert page.ingredients == ["картофель — 400 г", "масло растительное — 20 мл", "соль — 4 г"]
 
 
-def test_recipe_page_recalculates_for_chosen_servings():
+def test_recipe_page_recalculates_for_chosen_servings(client):
     # Критерий №6: сырники на 2 порции с 1 яйцом -> на 3 порции 2 яйца
     response = client.get("/recipes/2", params={"servings": 3})
 
@@ -74,14 +70,14 @@ def test_recipe_page_recalculates_for_chosen_servings():
         (20, "Ингредиенты на 20 порций"),
     ],
 )
-def test_ingredients_title_agrees_with_number(servings, expected_title):
+def test_ingredients_title_agrees_with_number(servings, expected_title, client):
     page = RecipePage(client.get("/recipes/1", params={"servings": servings}))
 
     assert page.ingredients_title == expected_title
 
 
 @pytest.mark.parametrize("servings", [0, 21])
-def test_servings_out_of_range_are_rejected(servings):
+def test_servings_out_of_range_are_rejected(servings, client):
     response = client.get(f"/recipes/1?servings={servings}")
 
     assert response.status_code == 422
