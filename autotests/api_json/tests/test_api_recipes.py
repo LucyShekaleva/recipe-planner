@@ -7,18 +7,14 @@
 """
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app.main import app
 from autotests.api_json import api_schemas
-
-client = TestClient(app)
 
 
 # ---------- GET /api/recipes ----------
 
 
-def test_list_returns_all_recipes():
+def test_list_returns_all_recipes(client):
     response = client.get("/api/recipes")
 
     assert response.status_code == 200
@@ -30,13 +26,13 @@ def test_list_returns_all_recipes():
     ]
 
 
-def test_list_total_matches_number_of_items():
+def test_list_total_matches_number_of_items(client):
     body = api_schemas.RecipeList.model_validate(client.get("/api/recipes").json())
 
     assert body.total == len(body.items)
 
 
-def test_list_card_values():
+def test_list_card_values(client):
     body = api_schemas.RecipeList.model_validate(client.get("/api/recipes").json())
     omelet = body.items[0]
 
@@ -56,7 +52,7 @@ def test_list_card_values():
         (["блендер"], []),
     ],
 )
-def test_list_filtered_by_equipment(equipment, expected_titles):
+def test_list_filtered_by_equipment(equipment, expected_titles, client):
     # httpx сам превратит список в ?equipment=плита&equipment=духовка
     response = client.get("/api/recipes", params={"equipment": equipment})
 
@@ -69,7 +65,7 @@ def test_list_filtered_by_equipment(equipment, expected_titles):
 # ---------- GET /api/recipes/{id} ----------
 
 
-def test_get_recipe_returns_full_recipe():
+def test_get_recipe_returns_full_recipe(client):
     response = client.get("/api/recipes/1")
 
     assert response.status_code == 200
@@ -79,7 +75,7 @@ def test_get_recipe_returns_full_recipe():
     assert body.ingredients[0] == api_schemas.Ingredient(name="яйца", amount=3, unit="шт")
 
 
-def test_get_recipe_defaults_to_two_servings():
+def test_get_recipe_defaults_to_two_servings(client):
     # Картофель в источнике на 4 порции, 800 г -> по умолчанию 2 порции, 400 г
     body = api_schemas.RecipeDetail.model_validate(client.get("/api/recipes/3").json())
 
@@ -89,7 +85,7 @@ def test_get_recipe_defaults_to_two_servings():
     assert body.ingredients[0].amount == 400
 
 
-def test_get_recipe_recalculates_for_chosen_servings():
+def test_get_recipe_recalculates_for_chosen_servings(client):
     # Сырники на 2 порции с 1 яйцом -> на 3 порции 2 яйца (округление вверх)
     response = client.get("/api/recipes/2", params={"servings": 3})
 
@@ -99,7 +95,7 @@ def test_get_recipe_recalculates_for_chosen_servings():
     assert eggs.amount == 2
 
 
-def test_list_and_detail_agree():
+def test_list_and_detail_agree(client):
     """Карточка в списке и полный рецепт говорят об одном и том же."""
     cards = api_schemas.RecipeList.model_validate(client.get("/api/recipes").json()).items
 
@@ -115,7 +111,7 @@ def test_list_and_detail_agree():
 # ---------- Ошибки ----------
 
 
-def test_unknown_recipe_returns_404():
+def test_unknown_recipe_returns_404(client):
     response = client.get("/api/recipes/999")
 
     assert response.status_code == 404
@@ -132,7 +128,7 @@ def test_unknown_recipe_returns_404():
         "/api/recipes/abc",             # id не число
     ],
 )
-def test_invalid_request_returns_422(url):
+def test_invalid_request_returns_422(url, client):
     response = client.get(url)
 
     assert response.status_code == 422
