@@ -1,0 +1,12 @@
+# Виртуальное окружение (восстанавливается из requirements.txt)
+.venv/
+
+# Настройки PyCharm
+.idea/
+
+# Временные файлы Python и pytest
+__pycache__/
+.pytest_cache/
+
+# База данных SQLite (создаётся сама из data/recipes.json)
+*.db

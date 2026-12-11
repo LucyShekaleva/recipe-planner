@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ recipe.title }} — Подбор рецептов{% endblock %}
+
+{% block content %}
+    <p><a href="/" data-testid="back-link">← Все рецепты</a></p>
+
+    <h1>{{ recipe.title }}</h1>
+    <p class="recipe-meta" data-testid="recipe-meta">
+        {{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию
+    </p>
+
+    <form method="get" action="/recipes/{{ recipe.id }}" data-testid="servings-form">
+        <label>
+            Порций:
+            <input type="number" name="servings" value="{{ servings }}"
+                   min="{{ min_servings }}" max="{{ max_servings }}">
+        </label>
+        <button type="submit">Пересчитать</button>
+    </form>
+
+    <h2 data-testid="ingredients-title">Ингредиенты {{ servings | servings_phrase }}</h2>
+    <ul data-testid="ingredients">
+        {% for ingredient in ingredients %}
+        <li>{{ ingredient.name }} — {{ ingredient.amount | amount(ingredient.unit) }}</li>
+        {% endfor %}
+    </ul>
+
+    <h2>Техника</h2>
+    <p data-testid="equipment">{{ recipe.equipment | join(", ") }}</p>
+
+    <h2>Приготовление</h2>
+    <ol data-testid="steps">
+        {% for step in recipe.steps %}
+        <li>{{ step }}</li>
+        {% endfor %}
+    </ol>
+{% endblock %}

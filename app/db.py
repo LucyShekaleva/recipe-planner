@@ -1,0 +1,141 @@
+"""Работа с базой данных SQLite.
+
+База — один файл data/recipes.db. Если файла нет, он создаётся сам:
+сначала таблицы (SCHEMA), потом начальные рецепты из data/recipes.json.
+Чтобы пересоздать базу с нуля, достаточно удалить этот файл.
+"""
+
+import json
+import sqlite3
+from pathlib import Path
+
+DATA_DIR = Path(__file__).parent.parent / "data"
+DB_FILE = DATA_DIR / "recipes.db"
+SEED_FILE = DATA_DIR / "recipes.json"  # начальные данные
+
+# Списки внутри рецепта (техника, способы готовки, режимы питания)
+# хранятся в отдельных таблицах: поле рецепта → таблица.
+LIST_TABLES = {
+    "equipment": "recipe_equipment",
+    "cooking_methods": "recipe_cooking_methods",
+    "diets": "recipe_diets",
+}
+
+# NUMERIC у amount: целое число (3) вернётся как 3, дробное (2.5) — как 2.5.
+# ON DELETE CASCADE: удалили рецепт — его ингредиенты, шаги и списки удалятся сами.
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS recipes (
+    id                   INTEGER PRIMARY KEY,
+    title                TEXT    NOT NULL UNIQUE,
+    servings             INTEGER NOT NULL,
+    ready_in_minutes     INTEGER NOT NULL,
+    calories_per_serving INTEGER NOT NULL,
+    sugar_per_serving_g  INTEGER NOT NULL,
+    calories_per_100g    INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ingredients (
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    position  INTEGER NOT NULL,
+    name      TEXT    NOT NULL,
+    amount    NUMERIC NOT NULL,
+    unit      TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS steps (
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    position  INTEGER NOT NULL,
+    text      TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY,
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,  -- не сам пароль, а его хеш (см. app/auth.py)
+    role          TEXT NOT NULL CHECK (role IN ('admin', 'user'))
+);
+
+-- Выданные токены. Вышел (logout) — строка удаляется, токен больше не работает.
+CREATE TABLE IF NOT EXISTS tokens (
+    token      TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+""" + "".join(
+    f"""
+CREATE TABLE IF NOT EXISTS {table} (
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    position  INTEGER NOT NULL,
+    value     TEXT    NOT NULL
+);
+"""
+    for table in LIST_TABLES.values()
+)
+
+
+def connect():
+    """Открывает базу; при первом открытии создаёт таблицы и заполняет их."""
+    # check_same_thread=False: FastAPI может обработать запрос в другом потоке.
+    connection = sqlite3.connect(DB_FILE, check_same_thread=False)
+    connection.row_factory = sqlite3.Row  # строки можно читать по имени: row["title"]
+    connection.execute("PRAGMA foreign_keys = ON")  # без этого CASCADE не работает
+    connection.executescript(SCHEMA)
+    if connection.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0:
+        seed(connection)
+    if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
+        seed_users(connection)
+    return connection
+
+
+# Учебные пользователи. Пароли открыто лежат здесь и в docs/api.md —
+# для песочницы это нормально, для настоящего сервиса так делать нельзя.
+SEED_USERS = [
+    {"username": "admin", "password": "admin123", "role": "admin"},
+    {"username": "user", "password": "user123", "role": "user"},
+]
+
+
+def seed_users(connection):
+    """Создаёт учебных пользователей. В базу пишется хеш пароля, не сам пароль."""
+    from app.auth import hash_password  # здесь, а не наверху: auth сам импортирует db
+
+    with connection:
+        for user in SEED_USERS:
+            connection.execute(
+                "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+                (user["username"], hash_password(user["password"]), user["role"]),
+            )
+
+
+def seed(connection):
+    """Заполняет пустую базу рецептами из data/recipes.json."""
+    with open(SEED_FILE, encoding="utf-8") as file:
+        recipes = json.load(file)
+
+    with connection:  # всё в одной транзакции: либо всё запишется, либо ничего
+        for recipe in recipes:
+            connection.execute(
+                "INSERT INTO recipes (id, title, servings, ready_in_minutes,"
+                " calories_per_serving, sugar_per_serving_g, calories_per_100g)"
+                " VALUES (:id, :title, :servings, :ready_in_minutes,"
+                " :calories_per_serving, :sugar_per_serving_g, :calories_per_100g)",
+                recipe,
+            )
+            for position, ingredient in enumerate(recipe["ingredients"]):
+                connection.execute(
+                    "INSERT INTO ingredients (recipe_id, position, name, amount, unit)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    (recipe["id"], position, ingredient["name"],
+                     ingredient["amount"], ingredient["unit"]),
+                )
+            for position, text in enumerate(recipe["steps"]):
+                connection.execute(
+                    "INSERT INTO steps (recipe_id, position, text) VALUES (?, ?, ?)",
+                    (recipe["id"], position, text),
+                )
+            for field, table in LIST_TABLES.items():
+                for position, value in enumerate(recipe[field]):
+                    connection.execute(
+                        f"INSERT INTO {table} (recipe_id, position, value) VALUES (?, ?, ?)",
+                        (recipe["id"], position, value),
+                    )

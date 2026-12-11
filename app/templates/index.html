@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Рецепты</h1>
+
+    <form method="get" action="/" class="filters">
+        <input type="hidden" name="filtered" value="1">
+        <fieldset data-testid="equipment-filter">
+            <legend>Кухонная техника</legend>
+            {% for item in all_equipment %}
+            <label>
+                <input type="checkbox" name="equipment" value="{{ item }}"{% if item in selected_equipment %} checked{% endif %}>
+                {{ item }}
+            </label>
+            {% endfor %}
+        </fieldset>
+        <button type="submit">Показать рецепты</button>
+    </form>
+
+    {% if recipes %}
+    <ul class="recipe-list" data-testid="recipe-list">
+        {% for recipe in recipes %}
+        <li class="recipe-card" data-testid="recipe-card">
+            <h2><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></h2>
+            <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-state" data-testid="empty-state">Ничего не нашлось</p>
+    {% endif %}
+{% endblock %}
