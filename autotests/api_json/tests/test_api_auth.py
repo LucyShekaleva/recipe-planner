@@ -5,8 +5,8 @@ from contextlib import closing
 import pytest
 
 from app import db
-from autotests.main_api import api_schemas
-from autotests.conftest import login
+from autotests.api_json import api_schemas
+from autotests.api_json.actions.auth import login
 
 # ---------- POST /api/auth/login ----------
 

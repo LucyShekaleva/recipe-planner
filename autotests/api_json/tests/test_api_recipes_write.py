@@ -9,7 +9,7 @@ from contextlib import closing
 import pytest
 
 from app import db
-from autotests.main_api import api_schemas
+from autotests.api_json import api_schemas
 from autotests.common.data.recipes import ADMIN_RECIPE_ID, new_recipe
 from autotests.web_ui.pages import HomePage
 

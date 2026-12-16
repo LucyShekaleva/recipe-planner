@@ -7,7 +7,7 @@ PUT и DELETE идемпотентны: повтор одинакового за
 import pytest
 
 from autotests.common.data.recipes import new_recipe
-from autotests.main_api import api_schemas
+from autotests.api_json import api_schemas
 
 
 def favorite_titles(client, headers):

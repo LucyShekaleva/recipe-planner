@@ -1,4 +1,4 @@
-"""Фикстуры рецептов. Подключены импортом в autotests/conftest.py."""
+"""Фикстуры рецептов. Подключены импортом в autotests/api_json/conftest.py."""
 
 import pytest
 

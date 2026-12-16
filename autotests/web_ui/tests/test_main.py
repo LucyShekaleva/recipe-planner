@@ -1,15 +1,10 @@
 """Главная страница: карточки рецептов (ТЗ, раздел 6, экран 1)."""
 
-from fastapi.testclient import TestClient
-
-from app.main import app
 from app.recipes import load_recipes
 from autotests.web_ui.pages import HomePage, RecipePage
 
-client = TestClient(app)
 
-
-def test_home_page_lists_all_recipes_in_order():
+def test_home_page_lists_all_recipes_in_order(client):
     response = client.get("/")
 
     assert response.status_code == 200
@@ -17,7 +12,7 @@ def test_home_page_lists_all_recipes_in_order():
     assert page.card_titles == [recipe["title"] for recipe in load_recipes()]
 
 
-def test_recipe_card_shows_time_and_calories():
+def test_recipe_card_shows_time_and_calories(client):
     page = HomePage(client.get("/"))
 
     omelet = page.cards[0]
@@ -25,7 +20,7 @@ def test_recipe_card_shows_time_and_calories():
     assert omelet["meta"] == "10 мин · 220 ккал на порцию"
 
 
-def test_recipe_cards_link_to_recipe_pages():
+def test_recipe_cards_link_to_recipe_pages(client):
     page = HomePage(client.get("/"))
 
     assert [card["link"] for card in page.cards] == [
@@ -33,7 +28,7 @@ def test_recipe_cards_link_to_recipe_pages():
     ]
 
 
-def test_every_card_link_opens_that_recipe():
+def test_every_card_link_opens_that_recipe(client):
     """Переходим по каждой ссылке и проверяем, что открылся тот же рецепт."""
     for card in HomePage(client.get("/")).cards:
         recipe_page = RecipePage(client.get(card["link"]))

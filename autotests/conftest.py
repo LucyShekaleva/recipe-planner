@@ -6,10 +6,6 @@ from fastapi.testclient import TestClient
 from app import auth, db
 from app.main import app
 
-# Фикстуры из других файлов: pytest ищет фикстуры только в conftest.py,
-# поэтому импортируем их сюда — так они доступны всем тестам.
-from autotests.main_api.fixtures.recipes import user_recipe  # noqa: F401
-
 
 @pytest.fixture(autouse=True)
 def test_database(tmp_path, monkeypatch):
@@ -38,22 +34,3 @@ def client():
     return TestClient(app)
 
 
-def login(client, username, password):
-    """Входит и возвращает заголовки с токеном для следующих запросов."""
-    response = client.post(
-        "/api/auth/login", json={"username": username, "password": password}
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
-
-
-@pytest.fixture
-def admin_headers(client):
-    """Заголовки вошедшего админа: client.get(url, headers=admin_headers)."""
-    return login(client, "admin", "admin123")
-
-
-@pytest.fixture
-def user_headers(client):
-    """Заголовки вошедшего обычного пользователя."""
-    return login(client, "user", "user123")

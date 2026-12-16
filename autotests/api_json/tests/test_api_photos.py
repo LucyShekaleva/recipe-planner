@@ -8,7 +8,7 @@ from PIL import Image
 from app import db
 from autotests.common.data.recipes import ADMIN_RECIPE_ID
 from autotests.common.generators.images import describe, make_image, pad_to_size
-from autotests.main_api import api_schemas
+from autotests.api_json import api_schemas
 from autotests.web_ui.pages import RecipePage
 
 MAX_BYTES = 2 * 1024 * 1024
