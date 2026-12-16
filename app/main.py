@@ -1,11 +1,11 @@
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.templating import Jinja2Templates
 
-from app import auth
+from app import auth, favorites, photos
 from app.formatting import format_amount, servings_phrase
 from app.recipes import (
     EQUIPMENT,
@@ -14,10 +14,13 @@ from app.recipes import (
     load_recipes,
     scale_ingredients,
 )
+from app import recipes as recipes_store
 from app.schemas import (
     ErrorResponse,
     LoginRequest,
+    PhotoInfo,
     RecipeDetail,
+    RecipeIn,
     RecipeList,
     Token,
     User,
@@ -36,6 +39,18 @@ app = FastAPI(
     title="Вкусно и экономно — API",
     description="Учебное API рецептов. HTML-страницы сайта здесь не показаны.",
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Добавляет защитные заголовки к каждому ответу сервера.
+
+    nosniff — браузер не будет «угадывать» тип файла по содержимому и поверит
+    Content-Type: картинка останется картинкой, даже если внутри похоже на HTML.
+    """
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters["amount"] = format_amount
 templates.env.filters["servings_phrase"] = servings_phrase
@@ -83,6 +98,7 @@ def recipe_page(
             "recipe": recipe,
             "servings": servings,
             "ingredients": scale_ingredients(recipe, servings),
+            "photo_url": photos.photo_url(recipe_id) if photos.has_photo(recipe_id) else None,
             "min_servings": MIN_SERVINGS,
             "max_servings": MAX_SERVINGS,
         },
@@ -114,10 +130,18 @@ def api_list_recipes(
 )
 def api_get_recipe(recipe_id: int, servings: ServingsQuery = DEFAULT_SERVINGS):
     """Один рецепт; ингредиенты пересчитаны на `servings` порций (ТЗ 5.6)."""
+    return recipe_detail(find_recipe_or_404(recipe_id), servings)
+
+
+def find_recipe_or_404(recipe_id):
     recipe = get_recipe(recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="Рецепт не найден")
+    return recipe
 
+
+def recipe_detail(recipe, servings):
+    """Ответ «рецепт целиком», ингредиенты пересчитаны на servings порций."""
     ingredients = [
         # Округляем до сотых, чтобы не отдавать 33.333333333333336
         {**ingredient, "amount": round(ingredient["amount"], 2)}
@@ -128,6 +152,7 @@ def api_get_recipe(recipe_id: int, servings: ServingsQuery = DEFAULT_SERVINGS):
         "servings": servings,
         "source_servings": recipe["servings"],
         "ingredients": ingredients,
+        "photo_url": photos.photo_url(recipe["id"]) if photos.has_photo(recipe["id"]) else None,
     }
 
 
@@ -185,3 +210,180 @@ def api_logout(user: CurrentUser):
 def api_me(user: CurrentUser):
     """Кто я: пользователь, которому выдан токен."""
     return user
+
+
+# ---------- Создание, изменение, удаление рецептов ----------
+
+FORBIDDEN = {403: {"model": ErrorResponse, "description": "Рецепт чужой"}}
+NOT_FOUND = {404: {"model": ErrorResponse, "description": "Рецепта нет"}}
+CONFLICT = {409: {"model": ErrorResponse, "description": "Рецепт с таким названием уже есть"}}
+
+
+def check_title_free(title, except_id=None):
+    if recipes_store.title_taken(title, except_id):
+        raise HTTPException(status_code=409, detail="Рецепт с таким названием уже есть")
+
+
+def check_can_edit(user, recipe):
+    """Менять и удалять рецепт может его автор или админ. Остальным — 403."""
+    if user["role"] != "admin" and recipe["owner_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Можно менять только свои рецепты")
+
+
+@app.post(
+    "/api/recipes",
+    status_code=201,
+    response_model=RecipeDetail,
+    responses={**UNAUTHORIZED, **CONFLICT},
+    tags=["Рецепты"],
+)
+def api_create_recipe(data: RecipeIn, user: CurrentUser, response: Response):
+    """Создать рецепт. Автор — тот, кто вошёл. Ответ 201 и заголовок Location."""
+    check_title_free(data.title)
+    recipe = recipes_store.create_recipe(data.model_dump(), owner_id=user["id"])
+    # Location — адрес нового рецепта: по нему его можно сразу получить через GET
+    response.headers["Location"] = f"/api/recipes/{recipe['id']}"
+    return recipe_detail(recipe, recipe["servings"])
+
+
+@app.put(
+    "/api/recipes/{recipe_id}",
+    response_model=RecipeDetail,
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
+    tags=["Рецепты"],
+)
+def api_update_recipe(recipe_id: int, data: RecipeIn, user: CurrentUser):
+    """Заменить рецепт целиком: присылается полный рецепт, как в POST."""
+    recipe = find_recipe_or_404(recipe_id)
+    check_can_edit(user, recipe)
+    check_title_free(data.title, except_id=recipe_id)
+    updated = recipes_store.update_recipe(recipe_id, data.model_dump())
+    return recipe_detail(updated, updated["servings"])
+
+
+@app.delete(
+    "/api/recipes/{recipe_id}",
+    status_code=204,
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+    tags=["Рецепты"],
+)
+def api_delete_recipe(recipe_id: int, user: CurrentUser):
+    """Удалить рецепт. Ответ 204 — без тела."""
+    recipe = find_recipe_or_404(recipe_id)
+    check_can_edit(user, recipe)
+    recipes_store.delete_recipe(recipe_id)
+    return Response(status_code=204)
+
+
+# ---------- Фото рецепта ----------
+
+
+@app.post(
+    "/api/recipes/{recipe_id}/photo",
+    status_code=201,
+    response_model=PhotoInfo,
+    responses={
+        **UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND,
+        413: {"model": ErrorResponse, "description": "Файл больше 2 МБ"},
+        415: {"model": ErrorResponse, "description": "Не JPEG и не PNG"},
+    },
+    tags=["Фото"],
+)
+def api_upload_photo(
+    recipe_id: int,
+    user: CurrentUser,
+    response: Response,
+    file: Annotated[UploadFile, File(description="Картинка JPEG или PNG, до 2 МБ")],
+):
+    """Загрузить фото рецепта (multipart/form-data, поле `file`).
+
+    Если фото уже было — заменяется. Формат определяется по содержимому файла,
+    а не по имени и не по типу, который прислал клиент. Картинка пересохраняется
+    начисто: метаданные (EXIF, GPS) и всё спрятанное в файле удаляются.
+    """
+    recipe = find_recipe_or_404(recipe_id)
+    check_can_edit(user, recipe)
+
+    # Читаем на 1 байт больше лимита: этого хватит, чтобы понять «слишком большой»,
+    # и не придётся читать в память весь огромный файл.
+    data = file.file.read(photos.MAX_PHOTO_BYTES + 1)
+    try:
+        clean_data, content_type, width, height = photos.prepare_photo(data)
+    except photos.PhotoError as error:
+        raise HTTPException(status_code=error.status, detail=error.detail)
+
+    photos.save_photo(recipe_id, clean_data, content_type, width, height)
+    response.headers["Location"] = photos.photo_url(recipe_id)
+    return photos.photo_info(recipe_id, photos.get_photo(recipe_id))
+
+
+@app.get(
+    "/api/recipes/{recipe_id}/photo",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/jpeg": {}, "image/png": {}}, "description": "Сама картинка"},
+        **NOT_FOUND,
+    },
+    tags=["Фото"],
+)
+def api_get_photo(recipe_id: int):
+    """Фото рецепта — байты картинки с нужным Content-Type."""
+    find_recipe_or_404(recipe_id)
+    photo = photos.get_photo(recipe_id)
+    if photo is None:
+        raise HTTPException(status_code=404, detail="У рецепта нет фото")
+    return Response(content=photo["data"], media_type=photo["content_type"])
+
+
+@app.delete(
+    "/api/recipes/{recipe_id}/photo",
+    status_code=204,
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+    tags=["Фото"],
+)
+def api_delete_photo(recipe_id: int, user: CurrentUser):
+    """Удалить фото рецепта. Сам рецепт остаётся."""
+    recipe = find_recipe_or_404(recipe_id)
+    check_can_edit(user, recipe)
+    if not photos.has_photo(recipe_id):
+        raise HTTPException(status_code=404, detail="У рецепта нет фото")
+    photos.delete_photo(recipe_id)
+    return Response(status_code=204)
+
+
+# ---------- Избранное ----------
+# PUT и DELETE идемпотентны: повторный одинаковый запрос ничего не меняет
+# и отвечает так же — 204. Ошибка только если такого рецепта вообще нет (404).
+
+
+@app.get("/api/favorites", response_model=RecipeList, responses=UNAUTHORIZED, tags=["Избранное"])
+def api_list_favorites(user: CurrentUser):
+    """Мои избранные рецепты, последние добавленные — первыми."""
+    items = favorites.list_recipes(user["id"])
+    return {"total": len(items), "items": items}
+
+
+@app.put(
+    "/api/favorites/{recipe_id}",
+    status_code=204,
+    responses={**UNAUTHORIZED, **NOT_FOUND},
+    tags=["Избранное"],
+)
+def api_add_favorite(recipe_id: int, user: CurrentUser):
+    """Добавить рецепт в избранное. Уже там — тоже 204."""
+    find_recipe_or_404(recipe_id)
+    favorites.add(user["id"], recipe_id)
+    return Response(status_code=204)
+
+
+@app.delete(
+    "/api/favorites/{recipe_id}",
+    status_code=204,
+    responses={**UNAUTHORIZED, **NOT_FOUND},
+    tags=["Избранное"],
+)
+def api_remove_favorite(recipe_id: int, user: CurrentUser):
+    """Убрать рецепт из избранного. Его там не было — тоже 204."""
+    find_recipe_or_404(recipe_id)
+    favorites.remove(user["id"], recipe_id)
+    return Response(status_code=204)
