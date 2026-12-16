@@ -25,12 +25,14 @@
 
 | Таблица | Что хранит | Одна строка — это |
 |---|---|---|
-| `recipes` | название, порции, время, калории, сахар | один рецепт |
+| `recipes` | название, порции, время, калории, сахар, автор | один рецепт |
 | `ingredients` | продукт, количество, единица | один ингредиент рецепта |
 | `steps` | текст шага | один шаг рецепта |
 | `recipe_equipment` | нужная техника | один прибор для рецепта |
 | `recipe_cooking_methods` | способы приготовления | один способ для рецепта |
 | `recipe_diets` | режимы питания | один режим для рецепта |
+| `photos` | фото рецепта: формат, размеры и сама картинка | фото одного рецепта |
+| `favorites` | кто какой рецепт добавил в избранное | одна отметка пользователя |
 | `users` | логин, хеш пароля, роль | один пользователь |
 | `tokens` | токены, выданные при входе | один вход |
 
@@ -43,14 +45,22 @@ recipes (id) ──┬── ingredients            (recipe_id)
                ├── steps                  (recipe_id)
                ├── recipe_equipment       (recipe_id)
                ├── recipe_cooking_methods (recipe_id)
-               └── recipe_diets           (recipe_id)
+               ├── recipe_diets           (recipe_id)
+               ├── photos                 (recipe_id)
+               └── favorites              (recipe_id)
 
-users (id) ─────── tokens                 (user_id)
+users (id) ────┬── recipes                (owner_id)
+               ├── favorites              (user_id)
+               └── tokens                 (user_id)
 ```
 
 У омлета `id = 1`. Значит, все строки в `ingredients`, где `recipe_id = 1`, — это ингредиенты омлета. Порядок внутри рецепта задаёт колонка `position`, счёт идёт с нуля.
 
-Когда приложение удаляет рецепт или пользователя, связанные строки удаляются сами. За это отвечает `ON DELETE CASCADE` в описании таблиц.
+Колонка `owner_id` в `recipes` — автор рецепта. У начальных рецептов это `admin`.
+
+Таблица `favorites` соединяет пользователей и рецепты: один пользователь может отметить много рецептов, а один рецепт могут отметить многие. Добавить один и тот же рецепт дважды база не даст.
+
+Когда приложение удаляет рецепт, его ингредиенты, шаги, фото и отметки в избранном удаляются сами. За это отвечает `ON DELETE CASCADE` в описании таблиц. С автором иначе: пользователя, у которого есть рецепты, база удалить не даст.
 
 ## Как открыть базу в DBeaver
 
@@ -93,6 +103,17 @@ SELECT recipes.title
 FROM recipes
 JOIN recipe_equipment ON recipe_equipment.recipe_id = recipes.id
 WHERE recipe_equipment.value = 'духовка';
+```
+
+Избранное пользователя `user`, последние добавленные — первыми:
+
+```sql
+SELECT recipes.title
+FROM favorites
+JOIN users ON users.id = favorites.user_id
+JOIN recipes ON recipes.id = favorites.recipe_id
+WHERE users.username = 'user'
+ORDER BY favorites.id DESC;
 ```
 
 Сколько действующих токенов у каждого пользователя:
@@ -143,7 +164,7 @@ Copy-Item data/recipes.db data/recipes_backup.db
 Приложение создаёт только те таблицы, которых ещё нет. Уже существующие оно **не меняет**. Если в код добавили колонку, в старой базе она сама не появится, и приложение упадёт с ошибкой, например:
 
 ```
-sqlite3.OperationalError: no such column: ...
+sqlite3.OperationalError: no such column: recipes.owner_id
 ```
 
 То же может случиться, если переключиться на ветку, где таблицы другие: файл базы один на все ветки.

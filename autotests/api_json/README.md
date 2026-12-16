@@ -18,7 +18,8 @@ api_json/
 ├── actions/          экшены: готовые действия, например вход
 │   └── auth.py
 ├── tests/            сами тесты
-├── fixtures/         пока пусто
+├── fixtures/         фикстуры, вынесенные из conftest.py
+│   └── recipes.py
 ├── clients/          пока пусто
 └── models/           пока пусто
     ├── request/
@@ -45,6 +46,9 @@ api_json/
 |---|---|
 | `user_headers` | входит как `user` и возвращает заголовок с токеном |
 | `admin_headers` | то же самое для `admin` |
+| `user_recipe` | создаёт рецепт от имени `user` и возвращает его, вместе с `id` |
+
+`user_recipe` написана в [`fixtures/recipes.py`](fixtures/recipes.py), а в `conftest.py` импортирована. Без импорта pytest её не увидит.
 
 База у каждого теста своя, поэтому тесты не мешают друг другу и их можно запускать в любом порядке.
 
@@ -73,6 +77,13 @@ laptop = login(client, "user", "user123")   # и с ноутбука
 ```
 
 **Что выбрать:** нужно один раз подготовить что-то до теста — фикстура; действие — часть самого теста или повторяется с разными данными — экшен.
+
+### Готовые данные
+
+Общие данные для тестов лежат в `autotests/common/`:
+
+- `new_recipe()` из [`data/recipes.py`](../common/data/recipes.py) — правильное тело запроса для создания рецепта. Любое поле можно поменять: `new_recipe(servings=0)`.
+- `make_image()` из [`generators/images.py`](../common/generators/images.py) — картинка нужного формата и размера: `make_image("PNG", 10, 10)`.
 
 ### Модели и Pydantic
 
