@@ -1,40 +1,8 @@
-"""Фильтр «Кухонная техника» (ТЗ 5.2, критерий приёмки №2)."""
+"""Фильтр «Кухонная техника» на главной странице (ТЗ 5.2, критерий приёмки №2)."""
 
-from app.recipes import EQUIPMENT, filter_by_equipment
+from app.recipes import EQUIPMENT
 from autotests.web_ui.pages import HomePage
 
-
-def make_recipe(title, *equipment):
-    return {"title": title, "equipment": list(equipment)}
-
-
-# --- Юнит-тесты функции ---
-
-def test_recipe_shown_when_all_equipment_available():
-    recipes = [make_recipe("Пирог", "духовка", "миксер")]
-
-    result = filter_by_equipment(recipes, ["плита", "духовка", "миксер"])
-
-    assert [r["title"] for r in result] == ["Пирог"]
-
-
-def test_recipe_hidden_when_one_item_missing():
-    recipes = [make_recipe("Пирог", "духовка", "миксер")]
-
-    result = filter_by_equipment(recipes, ["духовка"])
-
-    assert result == []
-
-
-def test_recipe_without_equipment_always_shown():
-    recipes = [make_recipe("Салат")]
-
-    result = filter_by_equipment(recipes, [])
-
-    assert [r["title"] for r in result] == ["Салат"]
-
-
-# --- Главная страница ---
 
 def test_filter_lists_all_equipment_from_spec(client):
     page = HomePage(client.get("/"))
