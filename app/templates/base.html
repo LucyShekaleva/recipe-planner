@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Подбор рецептов{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+        a { color: #2a6db0; }
+        .recipe-list { list-style: none; padding: 0; }
+        .recipe-card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+        .recipe-card h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+        .recipe-card p { margin: 0; color: #555; }
+        .recipe-meta { color: #555; }
+        .filters { margin-bottom: 1.5rem; }
+        .filters fieldset { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 0.75rem; }
+        .filters label { display: inline-block; margin: 0.25rem 0.75rem 0.25rem 0; }
+        .empty-state { color: #555; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+    {% block content %}{% endblock %}
+</body>
+</html>
