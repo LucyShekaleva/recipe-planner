@@ -78,6 +78,50 @@ def register(username, password):
     return {"id": cursor.lastrowid, "username": username, "role": "user"}
 
 
+def check_password(user_id, password):
+    """Верный ли это пароль пользователя."""
+    with closing(db.connect()) as connection:
+        row = connection.execute(
+            "SELECT password_hash FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+    return verify_password(password, row["password_hash"])
+
+
+def update_user(user_id, username=None, new_password=None, keep_token=None):
+    """Меняет логин и/или пароль. Возвращает False, если логин занят.
+
+    При смене пароля гасит все токены пользователя, кроме keep_token: если пароль
+    меняют из-за того, что его узнал чужой, чужой вход тоже перестанет работать.
+    """
+    password_hash = None if new_password is None else hash_password(new_password)
+    with closing(db.connect()) as connection:
+        if username is not None:
+            taken = connection.execute(
+                "SELECT 1 FROM users WHERE lower(username) = lower(?) AND id != ?",
+                (username, user_id),
+            ).fetchone()
+            if taken:
+                return False
+        try:
+            with connection:  # всё в одной транзакции: либо поменяется всё, либо ничего
+                if username is not None:
+                    connection.execute(
+                        "UPDATE users SET username = ? WHERE id = ?", (username, user_id)
+                    )
+                if password_hash is not None:
+                    connection.execute(
+                        "UPDATE users SET password_hash = ? WHERE id = ?",
+                        (password_hash, user_id),
+                    )
+                    connection.execute(
+                        "DELETE FROM tokens WHERE user_id = ? AND token != ?",
+                        (user_id, keep_token or ""),
+                    )
+        except sqlite3.IntegrityError:
+            return False  # логин только что занял кто-то другой
+    return True
+
+
 def create_token(user_id):
     """Выдаёт новый токен пользователю."""
     token = secrets.token_urlsafe(32)
