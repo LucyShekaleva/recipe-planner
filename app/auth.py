@@ -10,6 +10,7 @@
 import hashlib
 import hmac
 import secrets
+import sqlite3
 from contextlib import closing
 
 from app import db
@@ -51,6 +52,30 @@ def authenticate(username, password):
     if user is None or not verify_password(password, user["password_hash"]):
         return None
     return user
+
+
+def register(username, password):
+    """Создаёт пользователя с ролью user. Логин занят — None.
+
+    Регистр не важен: если есть user, то User тоже занят. Иначе логины легко спутать.
+    """
+    password_hash = hash_password(password)
+    with closing(db.connect()) as connection:
+        taken = connection.execute(
+            "SELECT 1 FROM users WHERE lower(username) = lower(?)", (username,)
+        ).fetchone()
+        if taken:
+            return None
+        try:
+            with connection:
+                cursor = connection.execute(
+                    "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'user')",
+                    (username, password_hash),
+                )
+        except sqlite3.IntegrityError:
+            # Два одинаковых запроса пришли одновременно: второго остановил UNIQUE в базе
+            return None
+    return {"id": cursor.lastrowid, "username": username, "role": "user"}
 
 
 def create_token(user_id):

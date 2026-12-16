@@ -22,6 +22,7 @@ from app.schemas import (
     RecipeDetail,
     RecipeIn,
     RecipeList,
+    RegisterRequest,
     Token,
     User,
 )
@@ -181,6 +182,21 @@ def current_user(
 
 
 CurrentUser = Annotated[dict, Depends(current_user)]
+
+
+@app.post(
+    "/api/auth/register",
+    status_code=201,
+    response_model=User,
+    responses={409: {"model": ErrorResponse, "description": "Логин занят"}},
+    tags=["Вход"],
+)
+def api_register(data: RegisterRequest):
+    """Регистрация. Токен не выдаётся: после неё нужно войти через /api/auth/login."""
+    user = auth.register(data.username, data.password)
+    if user is None:
+        raise HTTPException(status_code=409, detail="Этот логин уже занят")
+    return user
 
 
 @app.post(

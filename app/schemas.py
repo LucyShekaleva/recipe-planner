@@ -70,6 +70,21 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, examples=["user123"])
 
 
+class RegisterRequest(BaseModel):
+    """Тело запроса POST /api/auth/register. Неизвестное поле — ошибка 422."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(
+        min_length=3,
+        max_length=30,
+        pattern=r"^[A-Za-z0-9_]+$",
+        description="Латинские буквы, цифры и _",
+        examples=["new_user"],
+    )
+    password: str = Field(min_length=8, max_length=128, examples=["secret123"])
+
+
 class Token(BaseModel):
     """Ответ на успешный вход."""
 
@@ -78,7 +93,7 @@ class Token(BaseModel):
 
 
 class User(BaseModel):
-    """Ответ GET /api/me. Хеша пароля здесь нет и быть не должно."""
+    """Ответ GET /api/me и регистрации. Хеша пароля здесь нет и быть не должно."""
 
     id: int = Field(examples=[2])
     username: str = Field(examples=["user"])
