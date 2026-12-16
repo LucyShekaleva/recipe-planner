@@ -135,7 +135,7 @@ def seed(connection):
     with open(SEED_FILE, encoding="utf-8") as file:
         recipes = json.load(file)
     admin_id = connection.execute(
-        "SELECT id FROM users WHERE username = 'admin'"
+        "SELECT id FROM users WHERE role = 'admin' ORDER BY id"
     ).fetchone()["id"]
 
     with connection:  # всё в одной транзакции: либо всё запишется, либо ничего

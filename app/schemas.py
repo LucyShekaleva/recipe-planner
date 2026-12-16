@@ -5,7 +5,7 @@ FastAPI по ним проверяет и собирает ответ и пок�
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.recipes import COOKING_METHODS, DIETS, EQUIPMENT
 
@@ -70,6 +70,53 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, examples=["user123"])
 
 
+# Правила для логина и пароля: одни и те же при регистрации и при изменении профиля.
+Username = Annotated[
+    str,
+    Field(
+        min_length=3,
+        max_length=30,
+        pattern=r"^[A-Za-z0-9_]+$",
+        description="Латинские буквы, цифры и _",
+        examples=["new_user"],
+    ),
+]
+Password = Annotated[str, Field(min_length=8, max_length=128, examples=["secret123"])]
+
+
+class RegisterRequest(BaseModel):
+    """Тело запроса POST /api/auth/register. Неизвестное поле — ошибка 422."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: Username
+    password: Password
+
+
+class UserUpdate(BaseModel):
+    """Тело запроса PATCH /api/me: только те поля, которые нужно поменять."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # None — поле не прислали. Прислать null нельзя: тип — строка, будет 422.
+    username: Username = None
+    new_password: Password = None
+    current_password: str = Field(
+        default=None,
+        min_length=1,
+        description="Нужен только для смены пароля",
+        examples=["old_secret123"],
+    )
+
+    @model_validator(mode="after")
+    def check_fields(self):
+        if self.username is None and self.new_password is None:
+            raise ValueError("Нечего менять: передайте username или new_password")
+        if self.new_password is not None and self.current_password is None:
+            raise ValueError("Для смены пароля нужен current_password")
+        return self
+
+
 class Token(BaseModel):
     """Ответ на успешный вход."""
 
@@ -78,7 +125,7 @@ class Token(BaseModel):
 
 
 class User(BaseModel):
-    """Ответ GET /api/me. Хеша пароля здесь нет и быть не должно."""
+    """Ответ GET и PATCH /api/me и регистрации. Хеша пароля здесь нет и быть не должно."""
 
     id: int = Field(examples=[2])
     username: str = Field(examples=["user"])

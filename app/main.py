@@ -22,8 +22,10 @@ from app.schemas import (
     RecipeDetail,
     RecipeIn,
     RecipeList,
+    RegisterRequest,
     Token,
     User,
+    UserUpdate,
 )
 
 DEFAULT_SERVINGS = 2  # ТЗ 5.6
@@ -184,6 +186,21 @@ CurrentUser = Annotated[dict, Depends(current_user)]
 
 
 @app.post(
+    "/api/auth/register",
+    status_code=201,
+    response_model=User,
+    responses={409: {"model": ErrorResponse, "description": "Логин занят"}},
+    tags=["Вход"],
+)
+def api_register(data: RegisterRequest):
+    """Регистрация. Токен не выдаётся: после неё нужно войти через /api/auth/login."""
+    user = auth.register(data.username, data.password)
+    if user is None:
+        raise HTTPException(status_code=409, detail="Этот логин уже занят")
+    return user
+
+
+@app.post(
     "/api/auth/login",
     response_model=Token,
     responses={401: {"model": ErrorResponse, "description": "Неверный логин или пароль"}},
@@ -210,6 +227,34 @@ def api_logout(user: CurrentUser):
 def api_me(user: CurrentUser):
     """Кто я: пользователь, которому выдан токен."""
     return user
+
+
+@app.patch(
+    "/api/me",
+    response_model=User,
+    responses={
+        **UNAUTHORIZED,
+        403: {"model": ErrorResponse, "description": "Неверный текущий пароль"},
+        409: {"model": ErrorResponse, "description": "Логин занят"},
+    },
+    tags=["Вход"],
+)
+def api_update_me(data: UserUpdate, user: CurrentUser):
+    """Изменить свой логин и/или пароль. Присылаются только те поля, что меняются.
+
+    Для смены пароля нужен `current_password`. После неё остальные входы
+    (другие токены) перестают работать, а этот токен остаётся.
+    """
+    if data.new_password is not None and not auth.check_password(
+        user["id"], data.current_password
+    ):
+        # Не 401: с токеном всё в порядке, неверный только пароль
+        raise HTTPException(status_code=403, detail="Неверный текущий пароль")
+    if not auth.update_user(
+        user["id"], data.username, data.new_password, keep_token=user["token"]
+    ):
+        raise HTTPException(status_code=409, detail="Этот логин уже занят")
+    return {**user, "username": data.username or user["username"]}
 
 
 # ---------- Создание, изменение, удаление рецептов ----------

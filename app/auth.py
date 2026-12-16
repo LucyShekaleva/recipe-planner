@@ -10,6 +10,7 @@
 import hashlib
 import hmac
 import secrets
+import sqlite3
 from contextlib import closing
 
 from app import db
@@ -51,6 +52,74 @@ def authenticate(username, password):
     if user is None or not verify_password(password, user["password_hash"]):
         return None
     return user
+
+
+def register(username, password):
+    """Создаёт пользователя с ролью user. Логин занят — None.
+
+    Регистр не важен: если есть user, то User тоже занят. Иначе логины легко спутать.
+    """
+    password_hash = hash_password(password)
+    with closing(db.connect()) as connection:
+        taken = connection.execute(
+            "SELECT 1 FROM users WHERE lower(username) = lower(?)", (username,)
+        ).fetchone()
+        if taken:
+            return None
+        try:
+            with connection:
+                cursor = connection.execute(
+                    "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'user')",
+                    (username, password_hash),
+                )
+        except sqlite3.IntegrityError:
+            # Два одинаковых запроса пришли одновременно: второго остановил UNIQUE в базе
+            return None
+    return {"id": cursor.lastrowid, "username": username, "role": "user"}
+
+
+def check_password(user_id, password):
+    """Верный ли это пароль пользователя."""
+    with closing(db.connect()) as connection:
+        row = connection.execute(
+            "SELECT password_hash FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+    return verify_password(password, row["password_hash"])
+
+
+def update_user(user_id, username=None, new_password=None, keep_token=None):
+    """Меняет логин и/или пароль. Возвращает False, если логин занят.
+
+    При смене пароля гасит все токены пользователя, кроме keep_token: если пароль
+    меняют из-за того, что его узнал чужой, чужой вход тоже перестанет работать.
+    """
+    password_hash = None if new_password is None else hash_password(new_password)
+    with closing(db.connect()) as connection:
+        if username is not None:
+            taken = connection.execute(
+                "SELECT 1 FROM users WHERE lower(username) = lower(?) AND id != ?",
+                (username, user_id),
+            ).fetchone()
+            if taken:
+                return False
+        try:
+            with connection:  # всё в одной транзакции: либо поменяется всё, либо ничего
+                if username is not None:
+                    connection.execute(
+                        "UPDATE users SET username = ? WHERE id = ?", (username, user_id)
+                    )
+                if password_hash is not None:
+                    connection.execute(
+                        "UPDATE users SET password_hash = ? WHERE id = ?",
+                        (password_hash, user_id),
+                    )
+                    connection.execute(
+                        "DELETE FROM tokens WHERE user_id = ? AND token != ?",
+                        (user_id, keep_token or ""),
+                    )
+        except sqlite3.IntegrityError:
+            return False  # логин только что занял кто-то другой
+    return True
 
 
 def create_token(user_id):
