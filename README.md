@@ -103,7 +103,14 @@ recipe-planner/
 
 ## Клонирование, установка и запуск
 
-Нужны [Git](https://git-scm.com/downloads) и [Python](https://www.python.org/downloads/). Проект проверен на Python 3.13. Команды ниже — для PowerShell в Windows.
+Нужны [Git](https://git-scm.com/downloads) и [Python](https://www.python.org/downloads/). Проект проверен на Python 3.13.
+
+- [Windows](#windows)
+- [Mac](#mac)
+
+### Windows
+
+Команды — для PowerShell.
 
 **1. Скачать проект и зайти в его папку:**
 
@@ -130,9 +137,50 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-`--reload` перезапускает сервер, когда меняется код. Остановить сервер — `Ctrl+C`.
+`--reload` перезапускает сервер, когда меняется код. Остановить сервер — `Ctrl+C`. Дальше — [открыть в браузере](#открыть-в-браузере).
 
-**5. Открыть в браузере:**
+### Mac
+
+Команды — для приложения «Терминал» (Terminal).
+
+**1. Проверить, что Git и Python установлены:**
+
+```bash
+git --version
+python3 --version
+```
+
+- Нет Git — Mac сам предложит установить инструменты разработчика, соглашайся.
+- Python старее 3.13 или его нет — скачай новый с [python.org](https://www.python.org/downloads/), установи и открой Терминал заново.
+
+**2. Скачать проект и зайти в его папку:**
+
+```bash
+git clone https://github.com/LucyShekaleva/recipe-planner.git
+cd recipe-planner
+```
+
+**3. Создать виртуальное окружение** — отдельную папку `.venv` с библиотеками этого проекта:
+
+```bash
+python3 -m venv .venv
+```
+
+**4. Установить библиотеки:**
+
+```bash
+./.venv/bin/python -m pip install -r requirements.txt
+```
+
+**5. Запустить сервер:**
+
+```bash
+./.venv/bin/python -m uvicorn app.main:app --reload
+```
+
+Остановить сервер — `Ctrl+C` (именно Control, не Command).
+
+### Открыть в браузере
 
 - сайт — http://127.0.0.1:8000
 - Swagger, где запросы к API можно отправлять руками, — http://127.0.0.1:8000/docs
@@ -140,6 +188,8 @@ python -m venv .venv
 Логины и пароли для входа — в [docs/api.md](docs/api.md).
 
 ## Запуск тестов
+
+Команды в таблице — для Windows. На Mac вместо `.\.venv\Scripts\python.exe` пиши `./.venv/bin/python`, например: `./.venv/bin/python -m pytest`.
 
 Сервер для тестов запускать не нужно. Каждый тест получает свою временную базу, настоящая `data/recipes.db` не меняется.
 
