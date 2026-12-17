@@ -1,7 +1,7 @@
 from dataclasses import replace
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 
 from app import (
     account_pages,
@@ -33,6 +33,7 @@ from app.recipes import (
     suits_meal,
 )
 from app import recipes as recipes_store
+from app.account_pages import redirect
 from app.schemas import (
     ErrorResponse,
     LoginRequest,
@@ -154,6 +155,7 @@ def index(
         "index.html",
         {
             "recipes": recipes,
+            "favorites": favorites.recipe_ids(user["id"]) if user else None,
             "total_any_meal": len(any_meal),
             "meal_counts": {item: len(found) for item, found in by_meal.items()},
             "filters": selected,
@@ -191,6 +193,7 @@ def recipe_page(
         "recipe.html",
         {
             "recipe": recipe,
+            "favorites": favorites.recipe_ids(user["id"]) if user else None,
             "servings": servings,
             "ingredients": ingredients,
             "cost": cost,
@@ -205,6 +208,34 @@ def recipe_page(
             "max_servings": MAX_SERVINGS,
         },
     )
+
+
+@app.get("/favorites", include_in_schema=False)
+def favorites_page(request: Request):
+    user = site_user(request)
+    if user is None:
+        return redirect("/login")
+    recipes = with_serving_cost(favorites.list_recipes(user["id"]))
+    return templates.TemplateResponse(
+        request,
+        "favorites.html",
+        {"recipes": recipes, "favorites": {recipe["id"] for recipe in recipes}},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/recipes/{recipe_id}/favorite", include_in_schema=False)
+def change_favorite(request: Request, recipe_id: int, add: Annotated[bool, Form()]):
+    """Сердечко: add — добавить в избранное или убрать."""
+    user = site_user(request)
+    if user is None:
+        return redirect("/login")
+    find_recipe_or_404(recipe_id)
+    if add:
+        favorites.add(user["id"], recipe_id)
+    else:
+        favorites.remove(user["id"], recipe_id)
+    return redirect(f"/recipes/{recipe_id}")
 
 
 # ---------- JSON API (для программ и автотестов) ----------
