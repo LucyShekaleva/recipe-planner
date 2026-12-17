@@ -31,6 +31,7 @@
 | `recipe_equipment` | нужная техника | один прибор для рецепта |
 | `recipe_cooking_methods` | способы приготовления | один способ для рецепта |
 | `recipe_diets` | режимы питания | один режим для рецепта |
+| `recipe_meals` | завтрак, обед или ужин | один приём пищи для рецепта |
 | `photos` | фото рецепта: формат, размеры и сама картинка | фото одного рецепта |
 | `favorites` | кто какой рецепт добавил в избранное | одна отметка пользователя |
 | `users` | логин, хеш пароля, роль | один пользователь |
@@ -42,6 +43,8 @@
 | `profile_products` | продукты, которые есть всегда | один продукт пользователя |
 | `shopping_recipes` | рецепты в списке покупок и число порций | один рецепт в списке пользователя |
 | `shopping_bought` | что из списка уже куплено | один купленный продукт |
+| `menus` | меню на неделю: на сколько человек | меню одного пользователя |
+| `menu_dishes` | какое блюдо в какой день | одно блюдо в меню |
 | `tokens` | токены, выданные при входе | один вход |
 
 Пароля в базе нет, только **хеш** — отпечаток, из которого пароль не восстановить.
@@ -54,6 +57,8 @@ recipes (id) ──┬── ingredients            (recipe_id)
                ├── recipe_equipment       (recipe_id)
                ├── recipe_cooking_methods (recipe_id)
                ├── recipe_diets           (recipe_id)
+               ├── recipe_meals           (recipe_id)
+               ├── menu_dishes            (recipe_id)
                ├── photos                 (recipe_id)
                ├── shopping_recipes       (recipe_id)
                └── favorites              (recipe_id)
@@ -66,6 +71,7 @@ users (id) ────┬── recipes                (owner_id)
                ├── profile_products       (user_id)
                ├── shopping_recipes       (user_id)
                ├── shopping_bought        (user_id)
+               ├── menus                  (user_id) ── menu_dishes (user_id)
                └── tokens                 (user_id)
 ```
 

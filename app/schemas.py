@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.profiles import ALLERGIES, BUDGET_PERIODS, MAX_BUDGET, PROFILE_DIETS
-from app.recipes import COOKING_METHODS, DIETS, EQUIPMENT
+from app.recipes import COOKING_METHODS, DIETS, EQUIPMENT, MEALS
 
 
 class RecipeCard(BaseModel):
@@ -60,6 +60,7 @@ class RecipeDetail(BaseModel):
     equipment: list[str]
     cooking_methods: list[str]
     diets: list[str]
+    meals: list[str] = Field(description="Когда едят; пусто — обед и ужин", examples=[["завтрак"]])
 
 
 class ErrorResponse(BaseModel):
@@ -171,6 +172,7 @@ class RecipeIn(BaseModel):
     equipment: list[Literal[tuple(EQUIPMENT)]] = Field(default=[], examples=[["плита"]])
     cooking_methods: list[Literal[tuple(COOKING_METHODS)]] = Field(default=[], examples=[[]])
     diets: list[Literal[tuple(DIETS)]] = Field(default=[], examples=[["веган"]])
+    meals: list[Literal[tuple(MEALS)]] = Field(default=[], examples=[["обед", "ужин"]])
 
 
 # ---------- Фото ----------
@@ -294,3 +296,48 @@ class ShoppingList(BaseModel):
     at_home: list[str] = Field(description="Нужны, но есть всегда: покупать не надо", examples=[["соль"]])
     total_cost: float = Field(description="Стоимость всех продуктов, ₽", examples=[45.21])
     left_cost: float = Field(description="Стоимость того, что ещё не куплено, ₽", examples=[10.11])
+
+
+# ---------- Меню на неделю ----------
+
+
+class MenuIn(BaseModel):
+    """Тело запроса POST /api/menu."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    servings: int = Field(ge=1, le=10, description="На сколько человек", examples=[2])
+
+
+class MenuRecipe(BaseModel):
+    id: int = Field(examples=[1])
+    title: str = Field(examples=["Омлет"])
+    cost: float = Field(description="Стоимость блюда на всех, ₽", examples=[45.26])
+    calories_per_serving: int = Field(examples=[220])
+    fits_profile: bool = Field(
+        description="false — настройки или рецепт поменялись, блюдо стоит заменить"
+    )
+
+
+class MenuDish(BaseModel):
+    meal: Literal[tuple(MEALS)]
+    recipe: MenuRecipe | None = Field(description="null — подходящего рецепта нет")
+
+
+class MenuDay(BaseModel):
+    day: int = Field(description="От 1 до 7", examples=[1])
+    dishes: list[MenuDish]
+    cost: float = Field(description="Стоимость всех блюд за день, ₽", examples=[280.5])
+    calories_per_person: int = Field(examples=[900])
+
+
+class Menu(BaseModel):
+    """Меню на неделю."""
+
+    servings: int = Field(description="На сколько человек", examples=[2])
+    days: list[MenuDay]
+    total_cost: float = Field(description="Стоимость всего меню, ₽", examples=[1990.4])
+    week_budget: int | None = Field(
+        description="Бюджет на неделю, ₽; null — не задан", examples=[3000]
+    )
+    left: int | None = Field(description="Останется; меньше нуля — не хватает", examples=[1010])

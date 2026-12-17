@@ -30,6 +30,7 @@ RULES = {
     "equipment": "Выберите технику из списка",
     "cooking_methods": "Выберите способ приготовления из списка",
     "diets": "Выберите тип питания из списка",
+    "meals": "Выберите завтрак, обед или ужин",
 }
 
 FormText = Annotated[str, Form()]
@@ -63,6 +64,7 @@ def read_form(
     equipment: FormList = None,
     cooking_methods: FormList = None,
     diets: FormList = None,
+    meals: FormList = None,
 ):
     """Собирает рецепт из полей формы. Пустые строки продуктов и шагов пропускает."""
     rows = zip(ingredient_name or [], ingredient_amount or [], ingredient_unit or [])
@@ -82,6 +84,7 @@ def read_form(
         "equipment": equipment or [],
         "cooking_methods": cooking_methods or [],
         "diets": diets or [],
+        "meals": meals or [],
     }
 
 
@@ -113,6 +116,7 @@ def show_form(request, form, recipe=None, errors=(), status=200):
             "all_equipment": recipes_store.EQUIPMENT,
             "all_methods": recipes_store.COOKING_METHODS,
             "all_diets": recipes_store.DIETS,
+            "all_meals": recipes_store.MEALS,
         },
         status_code=status,
     )

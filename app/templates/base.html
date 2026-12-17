@@ -30,6 +30,9 @@
         .spending form { margin: 0; }
         .recipe-card .missing { color: #8a4b00; }
         .filters summary { cursor: pointer; }
+        .menu-day td:first-child { width: 5rem; }
+        .menu-day td:nth-child(3) { width: 4rem; }
+        .menu-day td:last-child { width: 6rem; }
         .shopping-list { list-style: none; padding: 0; }
         .shopping-list li { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #ddd; }
         .shopping-list input:checked + span { text-decoration: line-through; color: #555; }
@@ -53,6 +56,7 @@
     <nav class="site-nav" data-testid="site-nav">
         <a href="/" class="home">Вкусно и экономно</a>
         {% if site_user %}
+        <a href="/menu">Меню</a>
         <a href="/shopping">Покупки</a>
         <a href="/spending">Траты</a>
         <a href="/profile">Профиль</a>
