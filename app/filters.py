@@ -6,7 +6,7 @@ from app import db
 from app.allergens import recipe_allergens
 from app.formatting import round_half_up
 from app.profiles import BASIC_DIET
-from app.recipes import filter_by_equipment, suits_meal
+from app.recipes import EQUIPMENT, filter_by_equipment, suits_meal
 
 
 MAX_MISSING = 2  # больше не хватает — рецепт не показываем (ТЗ 4.6)
@@ -98,6 +98,27 @@ def sort_by_cost(recipes):
             len(recipe["missing"]), shown_cost(recipe), recipe["ready_in_minutes"],
         ),
     )
+
+
+def describe(filters):
+    """Что выбрано в свёрнутых фильтрах, по-русски: ["до 40 ₽", "веган"].
+
+    Продукты и приём пищи не называем: их видно на странице и так.
+    """
+    parts = []
+    if filters.max_cost is not None:
+        parts.append(f"до {filters.max_cost} ₽")
+    if filters.max_minutes is not None:
+        parts.append(f"до {filters.max_minutes} мин")
+    if filters.max_calories is not None:
+        parts.append(f"до {filters.max_calories} ккал")
+    if filters.diet != BASIC_DIET:
+        parts.append(filters.diet)
+    if filters.allergies:
+        parts.append(f"аллергии: {', '.join(filters.allergies)}")
+    if filters.equipment is not None and set(filters.equipment) != set(EQUIPMENT):
+        parts.append(f"техника: {', '.join(filters.equipment) or 'никакой'}")
+    return parts
 
 
 def what_to_relax(recipes, filters):

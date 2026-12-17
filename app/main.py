@@ -157,6 +157,7 @@ def index(
             "total_any_meal": len(any_meal),
             "meal_counts": {item: len(found) for item, found in by_meal.items()},
             "filters": selected,
+            "chosen_filters": filters.describe(selected),
             "from_profile": from_profile,
             "errors": errors,
             "relax": [] if recipes else filters.what_to_relax(all_recipes, selected),
