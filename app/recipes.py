@@ -58,6 +58,15 @@ def load_recipes():
         return [_build_recipe(connection, row) for row in rows]
 
 
+def list_own_recipes(user_id):
+    """Рецепты пользователя: id и название, новые сверху."""
+    with closing(db.connect()) as connection:
+        rows = connection.execute(
+            "SELECT id, title FROM recipes WHERE owner_id = ? ORDER BY id DESC", (user_id,)
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def get_recipe(recipe_id):
     """Возвращает рецепт с нужным id или None, если такого рецепта нет."""
     with closing(db.connect()) as connection:

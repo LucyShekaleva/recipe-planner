@@ -13,7 +13,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 
 from app import auth, profiles
-from app.recipes import list_products
+from app.recipes import list_own_recipes, list_products
 from app.schemas import RegisterRequest, UserUpdate
 from app.templating import SESSION_COOKIE, site_user, templates
 
@@ -30,6 +30,7 @@ PASSWORDS_DIFFER = "Пароли не совпадают"
 SAVED_MESSAGES = {
     "settings": "Настройки сохранены",
     "username": "Логин изменён",
+    "recipe_deleted": "Рецепт удалён",
     "password": "Пароль изменён. На других устройствах нужно войти заново",
 }
 
@@ -145,6 +146,7 @@ def show_profile(request, user, errors=None, entered=None, saved=None, status=20
                 profile["budget_amount"], profile["budget_period"]
             ),
             "diets": profiles.PROFILE_DIETS,
+            "own_recipes": list_own_recipes(user["id"]),
             "all_allergies": profiles.ALLERGIES,
             # Сохранённый продукт показываем, даже если рецепта с ним больше нет
             "all_products": sorted({*list_products(), *profile["products"]}),

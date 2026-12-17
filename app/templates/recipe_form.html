@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "_errors.html" import show_errors %}
+{% set page_title = "Изменить рецепт" if recipe else "Новый рецепт" %}
+
+{% macro ingredient_row(item) %}
+<div class="ingredient-row" data-testid="ingredient-row">
+    <input type="text" name="ingredient_name" list="products" maxlength="50" placeholder="Продукт"
+           aria-label="Продукт" value="{{ item.name }}">
+    <input type="text" inputmode="decimal" name="ingredient_amount" placeholder="Сколько"
+           aria-label="Количество" value="{{ item.amount }}">
+    <select name="ingredient_unit" aria-label="Единица">
+        {% for unit in units %}
+        <option value="{{ unit }}"{% if unit == item.unit %} selected{% endif %}>{{ unit }}</option>
+        {% endfor %}
+    </select>
+</div>
+{% endmacro %}
+
+{% macro checkboxes(name, title, items, chosen) %}
+<fieldset>
+    <legend>{{ title }}</legend>
+    {% for item in items %}
+    <label>
+        <input type="checkbox" name="{{ name }}" value="{{ item }}"{% if item in chosen %} checked{% endif %}>
+        {{ item }}
+    </label>
+    {% endfor %}
+</fieldset>
+{% endmacro %}
+
+{% block title %}{{ page_title }} — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>{{ page_title }}</h1>
+    {{ show_errors(errors) }}
+    <form method="post" enctype="multipart/form-data" data-testid="recipe-form"
+          action="{{ "/recipes/%d/edit" % recipe.id if recipe else "/recipes/new" }}">
+        <div class="account-form">
+            <label>Название
+                <input type="text" name="title" value="{{ form.title }}" required maxlength="100">
+            </label>
+            <label>На сколько порций
+                <input type="number" name="servings" value="{{ form.servings }}" required min="1" max="20">
+            </label>
+            <label>Время приготовления, минут
+                <input type="number" name="ready_in_minutes" value="{{ form.ready_in_minutes }}" required min="1" max="1440">
+            </label>
+            <label>Калории на порцию
+                <input type="number" name="calories_per_serving" value="{{ form.calories_per_serving }}" required min="1" max="5000">
+            </label>
+            <label>Сахар на порцию, г
+                <input type="number" name="sugar_per_serving_g" value="{{ form.sugar_per_serving_g }}" required min="0" max="500">
+            </label>
+            <label>Калории на 100 г
+                <input type="number" name="calories_per_100g" value="{{ form.calories_per_100g }}" required min="1" max="900">
+            </label>
+        </div>
+
+        <h2>Продукты</h2>
+        <p class="hint">На все порции сразу. Выбирайте продукт из подсказки, если он там есть: тогда сайт посчитает цену и найдёт рецепт по продуктам. Лишние строки оставьте пустыми.</p>
+        <datalist id="products">
+            {% for product in products %}
+            <option value="{{ product }}"></option>
+            {% endfor %}
+        </datalist>
+        <div id="ingredients">
+            {% for item in form.ingredients or [] %}
+            {{ ingredient_row(item) }}
+            {% endfor %}
+            {% for _ in range(empty_rows) %}
+            {{ ingredient_row({"name": "", "amount": "", "unit": "г"}) }}
+            {% endfor %}
+        </div>
+        <button type="button" id="add-ingredient">Добавить строку</button>
+
+        <h2>Приготовление</h2>
+        <label>Каждый шаг с новой строки
+            <textarea name="steps" rows="8" required>{{ form.steps | default([], true) | join("\n") }}</textarea>
+        </label>
+
+        <div class="filters">
+            {{ checkboxes("equipment", "Нужная техника", all_equipment, form.equipment or []) }}
+            {{ checkboxes("cooking_methods", "Способ приготовления", all_methods, form.cooking_methods or []) }}
+            {{ checkboxes("diets", "Кому подходит", all_diets, form.diets or []) }}
+            <fieldset>
+                <legend>Фото</legend>
+                <label>JPEG или PNG до 2 МБ
+                    <input type="file" name="photo" accept="image/jpeg,image/png">
+                </label>
+                {% if has_photo %}
+                <p>Фото уже есть. Новое его заменит.</p>
+                <label><input type="checkbox" name="remove_photo" value="true"> удалить фото</label>
+                {% endif %}
+            </fieldset>
+        </div>
+        <button type="submit">Сохранить рецепт</button>
+        <a href="{{ "/recipes/%d" % recipe.id if recipe else "/profile" }}">Отмена</a>
+    </form>
+    <script>
+        // Копируем последнюю строку и очищаем её
+        document.getElementById("add-ingredient").addEventListener("click", () => {
+            const box = document.getElementById("ingredients");
+            const row = box.lastElementChild.cloneNode(true);
+            row.querySelectorAll("input").forEach((input) => { input.value = ""; });
+            row.querySelector("select").selectedIndex = 0;
+            box.append(row);
+            row.querySelector("input").focus();
+        });
+    </script>
+{% endblock %}

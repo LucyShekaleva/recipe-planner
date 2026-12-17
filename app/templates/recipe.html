@@ -6,6 +6,14 @@
     <p><a href="/" data-testid="back-link">← Все рецепты</a></p>
 
     <h1>{{ recipe.title }}</h1>
+    {% if site_user and site_user.id == recipe.owner_id %}
+    <div class="owner-actions" data-testid="owner-actions">
+        <a href="/recipes/{{ recipe.id }}/edit">Изменить</a>
+        <form method="post" action="/recipes/{{ recipe.id }}/delete" onsubmit="return confirm('Удалить рецепт?')">
+            <button type="submit">Удалить</button>
+        </form>
+    </div>
+    {% endif %}
     {% if photo_url %}
     <img src="{{ photo_url }}" alt="{{ recipe.title }}" class="recipe-photo" data-testid="recipe-photo">
     {% endif %}

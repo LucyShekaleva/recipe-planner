@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app import account_pages, auth, favorites, filters, photos, prices, profiles, spending, spending_pages
+from app import account_pages, auth, favorites, filters, photos, prices, profiles, recipe_form_pages, spending, spending_pages
 from app.recipes import (
     EQUIPMENT,
     MAX_SERVINGS,
@@ -54,6 +54,7 @@ async def security_headers(request: Request, call_next):
 
 
 app.include_router(account_pages.router)  # регистрация, вход и профиль на сайте
+app.include_router(recipe_form_pages.router)  # свой рецепт: добавить, изменить, удалить
 app.include_router(spending_pages.router)  # «Приготовила» и траты
 
 
