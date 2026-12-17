@@ -6,7 +6,6 @@ from fastapi import APIRouter, HTTPException, Path, Response
 
 from app import menu
 from app.api_common import UNAUTHORIZED, CurrentUser
-from app.recipes import MEALS
 from app.schemas import ErrorResponse, Menu, MenuIn
 
 router = APIRouter(tags=["Меню"])
@@ -57,14 +56,28 @@ def api_delete_menu(user: CurrentUser):
 )
 def api_replace_dish(
     day: Annotated[int, Path(ge=1, le=menu.DAYS)],
-    meal: Literal[tuple(MEALS)],
+    meal: Literal[tuple(menu.PLACES)],
     user: CurrentUser,
 ):
-    """Заменить одно блюдо другим. В ответе — всё меню."""
+    """Заменить одно блюдо другим, а на пустое место — подобрать. В ответе — всё меню."""
     menu_or_404(user)
     if not menu.replace_dish(user["id"], day, meal):
         raise HTTPException(status_code=409, detail="Других подходящих рецептов нет")
     return menu_or_404(user)
+
+
+@router.delete(
+    "/api/menu/{day}/{meal}", status_code=204, responses={**UNAUTHORIZED, **NO_MENU}
+)
+def api_remove_dish(
+    day: Annotated[int, Path(ge=1, le=menu.DAYS)],
+    meal: Literal[tuple(menu.PLACES)],
+    user: CurrentUser,
+):
+    """Убрать блюдо или перекус из меню. Его там нет — тоже 204."""
+    menu_or_404(user)
+    menu.remove_dish(user["id"], day, meal)
+    return Response(status_code=204)
 
 
 @router.post("/api/menu/shopping-list", status_code=204, responses={**UNAUTHORIZED, **NO_MENU})

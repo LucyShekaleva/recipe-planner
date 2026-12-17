@@ -1,7 +1,8 @@
-"""Меню на неделю: 7 дней, завтрак, обед и ужин (ТЗ 4.8).
+"""Меню на неделю: 7 дней, завтрак, обед, ужин и перекусы (ТЗ 4.8).
 
 Сначала берём самые дешёвые блюда, а потом меняем повторы на другие рецепты,
 пока хватает недельного бюджета. Не хватает даже на самые дешёвые — так и говорим.
+Перекусы добавляются, если в профиле указана норма калорий и до неё далеко.
 """
 
 import random
@@ -10,11 +11,18 @@ from contextlib import closing
 
 from app import db, filters, prices, profiles, shopping
 from app.formatting import round_half_up
-from app.recipes import MEALS, load_recipes, scale_ingredients
+from app.recipes import DEFAULT_MEALS, MEALS, load_recipes, scale_ingredients
 
 DAYS = 7
 MAX_MENU_SERVINGS = 10
-DEFAULT_MEALS = ["обед", "ужин"]  # если в рецепте не указано, когда его едят
+MAIN_MEALS = ["завтрак", "обед", "ужин"]
+SNACK = "перекус"
+SNACK_PLACES = ["перекус 1", "перекус 2", "перекус 3"]  # больше трёх в день не предлагаем
+PLACES = [*MAIN_MEALS, *SNACK_PLACES]
+ENOUGH_CALORIES = 100  # не хватает меньше — день уже близок к норме
+SNACK_CALORIES = 350  # столько ккал примерно в одном перекусе
+MAIN_SHARE = 0.65  # какая часть бюджета точно остаётся основным блюдам
+ATTEMPTS = 5  # сколько раз искать меню, где денег хватит и на перекусы
 SHUFFLES = 300  # сколько раз перемешать дни в поисках порядка без повторов рядом
 
 
@@ -117,6 +125,71 @@ def spread_over_days(menu):
     return min(variants, key=repeats)
 
 
+def add_snacks(menu, snacks, goal, money=None):
+    """Добирает перекусами калории до нормы: {день: [рецепты]}, дни с нуля.
+
+    Начинаем с самых голодных дней. money — сколько можно потратить; None — без ограничений.
+    Если деньги ограничены, выбираем перекусы подешевле.
+    """
+    chosen = {day: [] for day in range(DAYS)}
+    if goal is None:
+        return chosen
+    calories = {
+        day: sum(dishes[day]["calories_per_serving"] for dishes in menu.values())
+        for day in range(DAYS)
+    }
+    count = Counter()
+    spent = 0
+    unfinished = set(range(DAYS))
+    while unfinished:
+        day = min(unfinished, key=lambda item: calories[item])
+        lack = goal - calories[day]
+        options = [
+            snack for snack in snacks
+            if snack not in chosen[day]
+            and snack["calories_per_serving"] <= lack + ENOUGH_CALORIES
+            and (money is None or rubles(spent + snack["dish_cost"]) <= money)
+        ]
+        if lack < ENOUGH_CALORIES or len(chosen[day]) == len(SNACK_PLACES) or not options:
+            unfinished.remove(day)
+            continue
+        # Подходящий по калориям, но такой, которого на неделе ещё мало
+        target = min(lack, SNACK_CALORIES)
+        snack = min(options, key=lambda item: (
+            abs(item["calories_per_serving"] - target)
+            + 60 * count[item["id"]]
+            + (0 if money is None else item["dish_cost"]),
+            random.random(),
+        ))
+        chosen[day].append(snack)
+        count[snack["id"]] += 1
+        calories[day] += snack["calories_per_serving"]
+        spent += snack["dish_cost"]
+    return chosen
+
+
+def dishes_cost(groups):
+    return sum(recipe["dish_cost"] for recipes in groups for recipe in recipes)
+
+
+def plan_week(candidates, budget, goal):
+    """Блюда и перекусы в рамках бюджета: (меню, перекусы по дням)."""
+    snacks = candidates[SNACK]
+    main = {meal: candidates[meal] for meal in MAIN_MEALS}
+    limit = budget
+    for _ in range(ATTEMPTS):
+        menu = spread_over_days(choose_dishes(main, limit))
+        chosen = add_snacks(menu, snacks, goal)
+        snacks_cost = dishes_cost(chosen.values())
+        if budget is None or rubles(dishes_cost(menu.values()) + snacks_cost) <= budget:
+            return menu, chosen
+        # Основные блюда подешевле, чтобы хватило на перекусы. Но не до предела:
+        # иначе всю неделю пришлось бы есть одно и то же.
+        limit = max(budget - snacks_cost, budget * MAIN_SHARE)
+    # На все перекусы денег нет: покупаем, сколько получится
+    return menu, add_snacks(menu, snacks, goal, money=budget - dishes_cost(menu.values()))
+
+
 # ---------- База ----------
 
 
@@ -124,7 +197,16 @@ def create_menu(user_id, servings):
     """Составляет новое меню, прежнее заменяется."""
     profile = profiles.get_profile(user_id)
     candidates = find_candidates(with_dish_cost(load_recipes(), servings), profile)
-    menu = spread_over_days(choose_dishes(candidates, week_budget(profile)))
+    menu, snacks = plan_week(candidates, week_budget(profile), profile["calorie_goal"])
+    rows = [
+        (user_id, day, meal, recipe["id"])
+        for meal, dishes in menu.items()
+        for day, recipe in enumerate(dishes, start=1)
+    ] + [
+        (user_id, day + 1, place, recipe["id"])
+        for day, recipes in snacks.items()
+        for place, recipe in zip(SNACK_PLACES, recipes)
+    ]
     with closing(db.connect()) as connection, connection:
         connection.execute("DELETE FROM menus WHERE user_id = ?", (user_id,))  # блюда — каскадом
         connection.execute(
@@ -132,11 +214,7 @@ def create_menu(user_id, servings):
         )
         connection.executemany(
             "INSERT INTO menu_dishes (user_id, day, meal, recipe_id) VALUES (?, ?, ?, ?)",
-            [
-                (user_id, day, meal, recipe["id"])
-                for meal, dishes in menu.items()
-                for day, recipe in enumerate(dishes, start=1)
-            ],
+            rows,
         )
 
 
@@ -179,8 +257,10 @@ def get_menu(user_id):
     days = []
     for day in range(1, DAYS + 1):
         dishes = []
-        for meal in MEALS:
+        for meal in PLACES:
             recipe = recipes.get(places.get((day, meal)))
+            if recipe is None and meal in SNACK_PLACES:
+                continue  # перекус — по желанию, пустое место не показываем
             dishes.append({"meal": meal, "recipe": recipe and {
                 "id": recipe["id"],
                 "title": recipe["title"],
@@ -189,11 +269,13 @@ def get_menu(user_id):
                 "fits_profile": recipe["id"] in suitable,
             }})
         chosen = [dish["recipe"] for dish in dishes if dish["recipe"]]
+        free = [place for place in SNACK_PLACES if recipes.get(places.get((day, place))) is None]
         days.append({
             "day": day,
             "dishes": dishes,
             "cost": sum(recipe["cost"] for recipe in chosen),
             "calories_per_person": sum(recipe["calories_per_serving"] for recipe in chosen),
+            "free_snack": free[0] if free else None,  # сюда можно добавить перекус
         })
     total = sum(day["cost"] for day in days)
     budget = week_budget(profile)
@@ -203,6 +285,7 @@ def get_menu(user_id):
         "total_cost": total,
         "week_budget": budget,
         "left": None if budget is None else budget - rubles(total),
+        "calorie_goal": profile["calorie_goal"],
     }
 
 
@@ -210,14 +293,16 @@ def replace_dish(user_id, day, meal):
     """Ставит другое блюдо. Возвращает False, если заменить не на что.
 
     Сначала ищем среди тех, что укладываются в бюджет, и берём то, которого
-    в меню меньше всего. Не укладывается ни одно — самое дешёвое.
+    нет в этом дне и меньше всего в меню. Не укладывается ни одно — самое дешёвое.
     """
     servings, places = read_menu(user_id)
     profile = profiles.get_profile(user_id)
     recipes = with_dish_cost(load_recipes(), servings)
     current = places.pop((day, meal), None)
     options = [
-        recipe for recipe in find_candidates(recipes, profile)[meal] if recipe["id"] != current
+        recipe
+        for recipe in find_candidates(recipes, profile)[SNACK if meal in SNACK_PLACES else meal]
+        if recipe["id"] != current
     ]
     if not options:
         return False
@@ -230,7 +315,10 @@ def replace_dish(user_id, day, meal):
     ]
     if affordable:
         count = Counter(places.values())
-        new = min(affordable, key=lambda recipe: (count[recipe["id"]], random.random()))
+        today = {recipe_id for (other_day, _), recipe_id in places.items() if other_day == day}
+        new = min(affordable, key=lambda recipe: (
+            recipe["id"] in today, count[recipe["id"]], random.random()
+        ))
     else:
         new = min(options, key=lambda recipe: recipe["dish_cost"])
     with closing(db.connect()) as connection, connection:
@@ -240,6 +328,15 @@ def replace_dish(user_id, day, meal):
             (user_id, day, meal, new["id"]),
         )
     return True
+
+
+def remove_dish(user_id, day, meal):
+    """Убирает блюдо из меню. Его там нет — ничего не делает."""
+    with closing(db.connect()) as connection, connection:
+        connection.execute(
+            "DELETE FROM menu_dishes WHERE user_id = ? AND day = ? AND meal = ?",
+            (user_id, day, meal),
+        )
 
 
 def send_to_shopping(user_id):

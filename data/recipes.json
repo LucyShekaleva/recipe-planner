@@ -1050,5 +1050,231 @@
     "cooking_methods": [],
     "diets": ["вегетарианское"],
     "meals": ["завтрак"]
+  },
+  {
+    "id": 41,
+    "title": "Тёртые яблоки с изюмом",
+    "servings": 2,
+    "ready_in_minutes": 10,
+    "calories_per_serving": 165,
+    "sugar_per_serving_g": 36,
+    "calories_per_100g": 85,
+    "ingredients": [
+      {"name": "яблоки", "amount": 340, "unit": "г"},
+      {"name": "изюм", "amount": 60, "unit": "г"}
+    ],
+    "steps": [
+      "Промыть изюм и залить горячей водой на 5 минут, воду слить.",
+      "Натереть яблоки и смешать с изюмом."
+    ],
+    "equipment": [],
+    "cooking_methods": [],
+    "diets": ["вегетарианское", "веган"],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 42,
+    "title": "Фруктовый салат",
+    "servings": 2,
+    "ready_in_minutes": 10,
+    "calories_per_serving": 245,
+    "sugar_per_serving_g": 40,
+    "calories_per_100g": 90,
+    "ingredients": [
+      {"name": "яблоки", "amount": 170, "unit": "г"},
+      {"name": "бананы", "amount": 300, "unit": "г"},
+      {"name": "изюм", "amount": 40, "unit": "г"},
+      {"name": "лимоны", "amount": 20, "unit": "г"}
+    ],
+    "steps": [
+      "Нарезать яблоко и бананы кубиками.",
+      "Добавить изюм, полить лимонным соком и перемешать."
+    ],
+    "equipment": [],
+    "cooking_methods": [],
+    "diets": ["вегетарианское", "веган"],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 43,
+    "title": "Творог со сметаной и изюмом",
+    "servings": 2,
+    "ready_in_minutes": 5,
+    "calories_per_serving": 345,
+    "sugar_per_serving_g": 15,
+    "calories_per_100g": 175,
+    "ingredients": [
+      {"name": "творог", "amount": 300, "unit": "г"},
+      {"name": "сметана", "amount": 60, "unit": "г"},
+      {"name": "изюм", "amount": 30, "unit": "г"}
+    ],
+    "steps": [
+      "Смешать творог со сметаной.",
+      "Добавить промытый изюм."
+    ],
+    "equipment": [],
+    "cooking_methods": [],
+    "diets": ["вегетарианское"],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 44,
+    "title": "Бутерброды с сыром",
+    "servings": 2,
+    "ready_in_minutes": 5,
+    "calories_per_serving": 375,
+    "sugar_per_serving_g": 2,
+    "calories_per_100g": 340,
+    "ingredients": [
+      {"name": "хлеб белый", "amount": 120, "unit": "г"},
+      {"name": "сыр твёрдый", "amount": 80, "unit": "г"},
+      {"name": "масло сливочное", "amount": 20, "unit": "г"}
+    ],
+    "steps": [
+      "Нарезать хлеб и сыр.",
+      "Намазать хлеб маслом, сверху положить сыр."
+    ],
+    "equipment": [],
+    "cooking_methods": [],
+    "diets": ["вегетарианское"],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 45,
+    "title": "Бутерброды с тунцом",
+    "servings": 2,
+    "ready_in_minutes": 10,
+    "calories_per_serving": 240,
+    "sugar_per_serving_g": 3,
+    "calories_per_100g": 130,
+    "ingredients": [
+      {"name": "хлеб белый", "amount": 120, "unit": "г"},
+      {"name": "тунец консервированный", "amount": 1, "unit": "шт"},
+      {"name": "огурцы", "amount": 100, "unit": "г"}
+    ],
+    "steps": [
+      "Слить жидкость с тунца и размять его вилкой.",
+      "Выложить тунец на хлеб, сверху положить ломтики огурца."
+    ],
+    "equipment": [],
+    "cooking_methods": [],
+    "diets": [],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 46,
+    "title": "Гренки с чесноком",
+    "servings": 2,
+    "ready_in_minutes": 10,
+    "calories_per_serving": 335,
+    "sugar_per_serving_g": 2,
+    "calories_per_100g": 340,
+    "ingredients": [
+      {"name": "хлеб белый", "amount": 160, "unit": "г"},
+      {"name": "масло растительное", "amount": 30, "unit": "мл"},
+      {"name": "чеснок", "amount": 5, "unit": "г"},
+      {"name": "соль", "amount": 2, "unit": "г"}
+    ],
+    "steps": [
+      "Нарезать хлеб брусочками.",
+      "Обжарить на масле по 2 минуты с каждой стороны.",
+      "Натереть чесноком и посолить."
+    ],
+    "equipment": ["плита"],
+    "cooking_methods": ["жарка"],
+    "diets": ["вегетарианское", "веган"],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 47,
+    "title": "Варёные яйца с хлебом",
+    "servings": 2,
+    "ready_in_minutes": 15,
+    "calories_per_serving": 265,
+    "sugar_per_serving_g": 2,
+    "calories_per_100g": 185,
+    "ingredients": [
+      {"name": "яйца", "amount": 4, "unit": "шт"},
+      {"name": "хлеб белый", "amount": 80, "unit": "г"},
+      {"name": "соль", "amount": 2, "unit": "г"}
+    ],
+    "steps": [
+      "Залить яйца водой и варить 9 минут после закипания.",
+      "Остудить в холодной воде, очистить и посолить.",
+      "Подать с хлебом."
+    ],
+    "equipment": ["плита"],
+    "cooking_methods": [],
+    "diets": ["вегетарианское"],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 48,
+    "title": "Морковный салат с яблоком",
+    "servings": 2,
+    "ready_in_minutes": 10,
+    "calories_per_serving": 195,
+    "sugar_per_serving_g": 26,
+    "calories_per_100g": 90,
+    "ingredients": [
+      {"name": "морковь", "amount": 200, "unit": "г"},
+      {"name": "яблоки", "amount": 170, "unit": "г"},
+      {"name": "изюм", "amount": 40, "unit": "г"},
+      {"name": "масло растительное", "amount": 15, "unit": "мл"}
+    ],
+    "steps": [
+      "Натереть морковь и яблоко.",
+      "Добавить промытый изюм и масло, перемешать."
+    ],
+    "equipment": [],
+    "cooking_methods": [],
+    "diets": ["вегетарианское", "веган"],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 49,
+    "title": "Овсяное печенье с бананом",
+    "servings": 3,
+    "ready_in_minutes": 30,
+    "calories_per_serving": 275,
+    "sugar_per_serving_g": 17,
+    "calories_per_100g": 215,
+    "ingredients": [
+      {"name": "хлопья овсяные", "amount": 150, "unit": "г"},
+      {"name": "бананы", "amount": 200, "unit": "г"},
+      {"name": "изюм", "amount": 40, "unit": "г"}
+    ],
+    "steps": [
+      "Разогреть духовку до 180 °C.",
+      "Размять бананы, смешать с хлопьями и изюмом.",
+      "Выложить печенье на бумагу и выпекать 15–20 минут."
+    ],
+    "equipment": ["духовка"],
+    "cooking_methods": ["выпечка"],
+    "diets": ["вегетарианское", "веган"],
+    "meals": ["перекус"]
+  },
+  {
+    "id": 50,
+    "title": "Картофельные дольки",
+    "servings": 2,
+    "ready_in_minutes": 45,
+    "calories_per_serving": 295,
+    "sugar_per_serving_g": 2,
+    "calories_per_100g": 110,
+    "ingredients": [
+      {"name": "картофель", "amount": 500, "unit": "г"},
+      {"name": "масло растительное", "amount": 25, "unit": "мл"},
+      {"name": "соль", "amount": 4, "unit": "г"}
+    ],
+    "steps": [
+      "Разогреть духовку до 200 °C.",
+      "Нарезать картофель дольками, смешать с маслом и солью.",
+      "Запекать 35 минут."
+    ],
+    "equipment": ["духовка"],
+    "cooking_methods": [],
+    "diets": ["вегетарианское", "веган"],
+    "meals": ["перекус"]
   }
 ]

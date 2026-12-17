@@ -48,7 +48,8 @@ def api_save_settings(data: Settings, user: CurrentUser):
         raise HTTPException(status_code=422, detail=f"Нет таких продуктов: {', '.join(unknown)}")
     allergies = [item for item in profiles.ALLERGIES if item in data.allergies]
     profiles.save_profile(
-        user["id"], data.diet, allergies, products, data.budget_amount, data.budget_period
+        user["id"], data.diet, allergies, products,
+        data.budget_amount, data.budget_period, data.calorie_goal,
     )
     return profiles.get_profile(user["id"])
 

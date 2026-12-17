@@ -13,7 +13,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 
 from app import auth, profiles
-from app.recipes import list_own_recipes, list_products
+from app.recipes import list_products, own_recipes_by_meal
 from app.schemas import RegisterRequest, UserUpdate
 from app.templating import SESSION_COOKIE, site_user, templates
 
@@ -146,12 +146,14 @@ def show_profile(request, user, errors=None, entered=None, saved=None, status=20
                 profile["budget_amount"], profile["budget_period"]
             ),
             "diets": profiles.PROFILE_DIETS,
-            "own_recipes": list_own_recipes(user["id"]),
+            "own_recipes": own_recipes_by_meal(user["id"]),
             "all_allergies": profiles.ALLERGIES,
             # Сохранённый продукт показываем, даже если рецепта с ним больше нет
             "all_products": sorted({*list_products(), *profile["products"]}),
             "periods": list(profiles.BUDGET_PERIODS),
             "max_budget": profiles.MAX_BUDGET,
+            "min_calories": profiles.MIN_CALORIES,
+            "max_calories": profiles.MAX_CALORIES,
             "errors": errors or {},
             "saved": SAVED_MESSAGES.get(saved),
         },
@@ -176,6 +178,7 @@ def save_settings(
     products: Annotated[list[str] | None, Form()] = None,
     budget_amount: FormText = "",
     budget_period: FormText = "неделя",
+    calorie_goal: FormText = "",
 ):
     user = site_user(request)
     if user is None:
@@ -199,18 +202,27 @@ def save_settings(
             amount = int(budget_text)
         if amount is None or not 1 <= amount <= profiles.MAX_BUDGET:
             errors.append("Бюджет: целое число рублей от 1 до 1 000 000")
+    goal_text, goal = calorie_goal.strip(), None
+    if goal_text:  # пустое поле — норма не задана
+        if goal_text.isascii() and goal_text.isdigit() and len(goal_text) <= 4:
+            goal = int(goal_text)
+        if goal is None or not profiles.MIN_CALORIES <= goal <= profiles.MAX_CALORIES:
+            errors.append(
+                f"Калории: целое число от {profiles.MIN_CALORIES} до {profiles.MAX_CALORIES}"
+            )
 
     if errors:
         entered = {
             "diet": diet, "allergies": chosen, "products": chosen_products,
             "budget_amount": budget_amount, "budget_period": budget_period,
+            "calorie_goal": calorie_goal,
         }
         return show_profile(request, user, {"settings": errors}, entered, status=422)
 
     # Порядок — как в списке, а не как прислал браузер
     ordered = [item for item in profiles.ALLERGIES if item in chosen]
     profiles.save_profile(
-        user["id"], diet, ordered, chosen_products, amount, budget_period
+        user["id"], diet, ordered, chosen_products, amount, budget_period, goal
     )
     return redirect("/profile?saved=settings")
 

@@ -13,7 +13,8 @@ COOKING_METHODS = [  # ТЗ 4.2 + «тушение»
 MIN_SERVINGS = 1  # ТЗ 4.4
 MAX_SERVINGS = 20
 DIETS = ["вегетарианское", "веган"]  # ТЗ 4.6
-MEALS = ["завтрак", "обед", "ужин"]
+MEALS = ["завтрак", "обед", "ужин", "перекус"]
+DEFAULT_MEALS = ["обед", "ужин"]  # если в рецепте не указано, когда его едят
 
 
 # Рецепт вместе с логином хозяина (author) — JOIN с таблицей users.
@@ -59,13 +60,20 @@ def load_recipes():
         return [_build_recipe(connection, row) for row in rows]
 
 
-def list_own_recipes(user_id):
-    """Рецепты пользователя: id и название, новые сверху."""
-    with closing(db.connect()) as connection:
-        rows = connection.execute(
-            "SELECT id, title FROM recipes WHERE owner_id = ? ORDER BY id DESC", (user_id,)
-        ).fetchall()
-    return [dict(row) for row in rows]
+def own_recipes_by_meal(user_id):
+    """Рецепты пользователя по приёмам пищи: {"завтрак": [рецепты], ...}, по алфавиту.
+
+    Рецепт для обеда и ужина попадёт в обе группы. Пустых групп нет.
+    """
+    own = sorted(
+        (recipe for recipe in load_recipes() if recipe["owner_id"] == user_id),
+        key=lambda recipe: recipe["title"].casefold(),
+    )
+    groups = {
+        meal: [recipe for recipe in own if meal in (recipe["meals"] or DEFAULT_MEALS)]
+        for meal in MEALS
+    }
+    return {meal: recipes for meal, recipes in groups.items() if recipes}
 
 
 def get_recipe(recipe_id):

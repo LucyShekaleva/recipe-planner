@@ -8,7 +8,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.profiles import ALLERGIES, BUDGET_PERIODS, MAX_BUDGET, PROFILE_DIETS
+from app.profiles import (
+    ALLERGIES,
+    BUDGET_PERIODS,
+    MAX_BUDGET,
+    MAX_CALORIES,
+    MIN_CALORIES,
+    PROFILE_DIETS,
+)
 from app.recipes import COOKING_METHODS, DIETS, EQUIPMENT, MEALS
 
 
@@ -189,6 +196,29 @@ class PhotoInfo(BaseModel):
     height: int = Field(description="Высота, пикселей", examples=[600])
 
 
+# ---------- Продукты ----------
+
+
+class Product(BaseModel):
+    """Продукт и его цена."""
+
+    product: str = Field(examples=["картофель"])
+    price: float = Field(description="Цена за unit, ₽", examples=[52.02])
+    unit: Literal["кг", "л", "шт"]
+    piece_weight_g: float | None = Field(
+        description="Сколько весит штука; null — не указано", examples=[150]
+    )
+    price_date: date
+    source: str = Field(description="Росстат, примерная или временная", examples=["Росстат"])
+
+
+class ProductList(BaseModel):
+    """Ответ GET /api/products."""
+
+    total: int = Field(description="Сколько продуктов в списке", examples=[47])
+    items: list[Product]
+
+
 # ---------- Настройки ----------
 
 
@@ -204,6 +234,9 @@ class Settings(BaseModel):
         description="Бюджет на еду, ₽; null — не задан", examples=[7000]
     )
     budget_period: Literal[tuple(BUDGET_PERIODS)] = Field(examples=["неделя"])
+    calorie_goal: Annotated[int, Field(ge=MIN_CALORIES, le=MAX_CALORIES)] | None = Field(
+        description="Норма калорий на день; null — не задана", examples=[2000]
+    )
 
 
 # ---------- Траты и бюджет ----------
@@ -320,7 +353,7 @@ class MenuRecipe(BaseModel):
 
 
 class MenuDish(BaseModel):
-    meal: Literal[tuple(MEALS)]
+    meal: str = Field(description="завтрак, обед, ужин или перекус 1…3", examples=["завтрак"])
     recipe: MenuRecipe | None = Field(description="null — подходящего рецепта нет")
 
 
@@ -341,3 +374,4 @@ class Menu(BaseModel):
         description="Бюджет на неделю, ₽; null — не задан", examples=[3000]
     )
     left: int | None = Field(description="Останется; меньше нуля — не хватает", examples=[1010])
+    calorie_goal: int | None = Field(description="Норма калорий на день; null — не задана", examples=[2000])

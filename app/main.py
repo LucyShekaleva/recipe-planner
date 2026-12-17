@@ -34,6 +34,7 @@ from app.schemas import (
     ErrorResponse,
     LoginRequest,
     PhotoInfo,
+    ProductList,
     RecipeDetail,
     RecipeIn,
     RecipeList,
@@ -235,6 +236,21 @@ def api_list_recipes(
     if sort == "cost":
         recipes = filters.sort_by_cost(recipes)
     return recipe_list(recipes)
+
+
+@app.get("/api/me/recipes", response_model=RecipeList, responses=UNAUTHORIZED, tags=["Рецепты"])
+def api_list_own_recipes(user: CurrentUser):
+    """Рецепты, которые создал я, новые сверху."""
+    own = [recipe for recipe in load_recipes() if recipe["owner_id"] == user["id"]]
+    return recipe_list(with_serving_cost(reversed(own)))
+
+
+@app.get("/api/products", response_model=ProductList, tags=["Продукты"])
+def api_list_products():
+    """Все продукты из рецептов по алфавиту, с ценами. Воды нет: она бесплатная."""
+    price_list = prices.load_prices()
+    items = [price_list[product] for product in list_products()]
+    return {"total": len(items), "items": items}
 
 
 @app.get(

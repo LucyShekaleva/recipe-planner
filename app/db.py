@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS menus (
 CREATE TABLE IF NOT EXISTS menu_dishes (
     user_id   INTEGER NOT NULL REFERENCES menus(user_id) ON DELETE CASCADE,
     day       INTEGER NOT NULL,  -- от 1 до 7
-    meal      TEXT    NOT NULL,  -- завтрак, обед или ужин
+    meal      TEXT    NOT NULL,  -- завтрак, обед, ужин, перекус 1…3
     recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, day, meal)
 );
@@ -159,6 +159,12 @@ CREATE TABLE IF NOT EXISTS profiles (
     diet          TEXT NOT NULL,
     budget_amount INTEGER,          -- рублей; NULL — бюджет не задан
     budget_period TEXT NOT NULL     -- день, неделя или месяц
+);
+
+-- Норма калорий на день. Нет строки — норма не задана.
+CREATE TABLE IF NOT EXISTS calorie_goals (
+    user_id  INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    calories INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS profile_allergies (

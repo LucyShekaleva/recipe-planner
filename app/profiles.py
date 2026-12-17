@@ -17,6 +17,8 @@ ALLERGIES = [
 # Период бюджета -> сколько в нём дней
 BUDGET_PERIODS = {"день": 1, "неделя": 7, "месяц": 30}
 MAX_BUDGET = 1_000_000
+MIN_CALORIES = 1000  # норма калорий на день
+MAX_CALORIES = 5000
 
 
 def get_profile(user_id):
@@ -32,6 +34,9 @@ def get_profile(user_id):
         products = connection.execute(
             "SELECT product FROM profile_products WHERE user_id = ? ORDER BY product", (user_id,)
         ).fetchall()
+        goal = connection.execute(
+            "SELECT calories FROM calorie_goals WHERE user_id = ?", (user_id,)
+        ).fetchone()
     profile = (
         dict(row) if row
         else {"diet": BASIC_DIET, "budget_amount": None, "budget_period": "неделя"}
@@ -40,10 +45,13 @@ def get_profile(user_id):
         **profile,
         "allergies": [item["value"] for item in allergies],
         "products": [item["product"] for item in products],
+        "calorie_goal": goal["calories"] if goal else None,
     }
 
 
-def save_profile(user_id, diet, allergies, products, budget_amount, budget_period):
+def save_profile(
+    user_id, diet, allergies, products, budget_amount, budget_period, calorie_goal=None
+):
     """Сохраняет настройки целиком, прежние заменяются."""
     with closing(db.connect()) as connection, connection:
         connection.execute(
@@ -61,6 +69,12 @@ def save_profile(user_id, diet, allergies, products, budget_amount, budget_perio
             "INSERT INTO profile_products (user_id, product) VALUES (?, ?)",
             [(user_id, product) for product in products],
         )
+        connection.execute("DELETE FROM calorie_goals WHERE user_id = ?", (user_id,))
+        if calorie_goal is not None:
+            connection.execute(
+                "INSERT INTO calorie_goals (user_id, calories) VALUES (?, ?)",
+                (user_id, calorie_goal),
+            )
 
 
 def unknown_products(user_id, products):
