@@ -36,6 +36,9 @@
         .menu-day td:nth-child(3) { width: 4rem; }
         .menu-day td:last-child { width: 6rem; }
         .menu-day td form + form { margin-top: 0.25rem; }
+        .card-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+        .favorite-form { margin: 0; }
+        .favorite-form button { border: none; background: none; color: #c2185b; font-size: 1.6rem; line-height: 1; padding: 0.25rem; cursor: pointer; }
         .meal-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
         .meal-tabs button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid #2a6db0; border-radius: 999px; background: #fff; color: #2a6db0; cursor: pointer; }
         .meal-tabs button[aria-pressed] { background: #2a6db0; color: #fff; }
@@ -65,6 +68,7 @@
     <nav class="site-nav" data-testid="site-nav">
         <a href="/" class="home">Вкусно и экономно</a>
         {% if site_user %}
+        <a href="/favorites">Избранное</a>
         <a href="/menu">Меню</a>
         <a href="/shopping">Покупки</a>
         <a href="/spending">Траты</a>
@@ -76,5 +80,32 @@
         {% endif %}
     </nav>
     {% block content %}{% endblock %}
+    {% if site_user %}
+    <script>
+        // Сердечко меняется сразу, страница не перезагружается
+        document.addEventListener("submit", async (event) => {
+            const form = event.target;
+            if (!form.matches(".favorite-form")) return;
+            event.preventDefault();
+            const button = form.querySelector("button");
+            button.disabled = true;
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST", body: new URLSearchParams(new FormData(form)),
+                });
+                if (response.url.endsWith("/login")) { location.href = "/login"; return; }
+                if (!response.ok) throw new Error(response.status);
+                const isFavorite = form.elements.add.value === "true";
+                form.elements.add.value = String(!isFavorite);
+                button.setAttribute("aria-pressed", isFavorite);
+                button.textContent = isFavorite ? "♥" : "♡";
+            } catch {
+                alert("Не получилось изменить избранное. Обновите страницу и попробуйте ещё раз.");
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+    {% endif %}
 </body>
 </html>

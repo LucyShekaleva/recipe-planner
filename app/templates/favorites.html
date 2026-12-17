@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_recipe_card.html" import recipe_card %}
+
+{% block title %}Избранное — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>Избранное</h1>
+    {% if recipes %}
+    <ul class="recipe-list" data-testid="recipe-list">
+        {% for recipe in recipes %}
+        {{ recipe_card(recipe, favorites) }}
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-state" data-testid="empty-state">Пока пусто. Нажмите ♡ рядом с рецептом, и он появится здесь.</p>
+    <p><a href="/">Все рецепты</a></p>
+    {% endif %}
+{% endblock %}

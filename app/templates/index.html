@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% from "_errors.html" import show_errors %}
+{% from "_recipe_card.html" import recipe_card %}
 
 {% block content %}
     <h1>Рецепты</h1>
@@ -88,14 +89,7 @@
     <p data-testid="found">Найдено: {{ recipes | length }}. {% if filters.have %}Сначала то, для чего меньше докупать.{% else %}Сначала дешёвые.{% endif %}</p>
     <ul class="recipe-list" data-testid="recipe-list">
         {% for recipe in recipes %}
-        <li class="recipe-card" data-testid="recipe-card">
-            <h2><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></h2>
-            <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
-            <p class="cost" data-testid="recipe-card-cost">{{ recipe.cost_per_serving | rubles }} за порцию</p>
-            {% if filters.have %}
-            <p class="missing" data-testid="recipe-card-missing">{% if recipe.missing %}Докупить: {{ recipe.missing | join(", ") }} — {{ recipe.missing_cost | rubles }}{% else %}Все продукты есть{% endif %}</p>
-            {% endif %}
-        </li>
+        {{ recipe_card(recipe, favorites, show_missing=filters.have) }}
         {% endfor %}
     </ul>
     {% else %}

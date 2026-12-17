@@ -1,11 +1,15 @@
 {% extends "base.html" %}
+{% from "_recipe_card.html" import favorite_button %}
 
 {% block title %}{{ recipe.title }} — Подбор рецептов{% endblock %}
 
 {% block content %}
     <p><a href="/" data-testid="back-link">← Все рецепты</a></p>
 
-    <h1>{{ recipe.title }}</h1>
+    <div class="card-title">
+        <h1>{{ recipe.title }}</h1>
+        {% if favorites is not none %}{{ favorite_button(recipe, recipe.id in favorites) }}{% endif %}
+    </div>
     {% if site_user and site_user.id == recipe.owner_id %}
     <div class="owner-actions" data-testid="owner-actions">
         <a href="/recipes/{{ recipe.id }}/edit">Изменить</a>
