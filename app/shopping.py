@@ -13,6 +13,8 @@ from app.recipes import get_recipe, scale_ingredients
 
 def set_recipe(user_id, recipe, servings):
     """Добавляет рецепт в список. Уже есть — меняет число порций."""
+    if servings_in_list(user_id, recipe["id"]) == servings:
+        return  # ничего не меняется, отметки «куплено» остаются
     products = {db.product_key(item["name"]) for item in recipe["ingredients"]}
     with closing(db.connect()) as connection, connection:
         connection.execute(
