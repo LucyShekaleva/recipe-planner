@@ -3,9 +3,11 @@ from typing import Annotated, Literal
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app import account_pages, auth, favorites, photos, prices, profiles
+from app import account_pages, auth, favorites, photos, prices, profiles, spending, spending_pages
 from app.recipes import (
     EQUIPMENT,
+    MAX_SERVINGS,
+    MIN_SERVINGS,
     filter_by_equipment,
     get_recipe,
     load_recipes,
@@ -27,8 +29,6 @@ from app.schemas import (
 from app.templating import site_user, templates
 
 DEFAULT_SERVINGS = 2  # ТЗ 5.6
-MIN_SERVINGS = 1
-MAX_SERVINGS = 20
 
 ServingsQuery = Annotated[
     int,
@@ -54,6 +54,7 @@ async def security_headers(request: Request, call_next):
 
 
 app.include_router(account_pages.router)  # регистрация, вход и профиль на сайте
+app.include_router(spending_pages.router)  # «Приготовила» и траты
 
 
 # ---------- HTML-страницы (для человека) ----------
@@ -88,6 +89,7 @@ def recipe_page(
     recipe_id: int,
     servings: ServingsQuery = DEFAULT_SERVINGS,
     budget: Literal[tuple(profiles.BUDGET_PERIODS)] | None = None,  # за какой период
+    cooked: bool = False,  # только что нажали «Приготовила»
 ):
     recipe = get_recipe(recipe_id)
     if recipe is None:
@@ -106,7 +108,8 @@ def recipe_page(
             "ingredients": ingredients,
             "cost": cost,
             "cost_per_serving": cost_per_serving,
-            "budget": profiles.budget_after(user["id"], cost, budget) if user else None,
+            "budget": spending.budget_after(user["id"], cost, budget) if user else None,
+            "just_cooked": cooked and user is not None,
             "budget_periods": list(profiles.BUDGET_PERIODS),
             "temporary_prices": prices.has_temporary_prices(ingredients, price_list),
             "photo_url": photos.photo_url(recipe_id) if photos.has_photo(recipe_id) else None,

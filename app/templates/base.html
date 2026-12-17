@@ -24,6 +24,10 @@
         .budget-periods a { margin-left: 0.5rem; }
         .budget-periods a[aria-current] { color: inherit; font-weight: bold; text-decoration: none; }
         .over-budget { color: #a11; }
+        .cook-form { margin: 1rem 0; }
+        .spending { width: 100%; border-collapse: collapse; }
+        .spending th, .spending td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; }
+        .spending form { margin: 0; }
         .hint { color: #555; font-size: 0.9rem; }
         .site-nav { display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
         .site-nav .home { margin-right: auto; }
@@ -39,6 +43,7 @@
     <nav class="site-nav" data-testid="site-nav">
         <a href="/" class="home">Вкусно и экономно</a>
         {% if site_user %}
+        <a href="/spending">Траты</a>
         <a href="/profile">Профиль</a>
         <form method="post" action="/logout"><button type="submit">Выйти</button></form>
         {% else %}

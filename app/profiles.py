@@ -51,25 +51,6 @@ def save_profile(user_id, diet, allergies, budget_amount, budget_period):
         )
 
 
-def budget_after(user_id, cost, period=None):
-    """Сколько останется от бюджета, если приготовить блюдо за cost рублей.
-
-    period — за какой период смотреть; не выбран — тот, что указан в профиле.
-    Считаем по тем же целым рублям, что видны на экране, чтобы цифры сходились.
-    left меньше нуля — блюдо не укладывается в бюджет. Бюджет не задан — None.
-    """
-    profile = get_profile(user_id)
-    budget = budget_by_period(profile["budget_amount"], profile["budget_period"])
-    if budget is None:
-        return None
-    period = period or profile["budget_period"]
-    return {
-        "period": period,
-        "total": budget[period],
-        "left": budget[period] - round_half_up(round(cost, 6)),
-    }
-
-
 def budget_by_period(amount, period):
     """Бюджет за день, неделю и месяц: 7000 в неделю -> 1000, 7000 и 30000."""
     if amount is None:

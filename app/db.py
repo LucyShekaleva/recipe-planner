@@ -87,6 +87,18 @@ CREATE TABLE IF NOT EXISTS favorites (
     UNIQUE (user_id, recipe_id)
 );
 
+-- Приготовленные блюда. Название и стоимость — копия на день готовки.
+-- Рецепт удалили — запись о тратах остаётся, только без ссылки (SET NULL).
+CREATE TABLE IF NOT EXISTS cooked_dishes (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL,
+    title     TEXT    NOT NULL,
+    servings  INTEGER NOT NULL,
+    cost      NUMERIC NOT NULL,  -- рублей за всё блюдо
+    cooked_on TEXT    NOT NULL   -- дата: 2026-12-17
+);
+
 -- Цены продуктов. piece_weight_g — сколько весит штука, если продукт продаётся
 -- штуками, а в рецепте он в граммах (картофель, морковь).
 CREATE TABLE IF NOT EXISTS prices (
