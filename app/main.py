@@ -1,10 +1,10 @@
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 
 from app import (
     account_pages,
+    api_planning,
     auth,
     favorites,
     filters,
@@ -17,6 +17,7 @@ from app import (
     spending,
     spending_pages,
 )
+from app.api_common import NOT_FOUND, UNAUTHORIZED, CurrentUser, find_recipe_or_404
 from app.recipes import (
     EQUIPMENT,
     MAX_SERVINGS,
@@ -70,6 +71,7 @@ app.include_router(account_pages.router)  # регистрация, вход и 
 app.include_router(recipe_form_pages.router)  # свой рецепт: добавить, изменить, удалить
 app.include_router(shopping_pages.router)  # список покупок
 app.include_router(spending_pages.router)  # «Приготовила» и траты
+app.include_router(api_planning.router)  # API: настройки, траты, бюджет, покупки
 
 
 # ---------- HTML-страницы (для человека) ----------
@@ -242,13 +244,6 @@ def api_get_recipe(recipe_id: int, servings: ServingsQuery = DEFAULT_SERVINGS):
     return recipe_detail(find_recipe_or_404(recipe_id), servings)
 
 
-def find_recipe_or_404(recipe_id):
-    recipe = get_recipe(recipe_id)
-    if recipe is None:
-        raise HTTPException(status_code=404, detail="Рецепт не найден")
-    return recipe
-
-
 def with_serving_cost(recipes):
     """Добавляет рецептам стоимость порции — для карточек.
 
@@ -304,31 +299,6 @@ def recipe_detail(recipe, servings):
 
 
 # ---------- Вход и пользователь ----------
-
-# Достаёт токен из заголовка «Authorization: Bearer <токен>».
-# Благодаря ему в Swagger появляется кнопка Authorize.
-# auto_error=False: если заголовка нет, ошибку 401 вернём сами, с понятным текстом.
-bearer = HTTPBearer(auto_error=False, description="Токен из POST /api/auth/login")
-
-UNAUTHORIZED = {401: {"model": ErrorResponse, "description": "Нет токена или он недействителен"}}
-
-
-def current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-):
-    """Пользователь по токену из запроса. Нет токена или он неверный — 401."""
-    user = None if credentials is None else auth.get_user_by_token(credentials.credentials)
-    if user is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Нужен вход: передайте токен в заголовке Authorization",
-            headers={"WWW-Authenticate": "Bearer"},  # так требует стандарт для 401
-        )
-    return {**dict(user), "token": credentials.credentials}
-
-
-CurrentUser = Annotated[dict, Depends(current_user)]
-
 
 @app.post(
     "/api/auth/register",
@@ -405,7 +375,6 @@ def api_update_me(data: UserUpdate, user: CurrentUser):
 # ---------- Создание, изменение, удаление рецептов ----------
 
 FORBIDDEN = {403: {"model": ErrorResponse, "description": "Рецепт чужой"}}
-NOT_FOUND = {404: {"model": ErrorResponse, "description": "Рецепта нет"}}
 CONFLICT = {409: {"model": ErrorResponse, "description": "Рецепт с таким названием уже есть"}}
 
 

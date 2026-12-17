@@ -25,21 +25,30 @@ def add_dish(user_id, recipe, servings, cost):
     Название и стоимость копируем: рецепт потом могут изменить или удалить,
     цены поменяются, а потрачено было именно столько.
     """
+    dish = {
+        "recipe_id": recipe["id"],
+        "title": recipe["title"],
+        "servings": servings,
+        "cost": round(cost, 2),
+        "cooked_on": date.today(),
+    }
     with closing(db.connect()) as connection, connection:
-        connection.execute(
+        cursor = connection.execute(
             "INSERT INTO cooked_dishes (user_id, recipe_id, title, servings, cost, cooked_on)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (user_id, recipe["id"], recipe["title"], servings, round(cost, 2),
-             date.today().isoformat()),
+            (user_id, dish["recipe_id"], dish["title"], servings, dish["cost"],
+             dish["cooked_on"].isoformat()),
         )
+    return {"id": cursor.lastrowid, **dish}
 
 
 def remove_dish(user_id, dish_id):
-    """Удаляет запись. Чужую не тронет: ищем по id вместе с владельцем."""
+    """Удаляет запись; True — удалили. Чужую не тронет: ищем по id вместе с владельцем."""
     with closing(db.connect()) as connection, connection:
-        connection.execute(
+        cursor = connection.execute(
             "DELETE FROM cooked_dishes WHERE id = ? AND user_id = ?", (dish_id, user_id)
         )
+    return cursor.rowcount > 0
 
 
 def list_dishes(user_id):

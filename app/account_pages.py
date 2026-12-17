@@ -182,7 +182,6 @@ def save_settings(
         return redirect("/login")
 
     chosen = set(allergies or [])
-    known_products = {*list_products(), *profiles.get_profile(user["id"])["products"]}
     chosen_products = sorted(set(products or []))
     budget_text = budget_amount.strip()
     errors, amount = [], None
@@ -190,7 +189,7 @@ def save_settings(
         errors.append("Выберите тип питания из списка")
     if not chosen <= set(profiles.ALLERGIES):
         errors.append("Выберите аллергии из списка")
-    if not set(chosen_products) <= known_products:
+    if profiles.unknown_products(user["id"], chosen_products):
         errors.append("Выберите продукты из списка")
     if budget_period not in profiles.BUDGET_PERIODS:
         errors.append("Выберите период: день, неделя или месяц")

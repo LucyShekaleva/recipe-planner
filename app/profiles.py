@@ -4,7 +4,7 @@ from contextlib import closing
 
 from app import db
 from app.formatting import round_half_up
-from app.recipes import DIETS
+from app.recipes import DIETS, list_products
 
 BASIC_DIET = "базовое"  # без ограничений, по умолчанию
 PROFILE_DIETS = [BASIC_DIET, *DIETS]
@@ -61,6 +61,12 @@ def save_profile(user_id, diet, allergies, products, budget_amount, budget_perio
             "INSERT INTO profile_products (user_id, product) VALUES (?, ?)",
             [(user_id, product) for product in products],
         )
+
+
+def unknown_products(user_id, products):
+    """Каких продуктов сайт не знает: их нет ни в рецептах, ни в настройках пользователя."""
+    known = {*list_products(), *get_profile(user_id)["products"]}
+    return [product for product in products if product not in known]
 
 
 def budget_by_period(amount, period):
