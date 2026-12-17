@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
@@ -22,12 +23,14 @@ from app import (
 from app.api_common import NOT_FOUND, UNAUTHORIZED, CurrentUser, find_recipe_or_404
 from app.recipes import (
     EQUIPMENT,
+    MEALS,
     MAX_SERVINGS,
     MIN_SERVINGS,
     get_recipe,
     list_products,
     load_recipes,
     scale_ingredients,
+    suits_meal,
 )
 from app import recipes as recipes_store
 from app.schemas import (
@@ -105,6 +108,7 @@ def index(
     max_cost: str = "",
     max_minutes: str = "",
     max_calories: str = "",
+    meal: str = "",
     diet: str = profiles.BASIC_DIET,
     allergies: Annotated[list[str] | None, Query()] = None,
     have: Annotated[list[str] | None, Query()] = None,
@@ -122,6 +126,7 @@ def index(
             max_cost=read_limit(max_cost, "Цена порции", errors),
             max_minutes=read_limit(max_minutes, "Время", errors),
             max_calories=read_limit(max_calories, "Калории", errors),
+            meal=meal if meal in MEALS else None,
             diet=diet if diet in profiles.PROFILE_DIETS else profiles.BASIC_DIET,
             allergies=[item for item in profiles.ALLERGIES if item in (allergies or [])],
             have=[item for item in all_products if item in (have or [])],
@@ -138,12 +143,19 @@ def index(
         from_profile = selected.diet != profiles.BASIC_DIET or bool(selected.allergies)
 
     all_recipes = with_serving_cost(load_recipes())
-    recipes = filters.sort_by_cost(filters.apply_filters(all_recipes, selected))
+    # Сначала без приёма пищи: так видно, сколько рецептов будет на каждой вкладке
+    any_meal = filters.sort_by_cost(
+        filters.apply_filters(all_recipes, replace(selected, meal=None))
+    )
+    by_meal = {item: [r for r in any_meal if suits_meal(r, item)] for item in MEALS}
+    recipes = by_meal[selected.meal] if selected.meal else any_meal
     return templates.TemplateResponse(
         request,
         "index.html",
         {
             "recipes": recipes,
+            "total_any_meal": len(any_meal),
+            "meal_counts": {item: len(found) for item, found in by_meal.items()},
             "filters": selected,
             "from_profile": from_profile,
             "errors": errors,
@@ -209,6 +221,9 @@ def api_list_recipes(
     max_cost: LimitQuery = None,
     max_minutes: LimitQuery = None,
     max_calories: LimitQuery = None,
+    meal: Annotated[
+        Literal[tuple(MEALS)] | None, Query(description="Не указан — рецепты для любого")
+    ] = None,
     diet: Literal[tuple(profiles.PROFILE_DIETS)] = profiles.BASIC_DIET,
     allergies: Annotated[
         list[Literal[tuple(profiles.ALLERGIES)]] | None,
@@ -228,6 +243,7 @@ def api_list_recipes(
         max_cost=max_cost,
         max_minutes=max_minutes,
         max_calories=max_calories,
+        meal=meal,
         diet=diet,
         allergies=allergies or [],
         have=have or [],

@@ -6,7 +6,7 @@ from app import db
 from app.allergens import recipe_allergens
 from app.formatting import round_half_up
 from app.profiles import BASIC_DIET
-from app.recipes import filter_by_equipment
+from app.recipes import filter_by_equipment, suits_meal
 
 
 MAX_MISSING = 2  # больше не хватает — рецепт не показываем (ТЗ 4.6)
@@ -20,6 +20,7 @@ class Filters:
     max_cost: int | None = None
     max_minutes: int | None = None
     max_calories: int | None = None
+    meal: str | None = None  # завтрак, обед, ужин или перекус
     diet: str = BASIC_DIET
     allergies: list[str] = field(default_factory=list)
     have: list[str] = field(default_factory=list)  # какие продукты есть сейчас
@@ -28,6 +29,7 @@ class Filters:
 
 # Поле фильтра -> как он называется на экране
 TITLES = {
+    "meal": "Приём пищи",
     "equipment": "Кухонная техника",
     "max_cost": "Цена порции",
     "max_minutes": "Время",
@@ -78,6 +80,7 @@ def apply_filters(recipes, filters):
         if (filters.max_cost is None or shown_cost(recipe) <= filters.max_cost)
         and (filters.max_minutes is None or recipe["ready_in_minutes"] <= filters.max_minutes)
         and (filters.max_calories is None or recipe["calories_per_serving"] <= filters.max_calories)
+        and (filters.meal is None or suits_meal(recipe, filters.meal))
         and fits_diet(recipe, filters.diet)
         and not (allergies and allergies & recipe_allergens(recipe))
         and len(recipe["missing"]) <= MAX_MISSING

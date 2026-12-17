@@ -11,7 +11,7 @@ from contextlib import closing
 
 from app import db, filters, prices, profiles, shopping
 from app.formatting import round_half_up
-from app.recipes import DEFAULT_MEALS, MEALS, load_recipes, scale_ingredients
+from app.recipes import MEALS, load_recipes, scale_ingredients, suits_meal
 
 DAYS = 7
 MAX_MENU_SERVINGS = 10
@@ -47,7 +47,7 @@ def find_candidates(recipes, profile):
         recipes, filters.Filters(diet=profile["diet"], allergies=profile["allergies"])
     )
     return {
-        meal: [recipe for recipe in suitable if meal in (recipe["meals"] or DEFAULT_MEALS)]
+        meal: [recipe for recipe in suitable if suits_meal(recipe, meal)]
         for meal in MEALS
     }
 
