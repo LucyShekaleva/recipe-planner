@@ -1,13 +1,15 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app import account_pages, auth, favorites, photos
+from app import account_pages, auth, favorites, filters, photos, prices, profiles, recipe_form_pages, spending, spending_pages
 from app.recipes import (
     EQUIPMENT,
-    filter_by_equipment,
+    MAX_SERVINGS,
+    MIN_SERVINGS,
     get_recipe,
+    list_products,
     load_recipes,
     scale_ingredients,
 )
@@ -24,11 +26,9 @@ from app.schemas import (
     User,
     UserUpdate,
 )
-from app.templating import templates
+from app.templating import site_user, templates
 
 DEFAULT_SERVINGS = 2  # ТЗ 5.6
-MIN_SERVINGS = 1
-MAX_SERVINGS = 20
 
 ServingsQuery = Annotated[
     int,
@@ -54,10 +54,26 @@ async def security_headers(request: Request, call_next):
 
 
 app.include_router(account_pages.router)  # регистрация, вход и профиль на сайте
+app.include_router(recipe_form_pages.router)  # свой рецепт: добавить, изменить, удалить
+app.include_router(spending_pages.router)  # «Приготовила» и траты
 
 
 # ---------- HTML-страницы (для человека) ----------
 # include_in_schema=False — не показывать их в Swagger.
+
+
+FILTER_LIMIT = 100_000  # больше в фильтрах-числах вводить незачем
+
+
+def read_limit(text, title, errors):
+    """Число из поля фильтра. Пусто — None; не число — сообщение в errors."""
+    text = text.strip()
+    if not text:
+        return None
+    if text.isascii() and text.isdigit() and len(text) <= 6 and 1 <= int(text) <= FILTER_LIMIT:
+        return int(text)
+    errors.append(f"{title}: нужно целое число от 1 до {FILTER_LIMIT}")
+    return None
 
 
 @app.get("/", include_in_schema=False)
@@ -65,19 +81,57 @@ def index(
     request: Request,
     filtered: bool = False,
     equipment: Annotated[list[str] | None, Query()] = None,
+    max_cost: str = "",
+    max_minutes: str = "",
+    max_calories: str = "",
+    diet: str = profiles.BASIC_DIET,
+    allergies: Annotated[list[str] | None, Query()] = None,
+    have: Annotated[list[str] | None, Query()] = None,
 ):
-    # Первый заход (форму ещё не отправляли) — вся техника отмечена (ТЗ 5.2).
-    # Форма отправлена — берём ровно отмеченное, даже если не отмечено ничего.
-    selected_equipment = (equipment or []) if filtered else EQUIPMENT
+    errors = []
+    from_profile = False
+    user = site_user(request)
+    profile = profiles.get_profile(user["id"]) if user else None
+    always_have = profile["products"] if profile else []
+    all_products = list_products()
+    if filtered:
+        # Форма отправлена — берём ровно то, что в ней, даже если не отмечено ничего.
+        selected = filters.Filters(
+            equipment=equipment or [],
+            max_cost=read_limit(max_cost, "Цена порции", errors),
+            max_minutes=read_limit(max_minutes, "Время", errors),
+            max_calories=read_limit(max_calories, "Калории", errors),
+            diet=diet if diet in profiles.PROFILE_DIETS else profiles.BASIC_DIET,
+            allergies=[item for item in profiles.ALLERGIES if item in (allergies or [])],
+            have=[item for item in all_products if item in (have or [])],
+            always_have=always_have,
+        )
+    else:
+        # Первый заход: вся техника отмечена, питание и аллергии — из профиля.
+        selected = filters.Filters(
+            equipment=EQUIPMENT,
+            diet=profile["diet"] if profile else profiles.BASIC_DIET,
+            allergies=profile["allergies"] if profile else [],
+            always_have=always_have,
+        )
+        from_profile = selected.diet != profiles.BASIC_DIET or bool(selected.allergies)
 
-    recipes = filter_by_equipment(load_recipes(), selected_equipment)
+    all_recipes = with_serving_cost(load_recipes())
+    recipes = filters.sort_by_cost(filters.apply_filters(all_recipes, selected))
     return templates.TemplateResponse(
         request,
         "index.html",
         {
             "recipes": recipes,
+            "filters": selected,
+            "from_profile": from_profile,
+            "errors": errors,
+            "relax": [] if recipes else filters.what_to_relax(all_recipes, selected),
+            "all_products": all_products,
             "all_equipment": EQUIPMENT,
-            "selected_equipment": selected_equipment,
+            "diets": profiles.PROFILE_DIETS,
+            "all_allergies": profiles.ALLERGIES,
+            "filter_limit": FILTER_LIMIT,
         },
     )
 
@@ -87,17 +141,30 @@ def recipe_page(
     request: Request,
     recipe_id: int,
     servings: ServingsQuery = DEFAULT_SERVINGS,
+    budget: Literal[tuple(profiles.BUDGET_PERIODS)] | None = None,  # за какой период
+    cooked: bool = False,  # только что нажали «Приготовила»
 ):
     recipe = get_recipe(recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="Рецепт не найден")
+    price_list = prices.load_prices()
+    ingredients, cost, cost_per_serving = prices.with_costs(
+        scale_ingredients(recipe, servings), servings, price_list
+    )
+    user = site_user(request)
     return templates.TemplateResponse(
         request,
         "recipe.html",
         {
             "recipe": recipe,
             "servings": servings,
-            "ingredients": scale_ingredients(recipe, servings),
+            "ingredients": ingredients,
+            "cost": cost,
+            "cost_per_serving": cost_per_serving,
+            "budget": spending.budget_after(user["id"], cost, budget) if user else None,
+            "just_cooked": cooked and user is not None,
+            "budget_periods": list(profiles.BUDGET_PERIODS),
+            "temporary_prices": prices.has_temporary_prices(ingredients, price_list),
             "photo_url": photos.photo_url(recipe_id) if photos.has_photo(recipe_id) else None,
             "min_servings": MIN_SERVINGS,
             "max_servings": MAX_SERVINGS,
@@ -108,18 +175,45 @@ def recipe_page(
 # ---------- JSON API (для программ и автотестов) ----------
 
 
+LimitQuery = Annotated[int | None, Query(ge=1, le=FILTER_LIMIT)]
+
+
 @app.get("/api/recipes", response_model=RecipeList, tags=["Рецепты"])
 def api_list_recipes(
     equipment: Annotated[
         list[str] | None,
-        Query(description="Доступная техника. Не указана — фильтра нет (ТЗ 5.2)"),
+        Query(description="Доступная техника. Не указана — фильтра нет"),
     ] = None,
+    max_cost: LimitQuery = None,
+    max_minutes: LimitQuery = None,
+    max_calories: LimitQuery = None,
+    diet: Literal[tuple(profiles.PROFILE_DIETS)] = profiles.BASIC_DIET,
+    allergies: Annotated[
+        list[Literal[tuple(profiles.ALLERGIES)]] | None,
+        Query(description="Рецепты с этими аллергенами не показываются"),
+    ] = None,
+    have: Annotated[
+        list[str] | None,
+        Query(description="Продукты, которые есть. Не хватает больше двух — рецепта нет в списке"),
+    ] = None,
+    sort: Annotated[
+        Literal["id", "cost"], Query(description="cost — сначала дешёвые")
+    ] = "id",
 ):
-    """Список рецептов. С `equipment` — только те, для которых хватает техники."""
-    recipes = load_recipes()
-    if equipment is not None:
-        recipes = filter_by_equipment(recipes, equipment)
-    return {"total": len(recipes), "items": recipes}
+    """Список рецептов. Можно передать любые фильтры, они действуют вместе."""
+    selected = filters.Filters(
+        equipment=equipment,
+        max_cost=max_cost,
+        max_minutes=max_minutes,
+        max_calories=max_calories,
+        diet=diet,
+        allergies=allergies or [],
+        have=have or [],
+    )
+    recipes = filters.apply_filters(with_serving_cost(load_recipes()), selected)
+    if sort == "cost":
+        recipes = filters.sort_by_cost(recipes)
+    return recipe_list(recipes)
 
 
 @app.get(
@@ -140,17 +234,55 @@ def find_recipe_or_404(recipe_id):
     return recipe
 
 
+def with_serving_cost(recipes):
+    """Добавляет рецептам стоимость порции — для карточек.
+
+    Считаем на число порций по умолчанию: столько же покажет страница рецепта.
+    """
+    price_list = prices.load_prices()
+    result = []
+    for recipe in recipes:
+        scaled = scale_ingredients(recipe, DEFAULT_SERVINGS)
+        priced, _, cost_per_serving = prices.with_costs(scaled, DEFAULT_SERVINGS, price_list)
+        result.append({
+            **recipe,
+            "cost_per_serving": cost_per_serving,
+            "priced_ingredients": priced,
+            "missing": [],  # заполнит фильтр по продуктам
+            "missing_cost": 0,
+        })
+    return result
+
+
+def recipe_list(recipes):
+    """Ответ «список рецептов» из рецептов с cost_per_serving; стоимость — до копеек."""
+    items = [
+        {
+            **recipe,
+            "cost_per_serving": round(recipe["cost_per_serving"], 2),
+            "missing_cost": round(recipe["missing_cost"], 2),
+        }
+        for recipe in recipes
+    ]
+    return {"total": len(items), "items": items}
+
+
 def recipe_detail(recipe, servings):
-    """Ответ «рецепт целиком», ингредиенты пересчитаны на servings порций."""
+    """Ответ «рецепт целиком», ингредиенты и стоимость — на servings порций."""
+    priced, cost, cost_per_serving = prices.with_costs(
+        scale_ingredients(recipe, servings), servings, prices.load_prices()
+    )
     ingredients = [
         # Округляем до сотых, чтобы не отдавать 33.333333333333336
-        {**ingredient, "amount": round(ingredient["amount"], 2)}
-        for ingredient in scale_ingredients(recipe, servings)
+        {**item, "amount": round(item["amount"], 2), "cost": round(item["cost"], 2)}
+        for item in priced
     ]
     return {
         **recipe,
         "servings": servings,
         "source_servings": recipe["servings"],
+        "cost": round(cost, 2),
+        "cost_per_serving": round(cost_per_serving, 2),
         "ingredients": ingredients,
         "photo_url": photos.photo_url(recipe["id"]) if photos.has_photo(recipe["id"]) else None,
     }
@@ -403,7 +535,7 @@ def api_delete_photo(recipe_id: int, user: CurrentUser):
 def api_list_favorites(user: CurrentUser):
     """Мои избранные рецепты, последние добавленные — первыми."""
     items = favorites.list_recipes(user["id"])
-    return {"total": len(items), "items": items}
+    return recipe_list(with_serving_cost(items))
 
 
 @app.put(

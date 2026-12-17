@@ -14,7 +14,7 @@ def test_first_visit_shows_all_recipes_with_all_equipment_checked(client):
     page = HomePage(client.get("/"))
 
     assert page.checked_equipment == EQUIPMENT
-    assert page.card_titles == ["Омлет", "Сырники", "Запечённый картофель"]
+    assert page.card_titles == ["Сырники", "Запечённый картофель", "Омлет"]  # сначала дешёвые
     assert page.empty_state is None
 
 
@@ -23,7 +23,7 @@ def test_no_oven_hides_oven_recipes(client):
     response = client.get("/", params={"filtered": 1, "equipment": ["плита"]})
 
     page = HomePage(response)
-    assert page.card_titles == ["Омлет", "Сырники"]
+    assert page.card_titles == ["Сырники", "Омлет"]
     # Отмеченное остаётся отмеченным, снятое — снятым
     assert page.checked_equipment == ["плита"]
 

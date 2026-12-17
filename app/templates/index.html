@@ -1,32 +1,97 @@
 {% extends "base.html" %}
 
+{% from "_errors.html" import show_errors %}
+
 {% block content %}
     <h1>Рецепты</h1>
 
     <form method="get" action="/" class="filters">
         <input type="hidden" name="filtered" value="1">
+        <fieldset data-testid="products-filter">
+            <legend>Мои продукты</legend>
+            <details{% if filters.have %} open{% endif %}>
+                <summary>{% if filters.have %}Выбрано: {{ filters.have | length }}{% else %}Выбрать, что есть дома{% endif %}</summary>
+                {% for item in all_products %}
+                <label>
+                    <input type="checkbox" name="have" value="{{ item }}"{% if item in filters.have %} checked{% endif %}>
+                    {{ item }}
+                </label>
+                {% endfor %}
+            </details>
+            {% if filters.always_have %}
+            <p class="hint" data-testid="always-have">Есть всегда, отмечать не нужно: {{ filters.always_have | join(", ") }}. <a href="/profile">Изменить</a></p>
+            {% endif %}
+        </fieldset>
+        <fieldset>
+            <legend>Не больше</legend>
+            <label>
+                <input type="number" name="max_cost" min="1" max="{{ filter_limit }}" value="{{ filters.max_cost or '' }}"> ₽ за порцию
+            </label>
+            <label>
+                <input type="number" name="max_minutes" min="1" max="{{ filter_limit }}" value="{{ filters.max_minutes or '' }}"> минут
+            </label>
+            <label>
+                <input type="number" name="max_calories" min="1" max="{{ filter_limit }}" value="{{ filters.max_calories or '' }}"> ккал на порцию
+            </label>
+        </fieldset>
+        <fieldset data-testid="diet-filter">
+            <legend>Тип питания</legend>
+            {% for item in diets %}
+            <label>
+                <input type="radio" name="diet" value="{{ item }}"{% if item == filters.diet %} checked{% endif %}>
+                {{ item }}
+            </label>
+            {% endfor %}
+        </fieldset>
+        <fieldset data-testid="allergies-filter">
+            <legend>Аллергии: не показывать рецепты, где есть</legend>
+            {% for item in all_allergies %}
+            <label>
+                <input type="checkbox" name="allergies" value="{{ item }}"{% if item in filters.allergies %} checked{% endif %}>
+                {{ item }}
+            </label>
+            {% endfor %}
+            {% if filters.allergies %}
+            <p class="hint">Аллергены определяются по названиям продуктов. Всегда проверяйте состав на упаковке.</p>
+            {% endif %}
+        </fieldset>
         <fieldset data-testid="equipment-filter">
             <legend>Кухонная техника</legend>
             {% for item in all_equipment %}
             <label>
-                <input type="checkbox" name="equipment" value="{{ item }}"{% if item in selected_equipment %} checked{% endif %}>
+                <input type="checkbox" name="equipment" value="{{ item }}"{% if item in filters.equipment %} checked{% endif %}>
                 {{ item }}
             </label>
             {% endfor %}
         </fieldset>
         <button type="submit">Показать рецепты</button>
+        <a href="/">Сбросить</a>
     </form>
+    {{ show_errors(errors) }}
+    {% if from_profile %}
+    <p class="hint" data-testid="from-profile">Тип питания и аллергии взяты из <a href="/profile">профиля</a>.</p>
+    {% endif %}
 
     {% if recipes %}
+    <p data-testid="found">Найдено: {{ recipes | length }}. {% if filters.have %}Сначала то, для чего меньше докупать.{% else %}Сначала дешёвые.{% endif %}</p>
     <ul class="recipe-list" data-testid="recipe-list">
         {% for recipe in recipes %}
         <li class="recipe-card" data-testid="recipe-card">
             <h2><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></h2>
             <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
+            <p class="cost" data-testid="recipe-card-cost">{{ recipe.cost_per_serving | rubles }} за порцию</p>
+            {% if filters.have %}
+            <p class="missing" data-testid="recipe-card-missing">{% if recipe.missing %}Докупить: {{ recipe.missing | join(", ") }} — {{ recipe.missing_cost | rubles }}{% else %}Все продукты есть{% endif %}</p>
+            {% endif %}
         </li>
         {% endfor %}
     </ul>
     {% else %}
     <p class="empty-state" data-testid="empty-state">Ничего не нашлось</p>
+    {% if relax %}
+    <p data-testid="relax">Попробуйте изменить фильтр: {{ relax | join(" или ") }}.</p>
+    {% else %}
+    <p data-testid="relax">Попробуйте изменить сразу несколько фильтров.</p>
+    {% endif %}
     {% endif %}
 {% endblock %}

@@ -6,6 +6,14 @@
     <p><a href="/" data-testid="back-link">← Все рецепты</a></p>
 
     <h1>{{ recipe.title }}</h1>
+    {% if site_user and site_user.id == recipe.owner_id %}
+    <div class="owner-actions" data-testid="owner-actions">
+        <a href="/recipes/{{ recipe.id }}/edit">Изменить</a>
+        <form method="post" action="/recipes/{{ recipe.id }}/delete" onsubmit="return confirm('Удалить рецепт?')">
+            <button type="submit">Удалить</button>
+        </form>
+    </div>
+    {% endif %}
     {% if photo_url %}
     <img src="{{ photo_url }}" alt="{{ recipe.title }}" class="recipe-photo" data-testid="recipe-photo">
     {% endif %}
@@ -19,18 +27,66 @@
             <input type="number" name="servings" value="{{ servings }}"
                    min="{{ min_servings }}" max="{{ max_servings }}">
         </label>
+        {% if budget %}
+        <input type="hidden" name="budget" value="{{ budget.period }}">
+        {% endif %}
         <button type="submit">Пересчитать</button>
     </form>
 
     <h2 data-testid="ingredients-title">Ингредиенты {{ servings | servings_phrase }}</h2>
     <ul data-testid="ingredients">
         {% for ingredient in ingredients %}
-        <li>{{ ingredient.name }} — {{ ingredient.amount | amount(ingredient.unit) }}</li>
+        <li>
+            <span data-testid="ingredient-text">{{ ingredient.name }} — {{ ingredient.amount | amount(ingredient.unit) }}</span>
+            <span class="ingredient-cost" data-testid="ingredient-cost">{{ ingredient.cost | rubles }}</span>
+        </li>
         {% endfor %}
     </ul>
+    <p class="cost">
+        Стоимость блюда: <span data-testid="cost-total">{{ cost | rubles }}</span>,
+        одной порции: <span data-testid="cost-per-serving">{{ cost_per_serving | rubles }}</span>
+    </p>
+    <div class="budget" data-testid="budget">
+        {% if budget %}
+        <p class="budget-periods" data-testid="budget-periods">
+            Бюджет на:
+            {% for item in budget_periods %}
+            <a href="/recipes/{{ recipe.id }}?servings={{ servings }}&budget={{ item }}"{% if item == budget.period %} aria-current="true"{% endif %}>{{ {"неделя": "неделю"}.get(item, item) }}</a>
+            {% endfor %}
+        </p>
+        <p data-testid="budget-spent">
+            Потрачено {{ {"день": "сегодня", "неделя": "на этой неделе", "месяц": "в этом месяце"}[budget.period] }}:
+            {{ budget.spent }} ₽ из {{ budget.total }} ₽
+        </p>
+        {% if budget.left_after >= 0 %}
+        <p data-testid="budget-left">Если приготовить это блюдо, останется <strong>{{ budget.left_after }} ₽</strong></p>
+        {% else %}
+        <p class="over-budget" data-testid="budget-left">Если приготовить это блюдо, не хватит <strong>{{ -budget.left_after }} ₽</strong></p>
+        {% endif %}
+        {% elif site_user %}
+        <p><a href="/profile">Укажите бюджет в профиле</a>, и здесь будет видно, сколько от него останется.</p>
+        {% else %}
+        <p><a href="/login">Войдите</a>, чтобы видеть, сколько останется от вашего бюджета.</p>
+        {% endif %}
+    </div>
+    {% if site_user %}
+    {% if just_cooked %}
+    <p class="saved" role="status" data-testid="saved">Записано в <a href="/spending">траты</a></p>
+    {% endif %}
+    <form method="post" action="/recipes/{{ recipe.id }}/cooked" class="cook-form" data-testid="cook-form">
+        <input type="hidden" name="servings" value="{{ servings }}">
+        {% if budget %}
+        <input type="hidden" name="budget" value="{{ budget.period }}">
+        {% endif %}
+        <button type="submit">Приготовила {{ servings | servings_phrase }} за {{ cost | rubles }}</button>
+    </form>
+    {% endif %}
+    {% if temporary_prices %}
+    <p class="hint" data-testid="temporary-prices">Цены пока временные, настоящая стоимость будет другой.</p>
+    {% endif %}
 
     <h2>Техника</h2>
-    <p data-testid="equipment">{{ recipe.equipment | join(", ") }}</p>
+    <p data-testid="equipment">{{ recipe.equipment | join(", ") or "не нужна" }}</p>
 
     <h2>Приготовление</h2>
     <ol data-testid="steps">

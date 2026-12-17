@@ -9,6 +9,18 @@
     <p class="saved" role="status" data-testid="saved">{{ saved }}</p>
     {% endif %}
 
+    <h2>Мои рецепты</h2>
+    {% if own_recipes %}
+    <ul data-testid="own-recipes">
+        {% for recipe in own_recipes %}
+        <li><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Пока нет.</p>
+    {% endif %}
+    <p><a href="/recipes/new">Добавить рецепт</a></p>
+
     <h2>Питание и бюджет</h2>
     {{ show_errors(errors.settings) }}
     <form method="post" action="/profile/settings" class="filters" data-testid="settings-form">
@@ -26,6 +38,15 @@
             {% for item in all_allergies %}
             <label>
                 <input type="checkbox" name="allergies" value="{{ item }}"{% if item in profile.allergies %} checked{% endif %}>
+                {{ item }}
+            </label>
+            {% endfor %}
+        </fieldset>
+        <fieldset data-testid="products">
+            <legend>Продукты, которые есть всегда</legend>
+            {% for item in all_products %}
+            <label>
+                <input type="checkbox" name="products" value="{{ item }}"{% if item in profile.products %} checked{% endif %}>
                 {{ item }}
             </label>
             {% endfor %}

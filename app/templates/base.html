@@ -17,6 +17,25 @@
         .filters label { display: inline-block; margin: 0.25rem 0.75rem 0.25rem 0; }
         .empty-state { color: #555; font-size: 1.1rem; }
         .recipe-photo { max-width: 100%; border-radius: 8px; }
+        .recipe-card .cost, .cost { color: #17602b; font-weight: bold; }
+        .ingredient-cost { color: #555; margin-left: 0.5rem; }
+        .budget { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; }
+        .budget p { margin: 0.25rem 0; }
+        .budget-periods a { margin-left: 0.5rem; }
+        .budget-periods a[aria-current] { color: inherit; font-weight: bold; text-decoration: none; }
+        .over-budget { color: #a11; }
+        .cook-form { margin: 1rem 0; }
+        .spending { width: 100%; border-collapse: collapse; }
+        .spending th, .spending td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; }
+        .spending form { margin: 0; }
+        .recipe-card .missing { color: #8a4b00; }
+        .filters summary { cursor: pointer; }
+        .owner-actions { display: flex; gap: 1rem; align-items: center; }
+        .ingredient-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .ingredient-row input[name=ingredient_name] { flex: 1; min-width: 0; }
+        .ingredient-row input[name=ingredient_amount] { width: 6rem; }
+        textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.25rem; font: inherit; }
+        .hint { color: #555; font-size: 0.9rem; }
         .site-nav { display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
         .site-nav .home { margin-right: auto; }
         .site-nav form { margin: 0; }
@@ -31,6 +50,7 @@
     <nav class="site-nav" data-testid="site-nav">
         <a href="/" class="home">Вкусно и экономно</a>
         {% if site_user %}
+        <a href="/spending">Траты</a>
         <a href="/profile">Профиль</a>
         <form method="post" action="/logout"><button type="submit">Выйти</button></form>
         {% else %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Траты — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>Траты на еду</h1>
+
+    <table class="spending" data-testid="spending-summary">
+        <thead>
+            <tr><th>Период</th><th>Потрачено</th><th>Бюджет</th><th>Осталось</th></tr>
+        </thead>
+        <tbody>
+            {% for period, title in [("день", "Сегодня"), ("неделя", "Эта неделя"), ("месяц", "Этот месяц")] %}
+            {% set budget = budgets[period] %}
+            <tr>
+                <td>{{ title }}</td>
+                <td>{{ spent[period] }} ₽</td>
+                <td>{{ budget.total ~ " ₽" if budget else "—" }}</td>
+                <td{% if budget and budget.left < 0 %} class="over-budget"{% endif %}>{{ budget.left ~ " ₽" if budget else "—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if not budgets["день"] %}
+    <p><a href="/profile">Укажите бюджет в профиле</a>, чтобы видеть остаток.</p>
+    {% endif %}
+
+    <h2>Что приготовлено</h2>
+    {% if dishes %}
+    <table class="spending" data-testid="dishes">
+        <thead>
+            <tr><th>Дата</th><th>Блюдо</th><th>Порций</th><th>Стоимость</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for dish in dishes %}
+            <tr data-testid="dish">
+                <td>{{ dish.cooked_on.strftime("%d.%m.%Y") }}</td>
+                <td>{% if dish.recipe_id %}<a href="/recipes/{{ dish.recipe_id }}">{{ dish.title }}</a>{% else %}{{ dish.title }}{% endif %}</td>
+                <td>{{ dish.servings }}</td>
+                <td>{{ dish.cost | rubles }}</td>
+                <td>
+                    <form method="post" action="/spending/{{ dish.id }}/delete">
+                        <button type="submit" aria-label="Удалить: {{ dish.title }}">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state" data-testid="empty-state">Пока ничего. Откройте рецепт и нажмите «Приготовила».</p>
+    {% endif %}
+{% endblock %}

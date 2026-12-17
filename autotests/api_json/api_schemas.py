@@ -25,6 +25,9 @@ class RecipeCard(StrictModel):
     calories_per_serving: int = Field(gt=0)
     equipment: list[str]
     diets: list[Literal["вегетарианское", "веган"]]
+    cost_per_serving: float = Field(ge=0)
+    missing: list[str]
+    missing_cost: float = Field(ge=0)
 
 
 class RecipeList(StrictModel):
@@ -36,6 +39,7 @@ class Ingredient(StrictModel):
     name: str = Field(min_length=1)
     amount: float = Field(gt=0)
     unit: Literal["г", "мл", "шт"]
+    cost: float = Field(ge=0)
 
 
 class RecipeDetail(StrictModel):
@@ -49,6 +53,8 @@ class RecipeDetail(StrictModel):
     calories_per_serving: int = Field(gt=0)
     sugar_per_serving_g: int = Field(ge=0)
     calories_per_100g: int = Field(gt=0)
+    cost: float = Field(ge=0)
+    cost_per_serving: float = Field(ge=0)
     ingredients: list[Ingredient] = Field(min_length=1)
     steps: list[str] = Field(min_length=1)
     equipment: list[str]

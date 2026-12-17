@@ -19,6 +19,9 @@ class RecipeCard(BaseModel):
     calories_per_serving: int = Field(description="ккал на порцию", examples=[220])
     equipment: list[str] = Field(examples=[["плита"]])
     diets: list[str] = Field(examples=[["вегетарианское"]])
+    cost_per_serving: float = Field(description="Стоимость порции, ₽ (при готовке на 2 порции)", examples=[15.51])
+    missing: list[str] = Field(description="Чего не хватает; заполняется, если передан have", examples=[["молоко"]])
+    missing_cost: float = Field(description="Сколько стоит недостающее на 2 порции, ₽", examples=[1])
 
 
 class RecipeList(BaseModel):
@@ -32,6 +35,7 @@ class Ingredient(BaseModel):
     name: str = Field(examples=["молоко"])
     amount: float = Field(description="Количество на выбранное число порций", examples=[100])
     unit: Literal["г", "мл", "шт"]
+    cost: float = Field(description="Стоимость этого количества, ₽", examples=[1])
 
 
 class RecipeDetail(BaseModel):
@@ -47,6 +51,8 @@ class RecipeDetail(BaseModel):
     calories_per_serving: int
     sugar_per_serving_g: int
     calories_per_100g: int
+    cost: float = Field(description="Стоимость блюда на servings порций, ₽", examples=[31.02])
+    cost_per_serving: float = Field(description="Стоимость одной порции, ₽", examples=[15.51])
     ingredients: list[Ingredient]
     steps: list[str]
     equipment: list[str]

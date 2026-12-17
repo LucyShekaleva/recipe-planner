@@ -1,4 +1,4 @@
-"""Настройки профиля: тип питания, аллергии и бюджет на еду."""
+"""Настройки профиля: тип питания, аллергии, продукты «есть всегда» и бюджет на еду."""
 
 from contextlib import closing
 
@@ -29,14 +29,21 @@ def get_profile(user_id):
         allergies = connection.execute(
             "SELECT value FROM profile_allergies WHERE user_id = ?", (user_id,)
         ).fetchall()
+        products = connection.execute(
+            "SELECT product FROM profile_products WHERE user_id = ? ORDER BY product", (user_id,)
+        ).fetchall()
     profile = (
         dict(row) if row
         else {"diet": BASIC_DIET, "budget_amount": None, "budget_period": "неделя"}
     )
-    return {**profile, "allergies": [item["value"] for item in allergies]}
+    return {
+        **profile,
+        "allergies": [item["value"] for item in allergies],
+        "products": [item["product"] for item in products],
+    }
 
 
-def save_profile(user_id, diet, allergies, budget_amount, budget_period):
+def save_profile(user_id, diet, allergies, products, budget_amount, budget_period):
     """Сохраняет настройки целиком, прежние заменяются."""
     with closing(db.connect()) as connection, connection:
         connection.execute(
@@ -48,6 +55,11 @@ def save_profile(user_id, diet, allergies, budget_amount, budget_period):
         connection.executemany(
             "INSERT INTO profile_allergies (user_id, value) VALUES (?, ?)",
             [(user_id, value) for value in allergies],
+        )
+        connection.execute("DELETE FROM profile_products WHERE user_id = ?", (user_id,))
+        connection.executemany(
+            "INSERT INTO profile_products (user_id, product) VALUES (?, ?)",
+            [(user_id, product) for product in products],
         )
 
 
