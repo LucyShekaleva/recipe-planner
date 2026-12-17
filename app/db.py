@@ -24,12 +24,13 @@ FREE_PRODUCTS = {"вода"}
 # Единица в рецепте -> за что цена
 PRICE_UNITS = {"г": "кг", "мл": "л", "шт": "шт"}
 
-# Списки внутри рецепта (техника, способы готовки, режимы питания)
+# Списки внутри рецепта (техника, способы готовки, режимы питания, приёмы пищи)
 # хранятся в отдельных таблицах: поле рецепта → таблица.
 LIST_TABLES = {
     "equipment": "recipe_equipment",
     "cooking_methods": "recipe_cooking_methods",
     "diets": "recipe_diets",
+    "meals": "recipe_meals",
 }
 
 # NUMERIC у amount: целое число (3) вернётся как 3, дробное (2.5) — как 2.5.
@@ -127,6 +128,20 @@ CREATE TABLE IF NOT EXISTS shopping_bought (
     PRIMARY KEY (user_id, product)
 );
 
+-- Меню на неделю: у пользователя одно.
+CREATE TABLE IF NOT EXISTS menus (
+    user_id  INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    servings INTEGER NOT NULL  -- на сколько человек
+);
+
+CREATE TABLE IF NOT EXISTS menu_dishes (
+    user_id   INTEGER NOT NULL REFERENCES menus(user_id) ON DELETE CASCADE,
+    day       INTEGER NOT NULL,  -- от 1 до 7
+    meal      TEXT    NOT NULL,  -- завтрак, обед или ужин
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, day, meal)
+);
+
 -- Цены продуктов. piece_weight_g — сколько весит штука, если продукт продаётся
 -- штуками, а в рецепте он в граммах (картофель, морковь).
 CREATE TABLE IF NOT EXISTS prices (
@@ -181,6 +196,7 @@ def connect():
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
     sync_recipes(connection)
+    sync_meals(connection)
     sync_prices(connection)
     return connection
 
@@ -289,6 +305,33 @@ def sync_recipes(connection):
             insert_recipe_parts(connection, cursor.lastrowid, recipe)
 
 
+def sync_meals(connection):
+    """Один раз дописывает приёмы пищи рецептам, которые уже были в базе до их появления."""
+    def needed():
+        return (
+            connection.execute("SELECT 1 FROM recipe_meals LIMIT 1").fetchone() is None
+            and any(recipe.get("meals") for recipe in read_json(SEED_FILE))
+        )
+
+    if not needed():
+        return
+    connection.execute("BEGIN IMMEDIATE")  # два запроса сразу — второй подождёт
+    with connection:
+        if not needed():
+            return
+        ids = {
+            row["title"]: row["id"] for row in connection.execute("SELECT id, title FROM recipes")
+        }
+        connection.executemany(
+            "INSERT INTO recipe_meals (recipe_id, position, value) VALUES (?, ?, ?)",
+            [
+                (ids[recipe["title"]], position, meal)
+                for recipe in read_json(SEED_FILE) if recipe["title"] in ids
+                for position, meal in enumerate(recipe.get("meals", []))
+            ],
+        )
+
+
 def insert_recipe_parts(connection, recipe_id, recipe):
     """Записывает ингредиенты, шаги и списки рецепта в их таблицы."""
     for position, ingredient in enumerate(recipe["ingredients"]):
@@ -304,7 +347,7 @@ def insert_recipe_parts(connection, recipe_id, recipe):
             (recipe_id, position, text),
         )
     for field, table in LIST_TABLES.items():
-        for position, value in enumerate(recipe[field]):
+        for position, value in enumerate(recipe.get(field, [])):
             connection.execute(
                 f"INSERT INTO {table} (recipe_id, position, value) VALUES (?, ?, ?)",
                 (recipe_id, position, value),

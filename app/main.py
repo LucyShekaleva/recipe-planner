@@ -4,10 +4,12 @@ from fastapi import FastAPI, File, HTTPException, Query, Request, Response, Uplo
 
 from app import (
     account_pages,
+    api_menu,
     api_planning,
     auth,
     favorites,
     filters,
+    menu_pages,
     photos,
     prices,
     profiles,
@@ -69,9 +71,11 @@ async def security_headers(request: Request, call_next):
 
 app.include_router(account_pages.router)  # регистрация, вход и профиль на сайте
 app.include_router(recipe_form_pages.router)  # свой рецепт: добавить, изменить, удалить
+app.include_router(menu_pages.router)  # меню на неделю
 app.include_router(shopping_pages.router)  # список покупок
 app.include_router(spending_pages.router)  # «Приготовила» и траты
 app.include_router(api_planning.router)  # API: настройки, траты, бюджет, покупки
+app.include_router(api_menu.router)  # API: меню на неделю
 
 
 # ---------- HTML-страницы (для человека) ----------

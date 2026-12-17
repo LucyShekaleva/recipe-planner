@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Меню на неделю — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>Меню на неделю</h1>
+    <form method="post" action="/menu" data-testid="menu-form"{% if menu %} onsubmit="return confirm('Составить новое меню? Прежнее пропадёт.')"{% endif %}>
+        <label>
+            На сколько человек:
+            <input type="number" name="servings" value="{{ menu.servings if menu else 2 }}" required min="1" max="{{ max_servings }}">
+        </label>
+        <button type="submit">{{ "Составить заново" if menu else "Составить меню" }}</button>
+    </form>
+    <p class="hint">Тип питания, аллергии и бюджет берутся из <a href="/profile">профиля</a>.</p>
+
+    {% if no_other %}
+    <p class="over-budget" role="alert" data-testid="no-other">Других подходящих рецептов для этого приёма пищи нет.</p>
+    {% endif %}
+
+    {% if menu %}
+    <div class="budget" data-testid="menu-budget">
+        <p class="cost">Всё меню: {{ menu.total_cost | rubles }}</p>
+        {% if menu.week_budget is none %}
+        <p><a href="/profile">Укажите бюджет в профиле</a>, и меню будет в него укладываться.</p>
+        {% elif menu.left >= 0 %}
+        <p>Бюджет на неделю {{ menu.week_budget }} ₽, останется <strong>{{ menu.left }} ₽</strong></p>
+        {% else %}
+        <p class="over-budget">Бюджет на неделю {{ menu.week_budget }} ₽, не хватает <strong>{{ -menu.left }} ₽</strong></p>
+        {% endif %}
+    </div>
+    <form method="post" action="/menu/shopping" class="cook-form">
+        <button type="submit">Добавить всё в список покупок</button>
+    </form>
+
+    {% for day in menu.days %}
+    <h2 id="day-{{ day.day }}">День {{ day.day }}</h2>
+    <table class="spending menu-day" data-testid="menu-day">
+        <tbody>
+            {% for dish in day.dishes %}
+            {% set action = "Заменить" if dish.recipe else "Подобрать" %}
+            <tr data-testid="menu-dish">
+                <td>{{ dish.meal }}</td>
+                <td>
+                    {% if dish.recipe %}
+                    <a href="/recipes/{{ dish.recipe.id }}?servings={{ menu.servings }}">{{ dish.recipe.title }}</a>
+                    {% if not dish.recipe.fits_profile %}
+                    <br><span class="over-budget">Не подходит под ваш профиль, замените</span>
+                    {% endif %}
+                    {% else %}
+                    нет блюда
+                    {% endif %}
+                </td>
+                <td>{% if dish.recipe %}{{ dish.recipe.cost | rubles }}{% endif %}</td>
+                <td>
+                    <form method="post" action="/menu/replace">
+                        <input type="hidden" name="day" value="{{ day.day }}">
+                        <input type="hidden" name="meal" value="{{ dish.meal }}">
+                        <button type="submit" aria-label="{{ action }}: день {{ day.day }}, {{ dish.meal }}">{{ action }}</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="recipe-meta">За день: {{ day.cost | rubles }}, {{ day.calories_per_person }} ккал на человека</p>
+    {% endfor %}
+    {% endif %}
+{% endblock %}

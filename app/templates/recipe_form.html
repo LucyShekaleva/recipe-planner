@@ -82,6 +82,7 @@
             {{ checkboxes("equipment", "Нужная техника", all_equipment, form.equipment or []) }}
             {{ checkboxes("cooking_methods", "Способ приготовления", all_methods, form.cooking_methods or []) }}
             {{ checkboxes("diets", "Кому подходит", all_diets, form.diets or []) }}
+            {{ checkboxes("meals", "Когда едят (для меню; не отмечено — обед и ужин)", all_meals, form.meals or []) }}
             <fieldset>
                 <legend>Фото</legend>
                 <label>JPEG или PNG до 2 МБ

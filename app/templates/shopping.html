@@ -42,7 +42,7 @@
         <tbody>
             {% for recipe in recipes %}
             <tr>
-                <td><a href="/recipes/{{ recipe.id }}?servings={{ recipe.servings }}">{{ recipe.title }}</a></td>
+                <td><a href="/recipes/{{ recipe.id }}?servings={{ [recipe.servings, 20] | min }}">{{ recipe.title }}</a></td>
                 <td>{{ recipe.servings | servings_phrase }}</td>
                 <td>
                     <form method="post" action="/shopping/recipes/{{ recipe.id }}/delete">
