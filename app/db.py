@@ -7,11 +7,21 @@
 
 import json
 import sqlite3
+from datetime import date
+from functools import lru_cache
 from pathlib import Path
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 DB_FILE = DATA_DIR / "recipes.db"
 SEED_FILE = DATA_DIR / "recipes.json"  # начальные данные
+PRICES_FILE = DATA_DIR / "prices.json"  # цены продуктов
+
+# Пока настоящих цен нет, всё стоит 10 ₽ за 1 кг, 1 л или 1 шт (ТЗ 3.2).
+TEMPORARY_PRICE = 10
+TEMPORARY_SOURCE = "временная"
+FREE_PRODUCTS = {"вода"}
+# Единица в рецепте -> за что цена
+PRICE_UNITS = {"г": "кг", "мл": "л", "шт": "шт"}
 
 # Списки внутри рецепта (техника, способы готовки, режимы питания)
 # хранятся в отдельных таблицах: поле рецепта → таблица.
@@ -77,6 +87,17 @@ CREATE TABLE IF NOT EXISTS favorites (
     UNIQUE (user_id, recipe_id)
 );
 
+-- Цены продуктов. piece_weight_g — сколько весит штука, если продукт продаётся
+-- штуками, а в рецепте он в граммах (картофель, морковь).
+CREATE TABLE IF NOT EXISTS prices (
+    product        TEXT PRIMARY KEY,  -- маленькими буквами
+    price          NUMERIC NOT NULL CHECK (price >= 0),  -- рублей за unit
+    unit           TEXT    NOT NULL CHECK (unit IN ('кг', 'л', 'шт')),
+    piece_weight_g NUMERIC CHECK (piece_weight_g > 0),
+    price_date     TEXT    NOT NULL,
+    source         TEXT    NOT NULL
+);
+
 -- Настройки профиля. Строка появляется, когда пользователь впервые их сохранит.
 CREATE TABLE IF NOT EXISTS profiles (
     user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -121,7 +142,52 @@ def connect():
         seed_users(connection)
     if connection.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0:
         seed(connection)
+    sync_prices(connection)
     return connection
+
+
+def product_key(name):
+    """Название продукта для поиска цены: «Молоко » и «молоко» — один продукт."""
+    return name.strip().lower()
+
+
+@lru_cache  # файл читаем один раз за запуск
+def prices_from_file():
+    with open(PRICES_FILE, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def sync_prices(connection):
+    """Приводит таблицу цен в порядок. Пишет в базу, только если есть что менять.
+
+    1. Цены из data/prices.json переносятся в таблицу: поменяли файл и
+       перезапустили сервер — поменялась и база.
+    2. Продукт есть в рецепте, а цены нет — добавляется временная цена.
+    """
+    saved = {row["product"]: dict(row) for row in connection.execute("SELECT * FROM prices")}
+    to_save = [price for price in prices_from_file() if saved.get(price["product"]) != price]
+
+    known = set(saved) | FREE_PRODUCTS | {price["product"] for price in to_save}
+    for row in connection.execute("SELECT DISTINCT name, unit FROM ingredients"):
+        product = product_key(row["name"])
+        if product not in known:
+            known.add(product)
+            to_save.append({
+                "product": product,
+                "price": TEMPORARY_PRICE,
+                "unit": PRICE_UNITS[row["unit"]],
+                "piece_weight_g": None,
+                "price_date": date.today().isoformat(),
+                "source": TEMPORARY_SOURCE,
+            })
+    if to_save:
+        with connection:
+            connection.executemany(
+                "INSERT OR REPLACE INTO prices"
+                " (product, price, unit, piece_weight_g, price_date, source)"
+                " VALUES (:product, :price, :unit, :piece_weight_g, :price_date, :source)",
+                to_save,
+            )
 
 
 # Учебные пользователи. Пароли открыто лежат здесь и в docs/api.md —

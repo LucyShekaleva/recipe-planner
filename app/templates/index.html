@@ -23,6 +23,7 @@
         <li class="recipe-card" data-testid="recipe-card">
             <h2><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></h2>
             <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
+            <p class="cost" data-testid="recipe-card-cost">{{ recipe.cost_per_serving | rubles }} за порцию</p>
         </li>
         {% endfor %}
     </ul>

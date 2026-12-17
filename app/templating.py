@@ -6,7 +6,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app import auth
-from app.formatting import format_amount, servings_phrase
+from app.formatting import format_amount, format_rubles, servings_phrase
 
 SESSION_COOKIE = "session"  # в ней браузер хранит токен вошедшего пользователя
 
@@ -27,4 +27,5 @@ templates = Jinja2Templates(
     context_processors=[common_context],
 )
 templates.env.filters["amount"] = format_amount
+templates.env.filters["rubles"] = format_rubles
 templates.env.filters["servings_phrase"] = servings_phrase

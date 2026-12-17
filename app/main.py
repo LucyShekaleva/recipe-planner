@@ -1,9 +1,9 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app import account_pages, auth, favorites, photos
+from app import account_pages, auth, favorites, photos, prices, profiles
 from app.recipes import (
     EQUIPMENT,
     filter_by_equipment,
@@ -24,7 +24,7 @@ from app.schemas import (
     User,
     UserUpdate,
 )
-from app.templating import templates
+from app.templating import site_user, templates
 
 DEFAULT_SERVINGS = 2  # ТЗ 5.6
 MIN_SERVINGS = 1
@@ -75,7 +75,7 @@ def index(
         request,
         "index.html",
         {
-            "recipes": recipes,
+            "recipes": with_serving_cost(recipes),
             "all_equipment": EQUIPMENT,
             "selected_equipment": selected_equipment,
         },
@@ -87,17 +87,28 @@ def recipe_page(
     request: Request,
     recipe_id: int,
     servings: ServingsQuery = DEFAULT_SERVINGS,
+    budget: Literal[tuple(profiles.BUDGET_PERIODS)] | None = None,  # за какой период
 ):
     recipe = get_recipe(recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="Рецепт не найден")
+    price_list = prices.load_prices()
+    ingredients, cost, cost_per_serving = prices.with_costs(
+        scale_ingredients(recipe, servings), servings, price_list
+    )
+    user = site_user(request)
     return templates.TemplateResponse(
         request,
         "recipe.html",
         {
             "recipe": recipe,
             "servings": servings,
-            "ingredients": scale_ingredients(recipe, servings),
+            "ingredients": ingredients,
+            "cost": cost,
+            "cost_per_serving": cost_per_serving,
+            "budget": profiles.budget_after(user["id"], cost, budget) if user else None,
+            "budget_periods": list(profiles.BUDGET_PERIODS),
+            "temporary_prices": prices.has_temporary_prices(ingredients, price_list),
             "photo_url": photos.photo_url(recipe_id) if photos.has_photo(recipe_id) else None,
             "min_servings": MIN_SERVINGS,
             "max_servings": MAX_SERVINGS,
@@ -119,7 +130,7 @@ def api_list_recipes(
     recipes = load_recipes()
     if equipment is not None:
         recipes = filter_by_equipment(recipes, equipment)
-    return {"total": len(recipes), "items": recipes}
+    return recipe_list(recipes)
 
 
 @app.get(
@@ -140,17 +151,45 @@ def find_recipe_or_404(recipe_id):
     return recipe
 
 
+def with_serving_cost(recipes):
+    """Добавляет рецептам стоимость порции — для карточек.
+
+    Считаем на число порций по умолчанию: столько же покажет страница рецепта.
+    """
+    price_list = prices.load_prices()
+    result = []
+    for recipe in recipes:
+        scaled = scale_ingredients(recipe, DEFAULT_SERVINGS)
+        _, _, cost_per_serving = prices.with_costs(scaled, DEFAULT_SERVINGS, price_list)
+        result.append({**recipe, "cost_per_serving": cost_per_serving})
+    return result
+
+
+def recipe_list(recipes):
+    """Ответ «список рецептов»; стоимость — до копеек."""
+    items = [
+        {**recipe, "cost_per_serving": round(recipe["cost_per_serving"], 2)}
+        for recipe in with_serving_cost(recipes)
+    ]
+    return {"total": len(items), "items": items}
+
+
 def recipe_detail(recipe, servings):
-    """Ответ «рецепт целиком», ингредиенты пересчитаны на servings порций."""
+    """Ответ «рецепт целиком», ингредиенты и стоимость — на servings порций."""
+    priced, cost, cost_per_serving = prices.with_costs(
+        scale_ingredients(recipe, servings), servings, prices.load_prices()
+    )
     ingredients = [
         # Округляем до сотых, чтобы не отдавать 33.333333333333336
-        {**ingredient, "amount": round(ingredient["amount"], 2)}
-        for ingredient in scale_ingredients(recipe, servings)
+        {**item, "amount": round(item["amount"], 2), "cost": round(item["cost"], 2)}
+        for item in priced
     ]
     return {
         **recipe,
         "servings": servings,
         "source_servings": recipe["servings"],
+        "cost": round(cost, 2),
+        "cost_per_serving": round(cost_per_serving, 2),
         "ingredients": ingredients,
         "photo_url": photos.photo_url(recipe["id"]) if photos.has_photo(recipe["id"]) else None,
     }
@@ -403,7 +442,7 @@ def api_delete_photo(recipe_id: int, user: CurrentUser):
 def api_list_favorites(user: CurrentUser):
     """Мои избранные рецепты, последние добавленные — первыми."""
     items = favorites.list_recipes(user["id"])
-    return {"total": len(items), "items": items}
+    return recipe_list(items)
 
 
 @app.put(

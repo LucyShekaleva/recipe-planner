@@ -19,15 +19,47 @@
             <input type="number" name="servings" value="{{ servings }}"
                    min="{{ min_servings }}" max="{{ max_servings }}">
         </label>
+        {% if budget %}
+        <input type="hidden" name="budget" value="{{ budget.period }}">
+        {% endif %}
         <button type="submit">Пересчитать</button>
     </form>
 
     <h2 data-testid="ingredients-title">Ингредиенты {{ servings | servings_phrase }}</h2>
     <ul data-testid="ingredients">
         {% for ingredient in ingredients %}
-        <li>{{ ingredient.name }} — {{ ingredient.amount | amount(ingredient.unit) }}</li>
+        <li>
+            <span data-testid="ingredient-text">{{ ingredient.name }} — {{ ingredient.amount | amount(ingredient.unit) }}</span>
+            <span class="ingredient-cost" data-testid="ingredient-cost">{{ ingredient.cost | rubles }}</span>
+        </li>
         {% endfor %}
     </ul>
+    <p class="cost">
+        Стоимость блюда: <span data-testid="cost-total">{{ cost | rubles }}</span>,
+        одной порции: <span data-testid="cost-per-serving">{{ cost_per_serving | rubles }}</span>
+    </p>
+    <div class="budget" data-testid="budget">
+        {% if budget %}
+        <p class="budget-periods" data-testid="budget-periods">
+            Бюджет на:
+            {% for item in budget_periods %}
+            <a href="/recipes/{{ recipe.id }}?servings={{ servings }}&budget={{ item }}"{% if item == budget.period %} aria-current="true"{% endif %}>{{ {"неделя": "неделю"}.get(item, item) }}</a>
+            {% endfor %}
+        </p>
+        {% if budget.left >= 0 %}
+        <p data-testid="budget-left">После этого блюда останется <strong>{{ budget.left }} ₽</strong> из {{ budget.total }} ₽</p>
+        {% else %}
+        <p class="over-budget" data-testid="budget-left">Не укладывается в бюджет: не хватает <strong>{{ -budget.left }} ₽</strong>, бюджет — {{ budget.total }} ₽</p>
+        {% endif %}
+        {% elif site_user %}
+        <p><a href="/profile">Укажите бюджет в профиле</a>, и здесь будет видно, сколько от него останется.</p>
+        {% else %}
+        <p><a href="/login">Войдите</a>, чтобы видеть, сколько останется от вашего бюджета.</p>
+        {% endif %}
+    </div>
+    {% if temporary_prices %}
+    <p class="hint" data-testid="temporary-prices">Цены пока временные, настоящая стоимость будет другой.</p>
+    {% endif %}
 
     <h2>Техника</h2>
     <p data-testid="equipment">{{ recipe.equipment | join(", ") }}</p>
