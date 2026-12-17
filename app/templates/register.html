@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_errors.html" import show_errors %}
+
+{% block title %}Регистрация — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>Регистрация</h1>
+    {{ show_errors(errors) }}
+    <form method="post" action="/register" class="account-form" data-testid="register-form">
+        <label>
+            Логин
+            <input type="text" name="username" value="{{ username }}" required
+                   minlength="3" maxlength="30" autocomplete="username">
+            <small>От 3 до 30 символов: латинские буквы, цифры и _</small>
+        </label>
+        <label>
+            Пароль
+            <input type="password" name="password" required
+                   minlength="8" maxlength="128" autocomplete="new-password">
+            <small>От 8 до 128 символов</small>
+        </label>
+        <label>
+            Пароль ещё раз
+            <input type="password" name="password_repeat" required
+                   maxlength="128" autocomplete="new-password">
+        </label>
+        <button type="submit">Зарегистрироваться</button>
+    </form>
+    <p>Уже есть аккаунт? <a href="/login">Войти</a></p>
+{% endblock %}

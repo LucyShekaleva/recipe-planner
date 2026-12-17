@@ -77,6 +77,20 @@ CREATE TABLE IF NOT EXISTS favorites (
     UNIQUE (user_id, recipe_id)
 );
 
+-- Настройки профиля. Строка появляется, когда пользователь впервые их сохранит.
+CREATE TABLE IF NOT EXISTS profiles (
+    user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    diet          TEXT NOT NULL,
+    budget_amount INTEGER,          -- рублей; NULL — бюджет не задан
+    budget_period TEXT NOT NULL     -- день, неделя или месяц
+);
+
+CREATE TABLE IF NOT EXISTS profile_allergies (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    value   TEXT    NOT NULL,
+    PRIMARY KEY (user_id, value)
+);
+
 -- Выданные токены. Вышел (logout) — строка удаляется, токен больше не работает.
 CREATE TABLE IF NOT EXISTS tokens (
     token      TEXT PRIMARY KEY,

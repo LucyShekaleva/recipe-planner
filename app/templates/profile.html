@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_errors.html" import show_errors %}
+
+{% block title %}Профиль — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>Профиль: <span data-testid="profile-username">{{ user.username }}</span></h1>
+    {% if saved %}
+    <p class="saved" role="status" data-testid="saved">{{ saved }}</p>
+    {% endif %}
+
+    <h2>Питание и бюджет</h2>
+    {{ show_errors(errors.settings) }}
+    <form method="post" action="/profile/settings" class="filters" data-testid="settings-form">
+        <fieldset>
+            <legend>Тип питания</legend>
+            {% for item in diets %}
+            <label>
+                <input type="radio" name="diet" value="{{ item }}"{% if item == profile.diet %} checked{% endif %}>
+                {{ item }}
+            </label>
+            {% endfor %}
+        </fieldset>
+        <fieldset>
+            <legend>Аллергии</legend>
+            {% for item in all_allergies %}
+            <label>
+                <input type="checkbox" name="allergies" value="{{ item }}"{% if item in profile.allergies %} checked{% endif %}>
+                {{ item }}
+            </label>
+            {% endfor %}
+        </fieldset>
+        <fieldset>
+            <legend>Сколько могу тратить на еду</legend>
+            <label>
+                <input type="number" name="budget_amount" min="1" max="{{ max_budget }}" step="1"
+                       value="{{ profile.budget_amount if profile.budget_amount is not none else '' }}"> ₽
+            </label>
+            <label>
+                за
+                <select name="budget_period">
+                    {% for item in periods %}
+                    <option value="{{ item }}"{% if item == profile.budget_period %} selected{% endif %}>{{ {"неделя": "неделю"}.get(item, item) }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            {% if budget %}
+            <p data-testid="budget">
+                Это {{ budget["день"] }} ₽ в день, {{ budget["неделя"] }} ₽ в неделю, {{ budget["месяц"] }} ₽ в месяц
+            </p>
+            {% endif %}
+        </fieldset>
+        <button type="submit">Сохранить</button>
+    </form>
+
+    <h2>Сменить логин</h2>
+    {{ show_errors(errors.username) }}
+    <form method="post" action="/profile/username" class="account-form" data-testid="username-form">
+        <label>
+            Новый логин
+            <input type="text" name="username" required minlength="3" maxlength="30" autocomplete="username">
+        </label>
+        <button type="submit">Сменить логин</button>
+    </form>
+
+    <h2>Сменить пароль</h2>
+    {{ show_errors(errors.password) }}
+    <form method="post" action="/profile/password" class="account-form" data-testid="password-form">
+        <label>
+            Текущий пароль
+            <input type="password" name="current_password" required autocomplete="current-password">
+        </label>
+        <label>
+            Новый пароль
+            <input type="password" name="new_password" required
+                   minlength="8" maxlength="128" autocomplete="new-password">
+        </label>
+        <label>
+            Новый пароль ещё раз
+            <input type="password" name="new_password_repeat" required
+                   maxlength="128" autocomplete="new-password">
+        </label>
+        <button type="submit">Сменить пароль</button>
+    </form>
+{% endblock %}

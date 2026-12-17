@@ -1,12 +1,9 @@
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from fastapi.templating import Jinja2Templates
 
-from app import auth, favorites, photos
-from app.formatting import format_amount, servings_phrase
+from app import account_pages, auth, favorites, photos
 from app.recipes import (
     EQUIPMENT,
     filter_by_equipment,
@@ -27,6 +24,7 @@ from app.schemas import (
     User,
     UserUpdate,
 )
+from app.templating import templates
 
 DEFAULT_SERVINGS = 2  # ТЗ 5.6
 MIN_SERVINGS = 1
@@ -53,9 +51,9 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
-templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
-templates.env.filters["amount"] = format_amount
-templates.env.filters["servings_phrase"] = servings_phrase
+
+
+app.include_router(account_pages.router)  # регистрация, вход и профиль на сайте
 
 
 # ---------- HTML-страницы (для человека) ----------
