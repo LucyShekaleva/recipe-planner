@@ -5,7 +5,7 @@
 {% block content %}
     <h1>Рецепты</h1>
 
-    <form method="get" action="/" class="filters">
+    <form method="get" action="/#recipes" class="filters" id="filters-form">
         <input type="hidden" name="filtered" value="1">
         <fieldset data-testid="products-filter">
             <legend>Мои продукты</legend>
@@ -64,13 +64,22 @@
             </label>
             {% endfor %}
         </fieldset>
-        <button type="submit">Показать рецепты</button>
+        {# Выбранная вкладка не сбрасывается, когда меняют другие фильтры #}
+        <button type="submit" name="meal" value="{{ filters.meal or '' }}">Показать рецепты</button>
         <a href="/">Сбросить</a>
     </form>
     {{ show_errors(errors) }}
     {% if from_profile %}
     <p class="hint" data-testid="from-profile">Тип питания и аллергии взяты из <a href="/profile">профиля</a>.</p>
     {% endif %}
+
+    {# Вкладки — кнопки той же формы: остальные фильтры отправляются вместе с ними #}
+    <div class="meal-tabs" id="recipes" role="group" aria-label="Приём пищи" data-testid="meal-tabs">
+        <button type="submit" form="filters-form" name="meal" value=""{% if not filters.meal %} aria-pressed="true"{% endif %}>Все ({{ total_any_meal }})</button>
+        {% for meal, count in meal_counts.items() %}
+        <button type="submit" form="filters-form" name="meal" value="{{ meal }}"{% if meal == filters.meal %} aria-pressed="true"{% endif %}>{{ {"завтрак": "Завтраки", "обед": "Обеды", "ужин": "Ужины", "перекус": "Перекусы"}[meal] }} ({{ count }})</button>
+        {% endfor %}
+    </div>
 
     {% if recipes %}
     <p data-testid="found">Найдено: {{ recipes | length }}. {% if filters.have %}Сначала то, для чего меньше докупать.{% else %}Сначала дешёвые.{% endif %}</p>

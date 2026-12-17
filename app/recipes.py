@@ -60,6 +60,11 @@ def load_recipes():
         return [_build_recipe(connection, row) for row in rows]
 
 
+def suits_meal(recipe, meal):
+    """Подходит ли рецепт для завтрака, обеда, ужина или перекуса."""
+    return meal in (recipe["meals"] or DEFAULT_MEALS)
+
+
 def own_recipes_by_meal(user_id):
     """Рецепты пользователя по приёмам пищи: {"завтрак": [рецепты], ...}, по алфавиту.
 
@@ -70,7 +75,7 @@ def own_recipes_by_meal(user_id):
         key=lambda recipe: recipe["title"].casefold(),
     )
     groups = {
-        meal: [recipe for recipe in own if meal in (recipe["meals"] or DEFAULT_MEALS)]
+        meal: [recipe for recipe in own if suits_meal(recipe, meal)]
         for meal in MEALS
     }
     return {meal: recipes for meal, recipes in groups.items() if recipes}
