@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Подбор рецептов{% endblock %}</title>
     <style>
         body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
@@ -15,10 +16,28 @@
         .filters fieldset { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 0.75rem; }
         .filters label { display: inline-block; margin: 0.25rem 0.75rem 0.25rem 0; }
         .empty-state { color: #555; font-size: 1.1rem; }
-            .recipe-photo { max-width: 100%; border-radius: 8px; }
+        .recipe-photo { max-width: 100%; border-radius: 8px; }
+        .site-nav { display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
+        .site-nav .home { margin-right: auto; }
+        .site-nav form { margin: 0; }
+        .account-form label { display: block; margin-bottom: 1rem; }
+        .account-form input { display: block; width: 100%; max-width: 320px; box-sizing: border-box; padding: 0.4rem; margin-top: 0.25rem; }
+        .account-form small { color: #555; }
+        .errors { color: #a11; border: 1px solid #a11; border-radius: 8px; padding: 0.75rem 0.75rem 0.75rem 2rem; }
+        .saved { color: #17602b; border: 1px solid #17602b; border-radius: 8px; padding: 0.75rem; }
     </style>
 </head>
 <body>
+    <nav class="site-nav" data-testid="site-nav">
+        <a href="/" class="home">Вкусно и экономно</a>
+        {% if site_user %}
+        <a href="/profile">Профиль</a>
+        <form method="post" action="/logout"><button type="submit">Выйти</button></form>
+        {% else %}
+        <a href="/login">Войти</a>
+        <a href="/register">Регистрация</a>
+        {% endif %}
+    </nav>
     {% block content %}{% endblock %}
 </body>
 </html>

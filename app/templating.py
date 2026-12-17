@@ -1,0 +1,30 @@
+"""Шаблоны HTML-страниц и то, что доступно в каждом из них."""
+
+from pathlib import Path
+
+from fastapi import Request
+from fastapi.templating import Jinja2Templates
+
+from app import auth
+from app.formatting import format_amount, servings_phrase
+
+SESSION_COOKIE = "session"  # в ней браузер хранит токен вошедшего пользователя
+
+
+def site_user(request: Request):
+    """Кто вошёл на сайт: пользователь по токену из cookie или None."""
+    token = request.cookies.get(SESSION_COOKIE)
+    return None if token is None else auth.get_user_by_token(token)
+
+
+def common_context(request: Request):
+    """Переменные, которые есть в каждом шаблоне. По site_user строится меню вверху."""
+    return {"site_user": site_user(request)}
+
+
+templates = Jinja2Templates(
+    directory=Path(__file__).parent / "templates",
+    context_processors=[common_context],
+)
+templates.env.filters["amount"] = format_amount
+templates.env.filters["servings_phrase"] = servings_phrase

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_errors.html" import show_errors %}
+
+{% block title %}Вход — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>Вход</h1>
+    {{ show_errors(errors) }}
+    <form method="post" action="/login" class="account-form" data-testid="login-form">
+        <label>
+            Логин
+            <input type="text" name="username" value="{{ username }}" required autocomplete="username">
+        </label>
+        <label>
+            Пароль
+            <input type="password" name="password" required autocomplete="current-password">
+        </label>
+        <button type="submit">Войти</button>
+    </form>
+    <p>Ещё нет аккаунта? <a href="/register">Зарегистрироваться</a></p>
+{% endblock %}
