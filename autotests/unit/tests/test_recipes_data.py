@@ -1,6 +1,11 @@
 """Проверки рецептов в базе (начальные данные — data/recipes.json): формат по ТЗ (раздел 4)."""
 
+import pytest
+
+from app import db
 from app.recipes import EQUIPMENT, load_recipes
+
+REAL_RECIPES_FILE = db.DATA_DIR / "recipes.json"
 
 REQUIRED_FIELDS = {
     "id",
@@ -22,6 +27,12 @@ ALLOWED_COOKING_METHODS = {  # ТЗ 4.2 + «тушение»
     "жарка", "фритюр", "маринование", "копчение", "выпечка", "пюре", "тушение",
 }
 ALLOWED_DIETS = {"вегетарианское", "веган"}  # ТЗ 4.2
+
+
+@pytest.fixture(autouse=True)
+def real_recipes(test_database, monkeypatch):
+    """Здесь проверяем настоящий файл с рецептами, а не тестовый набор."""
+    monkeypatch.setattr(db, "SEED_FILE", REAL_RECIPES_FILE)
 
 
 def test_file_contains_recipes():

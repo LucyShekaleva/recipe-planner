@@ -1,10 +1,16 @@
 """Общие настройки для всех тестов. pytest находит этот файл сам."""
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app import auth, db
 from app.main import app
+
+
+# Три рецепта только для тестов. Новые рецепты в data/recipes.json тесты не сломают.
+TEST_RECIPES_FILE = Path(__file__).parent / "common" / "data" / "seed_recipes.json"
 
 
 @pytest.fixture(autouse=True)
@@ -16,6 +22,7 @@ def test_database(tmp_path, monkeypatch):
     """
     test_db_file = tmp_path / "test.db"
     monkeypatch.setattr(db, "DB_FILE", test_db_file)
+    monkeypatch.setattr(db, "SEED_FILE", TEST_RECIPES_FILE)
     return test_db_file
 
 

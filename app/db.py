@@ -87,6 +87,11 @@ CREATE TABLE IF NOT EXISTS favorites (
     UNIQUE (user_id, recipe_id)
 );
 
+-- Какие рецепты из data/recipes.json уже добавлялись в эту базу.
+CREATE TABLE IF NOT EXISTS seeded_recipes (
+    title TEXT PRIMARY KEY
+);
+
 -- Приготовленные блюда. Название и стоимость — копия на день готовки.
 -- Рецепт удалили — запись о тратах остаётся, только без ссылки (SET NULL).
 CREATE TABLE IF NOT EXISTS cooked_dishes (
@@ -152,8 +157,7 @@ def connect():
     # Сначала пользователи: у каждого рецепта должен быть хозяин.
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
-    if connection.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0:
-        seed(connection)
+    sync_recipes(connection)
     sync_prices(connection)
     return connection
 
@@ -222,24 +226,50 @@ def seed_users(connection):
             )
 
 
-def seed(connection):
-    """Заполняет пустую базу рецептами из data/recipes.json. Хозяин — admin."""
-    with open(SEED_FILE, encoding="utf-8") as file:
-        recipes = json.load(file)
-    admin_id = connection.execute(
-        "SELECT id FROM users WHERE role = 'admin' ORDER BY id"
-    ).fetchone()["id"]
+@lru_cache  # каждый файл читаем один раз за запуск
+def recipes_from_file(path):
+    with open(path, encoding="utf-8") as file:
+        return json.load(file)
 
+
+def new_file_recipes(connection):
+    """Рецепты из data/recipes.json, которых в этой базе ещё не было."""
+    seeded = {row["title"] for row in connection.execute("SELECT title FROM seeded_recipes")}
+    return [recipe for recipe in recipes_from_file(SEED_FILE) if recipe["title"] not in seeded]
+
+
+def sync_recipes(connection):
+    """Переносит в базу новые рецепты из data/recipes.json. Хозяин — admin.
+
+    Каждый рецепт из файла добавляется один раз: удалённый или переименованный
+    на сайте обратно не вернётся. Рецепты пользователей не трогаем.
+    """
+    if not new_file_recipes(connection):
+        return
+    # IMMEDIATE: если два запроса пришли одновременно, второй подождёт первого
+    # и увидит, что добавлять уже нечего.
+    connection.execute("BEGIN IMMEDIATE")
     with connection:  # всё в одной транзакции: либо всё запишется, либо ничего
-        for recipe in recipes:
+        admin_id = connection.execute(
+            "SELECT id FROM users WHERE role = 'admin' ORDER BY id"
+        ).fetchone()["id"]
+        titles = {
+            row["title"].casefold() for row in connection.execute("SELECT title FROM recipes")
+        }
+        for recipe in new_file_recipes(connection):
             connection.execute(
-                "INSERT INTO recipes (id, owner_id, title, servings, ready_in_minutes,"
+                "INSERT INTO seeded_recipes (title) VALUES (?)", (recipe["title"],)
+            )
+            if recipe["title"].casefold() in titles:
+                continue  # рецепт с таким названием уже есть
+            cursor = connection.execute(
+                "INSERT INTO recipes (owner_id, title, servings, ready_in_minutes,"
                 " calories_per_serving, sugar_per_serving_g, calories_per_100g)"
-                " VALUES (:id, :owner_id, :title, :servings, :ready_in_minutes,"
+                " VALUES (:owner_id, :title, :servings, :ready_in_minutes,"
                 " :calories_per_serving, :sugar_per_serving_g, :calories_per_100g)",
                 {**recipe, "owner_id": admin_id},
             )
-            insert_recipe_parts(connection, recipe["id"], recipe)
+            insert_recipe_parts(connection, cursor.lastrowid, recipe)
 
 
 def insert_recipe_parts(connection, recipe_id, recipe):

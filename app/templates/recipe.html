@@ -78,7 +78,7 @@
     {% endif %}
 
     <h2>Техника</h2>
-    <p data-testid="equipment">{{ recipe.equipment | join(", ") }}</p>
+    <p data-testid="equipment">{{ recipe.equipment | join(", ") or "не нужна" }}</p>
 
     <h2>Приготовление</h2>
     <ol data-testid="steps">
