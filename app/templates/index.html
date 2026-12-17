@@ -7,6 +7,21 @@
 
     <form method="get" action="/" class="filters">
         <input type="hidden" name="filtered" value="1">
+        <fieldset data-testid="products-filter">
+            <legend>Мои продукты</legend>
+            <details{% if filters.have %} open{% endif %}>
+                <summary>{% if filters.have %}Выбрано: {{ filters.have | length }}{% else %}Выбрать, что есть дома{% endif %}</summary>
+                {% for item in all_products %}
+                <label>
+                    <input type="checkbox" name="have" value="{{ item }}"{% if item in filters.have %} checked{% endif %}>
+                    {{ item }}
+                </label>
+                {% endfor %}
+            </details>
+            {% if filters.always_have %}
+            <p class="hint" data-testid="always-have">Есть всегда, отмечать не нужно: {{ filters.always_have | join(", ") }}. <a href="/profile">Изменить</a></p>
+            {% endif %}
+        </fieldset>
         <fieldset>
             <legend>Не больше</legend>
             <label>
@@ -58,13 +73,16 @@
     {% endif %}
 
     {% if recipes %}
-    <p data-testid="found">Найдено: {{ recipes | length }}. Сначала дешёвые.</p>
+    <p data-testid="found">Найдено: {{ recipes | length }}. {% if filters.have %}Сначала то, для чего меньше докупать.{% else %}Сначала дешёвые.{% endif %}</p>
     <ul class="recipe-list" data-testid="recipe-list">
         {% for recipe in recipes %}
         <li class="recipe-card" data-testid="recipe-card">
             <h2><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></h2>
             <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
             <p class="cost" data-testid="recipe-card-cost">{{ recipe.cost_per_serving | rubles }} за порцию</p>
+            {% if filters.have %}
+            <p class="missing" data-testid="recipe-card-missing">{% if recipe.missing %}Докупить: {{ recipe.missing | join(", ") }} — {{ recipe.missing_cost | rubles }}{% else %}Все продукты есть{% endif %}</p>
+            {% endif %}
         </li>
         {% endfor %}
     </ul>

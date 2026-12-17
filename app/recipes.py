@@ -67,6 +67,13 @@ def get_recipe(recipe_id):
         return None if row is None else _build_recipe(connection, row)
 
 
+def list_products():
+    """Все продукты, которые встречаются в рецептах, по алфавиту. Вода не нужна: есть у всех."""
+    with closing(db.connect()) as connection:
+        rows = connection.execute("SELECT DISTINCT name FROM ingredients").fetchall()
+    return sorted({db.product_key(row["name"]) for row in rows} - db.FREE_PRODUCTS)
+
+
 def scale_ingredients(recipe, servings):
     """Пересчитывает ингредиенты рецепта на нужное число порций (ТЗ 5.6).
 

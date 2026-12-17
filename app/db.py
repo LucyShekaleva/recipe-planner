@@ -104,6 +104,13 @@ CREATE TABLE IF NOT EXISTS cooked_dishes (
     cooked_on TEXT    NOT NULL   -- дата: 2026-12-17
 );
 
+-- Продукты, которые у пользователя есть всегда.
+CREATE TABLE IF NOT EXISTS profile_products (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product TEXT    NOT NULL,  -- маленькими буквами, как в prices
+    PRIMARY KEY (user_id, product)
+);
+
 -- Цены продуктов. piece_weight_g — сколько весит штука, если продукт продаётся
 -- штуками, а в рецепте он в граммах (картофель, морковь).
 CREATE TABLE IF NOT EXISTS prices (

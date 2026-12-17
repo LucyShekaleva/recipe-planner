@@ -30,6 +30,15 @@
             </label>
             {% endfor %}
         </fieldset>
+        <fieldset data-testid="products">
+            <legend>Продукты, которые есть всегда</legend>
+            {% for item in all_products %}
+            <label>
+                <input type="checkbox" name="products" value="{{ item }}"{% if item in profile.products %} checked{% endif %}>
+                {{ item }}
+            </label>
+            {% endfor %}
+        </fieldset>
         <fieldset>
             <legend>Сколько могу тратить на еду</legend>
             <label>

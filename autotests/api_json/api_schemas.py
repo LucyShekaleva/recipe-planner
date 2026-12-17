@@ -26,6 +26,8 @@ class RecipeCard(StrictModel):
     equipment: list[str]
     diets: list[Literal["вегетарианское", "веган"]]
     cost_per_serving: float = Field(ge=0)
+    missing: list[str]
+    missing_cost: float = Field(ge=0)
 
 
 class RecipeList(StrictModel):

@@ -9,6 +9,7 @@ from app.recipes import (
     MAX_SERVINGS,
     MIN_SERVINGS,
     get_recipe,
+    list_products,
     load_recipes,
     scale_ingredients,
 )
@@ -84,9 +85,14 @@ def index(
     max_calories: str = "",
     diet: str = profiles.BASIC_DIET,
     allergies: Annotated[list[str] | None, Query()] = None,
+    have: Annotated[list[str] | None, Query()] = None,
 ):
     errors = []
     from_profile = False
+    user = site_user(request)
+    profile = profiles.get_profile(user["id"]) if user else None
+    always_have = profile["products"] if profile else []
+    all_products = list_products()
     if filtered:
         # Форма отправлена — берём ровно то, что в ней, даже если не отмечено ничего.
         selected = filters.Filters(
@@ -96,15 +102,16 @@ def index(
             max_calories=read_limit(max_calories, "Калории", errors),
             diet=diet if diet in profiles.PROFILE_DIETS else profiles.BASIC_DIET,
             allergies=[item for item in profiles.ALLERGIES if item in (allergies or [])],
+            have=[item for item in all_products if item in (have or [])],
+            always_have=always_have,
         )
     else:
         # Первый заход: вся техника отмечена, питание и аллергии — из профиля.
-        user = site_user(request)
-        profile = profiles.get_profile(user["id"]) if user else None
         selected = filters.Filters(
             equipment=EQUIPMENT,
             diet=profile["diet"] if profile else profiles.BASIC_DIET,
             allergies=profile["allergies"] if profile else [],
+            always_have=always_have,
         )
         from_profile = selected.diet != profiles.BASIC_DIET or bool(selected.allergies)
 
@@ -119,6 +126,7 @@ def index(
             "from_profile": from_profile,
             "errors": errors,
             "relax": [] if recipes else filters.what_to_relax(all_recipes, selected),
+            "all_products": all_products,
             "all_equipment": EQUIPMENT,
             "diets": profiles.PROFILE_DIETS,
             "all_allergies": profiles.ALLERGIES,
@@ -183,6 +191,10 @@ def api_list_recipes(
         list[Literal[tuple(profiles.ALLERGIES)]] | None,
         Query(description="Рецепты с этими аллергенами не показываются"),
     ] = None,
+    have: Annotated[
+        list[str] | None,
+        Query(description="Продукты, которые есть. Не хватает больше двух — рецепта нет в списке"),
+    ] = None,
     sort: Annotated[
         Literal["id", "cost"], Query(description="cost — сначала дешёвые")
     ] = "id",
@@ -195,6 +207,7 @@ def api_list_recipes(
         max_calories=max_calories,
         diet=diet,
         allergies=allergies or [],
+        have=have or [],
     )
     recipes = filters.apply_filters(with_serving_cost(load_recipes()), selected)
     if sort == "cost":
@@ -229,15 +242,25 @@ def with_serving_cost(recipes):
     result = []
     for recipe in recipes:
         scaled = scale_ingredients(recipe, DEFAULT_SERVINGS)
-        _, _, cost_per_serving = prices.with_costs(scaled, DEFAULT_SERVINGS, price_list)
-        result.append({**recipe, "cost_per_serving": cost_per_serving})
+        priced, _, cost_per_serving = prices.with_costs(scaled, DEFAULT_SERVINGS, price_list)
+        result.append({
+            **recipe,
+            "cost_per_serving": cost_per_serving,
+            "priced_ingredients": priced,
+            "missing": [],  # заполнит фильтр по продуктам
+            "missing_cost": 0,
+        })
     return result
 
 
 def recipe_list(recipes):
     """Ответ «список рецептов» из рецептов с cost_per_serving; стоимость — до копеек."""
     items = [
-        {**recipe, "cost_per_serving": round(recipe["cost_per_serving"], 2)}
+        {
+            **recipe,
+            "cost_per_serving": round(recipe["cost_per_serving"], 2),
+            "missing_cost": round(recipe["missing_cost"], 2),
+        }
         for recipe in recipes
     ]
     return {"total": len(items), "items": items}

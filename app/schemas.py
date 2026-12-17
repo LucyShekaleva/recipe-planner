@@ -20,6 +20,8 @@ class RecipeCard(BaseModel):
     equipment: list[str] = Field(examples=[["плита"]])
     diets: list[str] = Field(examples=[["вегетарианское"]])
     cost_per_serving: float = Field(description="Стоимость порции, ₽ (при готовке на 2 порции)", examples=[15.51])
+    missing: list[str] = Field(description="Чего не хватает; заполняется, если передан have", examples=[["молоко"]])
+    missing_cost: float = Field(description="Сколько стоит недостающее на 2 порции, ₽", examples=[1])
 
 
 class RecipeList(BaseModel):

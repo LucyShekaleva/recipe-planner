@@ -2,10 +2,14 @@
 
 from dataclasses import dataclass, field, replace
 
+from app import db
 from app.allergens import recipe_allergens
 from app.formatting import round_half_up
 from app.profiles import BASIC_DIET
 from app.recipes import filter_by_equipment
+
+
+MAX_MISSING = 2  # больше не хватает — рецепт не показываем (ТЗ 4.6)
 
 
 @dataclass(frozen=True)
@@ -18,6 +22,8 @@ class Filters:
     max_calories: int | None = None
     diet: str = BASIC_DIET
     allergies: list[str] = field(default_factory=list)
+    have: list[str] = field(default_factory=list)  # какие продукты есть сейчас
+    always_have: list[str] = field(default_factory=list)  # из профиля, сам рецепты не отбирает
 
 
 # Поле фильтра -> как он называется на экране
@@ -28,6 +34,7 @@ TITLES = {
     "max_calories": "Калории",
     "diet": "Тип питания",
     "allergies": "Аллергии",
+    "have": "Мои продукты",
 }
 
 
@@ -43,10 +50,28 @@ def fits_diet(recipe, diet):
     return diet in recipe["diets"] or "веган" in recipe["diets"]
 
 
+def add_missing(recipe, available):
+    """Добавляет рецепту missing — чего не хватает — и missing_cost, сколько это стоит."""
+    missing = [
+        item for item in recipe["priced_ingredients"]
+        if db.product_key(item["name"]) not in available
+    ]
+    return {
+        **recipe,
+        "missing": list(dict.fromkeys(item["name"] for item in missing)),  # без повторов
+        "missing_cost": sum(item["cost"] for item in missing),
+    }
+
+
 def apply_filters(recipes, filters):
     """Рецепты, которые подходят под все фильтры. Нужны рецепты с cost_per_serving."""
     if filters.equipment is not None:
         recipes = filter_by_equipment(recipes, filters.equipment)
+    if filters.have:
+        available = {
+            db.product_key(name) for name in [*filters.have, *filters.always_have]
+        } | db.FREE_PRODUCTS
+        recipes = [add_missing(recipe, available) for recipe in recipes]
     allergies = set(filters.allergies)
     return [
         recipe for recipe in recipes
@@ -55,12 +80,21 @@ def apply_filters(recipes, filters):
         and (filters.max_calories is None or recipe["calories_per_serving"] <= filters.max_calories)
         and fits_diet(recipe, filters.diet)
         and not (allergies and allergies & recipe_allergens(recipe))
+        and len(recipe["missing"]) <= MAX_MISSING
     ]
 
 
 def sort_by_cost(recipes):
-    """Сначала дешёвые; одинаковая цена на экране — сначала быстрые."""
-    return sorted(recipes, key=lambda recipe: (shown_cost(recipe), recipe["ready_in_minutes"]))
+    """Сначала дешёвые; одинаковая цена на экране — сначала быстрые.
+
+    Если выбраны продукты, впереди те рецепты, для которых меньше докупать.
+    """
+    return sorted(
+        recipes,
+        key=lambda recipe: (
+            len(recipe["missing"]), shown_cost(recipe), recipe["ready_in_minutes"],
+        ),
+    )
 
 
 def what_to_relax(recipes, filters):

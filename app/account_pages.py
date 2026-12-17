@@ -13,6 +13,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 
 from app import auth, profiles
+from app.recipes import list_products
 from app.schemas import RegisterRequest, UserUpdate
 from app.templating import SESSION_COOKIE, site_user, templates
 
@@ -145,6 +146,8 @@ def show_profile(request, user, errors=None, entered=None, saved=None, status=20
             ),
             "diets": profiles.PROFILE_DIETS,
             "all_allergies": profiles.ALLERGIES,
+            # Сохранённый продукт показываем, даже если рецепта с ним больше нет
+            "all_products": sorted({*list_products(), *profile["products"]}),
             "periods": list(profiles.BUDGET_PERIODS),
             "max_budget": profiles.MAX_BUDGET,
             "errors": errors or {},
@@ -168,6 +171,7 @@ def save_settings(
     request: Request,
     diet: FormText = profiles.BASIC_DIET,
     allergies: Annotated[list[str] | None, Form()] = None,
+    products: Annotated[list[str] | None, Form()] = None,
     budget_amount: FormText = "",
     budget_period: FormText = "неделя",
 ):
@@ -176,12 +180,16 @@ def save_settings(
         return redirect("/login")
 
     chosen = set(allergies or [])
+    known_products = {*list_products(), *profiles.get_profile(user["id"])["products"]}
+    chosen_products = sorted(set(products or []))
     budget_text = budget_amount.strip()
     errors, amount = [], None
     if diet not in profiles.PROFILE_DIETS:
         errors.append("Выберите тип питания из списка")
     if not chosen <= set(profiles.ALLERGIES):
         errors.append("Выберите аллергии из списка")
+    if not set(chosen_products) <= known_products:
+        errors.append("Выберите продукты из списка")
     if budget_period not in profiles.BUDGET_PERIODS:
         errors.append("Выберите период: день, неделя или месяц")
     if budget_text:  # пустое поле — бюджет не задан
@@ -193,14 +201,16 @@ def save_settings(
 
     if errors:
         entered = {
-            "diet": diet, "allergies": chosen,
+            "diet": diet, "allergies": chosen, "products": chosen_products,
             "budget_amount": budget_amount, "budget_period": budget_period,
         }
         return show_profile(request, user, {"settings": errors}, entered, status=422)
 
     # Порядок — как в списке, а не как прислал браузер
     ordered = [item for item in profiles.ALLERGIES if item in chosen]
-    profiles.save_profile(user["id"], diet, ordered, amount, budget_period)
+    profiles.save_profile(
+        user["id"], diet, ordered, chosen_products, amount, budget_period
+    )
     return redirect("/profile?saved=settings")
 
 
