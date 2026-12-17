@@ -81,9 +81,14 @@
         <button type="submit">Приготовила {{ servings | servings_phrase }} за {{ cost | rubles }}</button>
     </form>
     {% endif %}
-    {% if temporary_prices %}
-    <p class="hint" data-testid="temporary-prices">Цены пока временные, настоящая стоимость будет другой.</p>
-    {% endif %}
+    <p class="hint" data-testid="price-notes">
+        {% if price_notes.rosstat_date %}
+        Цены Росстата, средние по России на {{ price_notes.rosstat_date.strftime("%d.%m.%Y") }}.
+        {% endif %}
+        {% if price_notes.rough %}
+        Цена примерная, не Росстат: {{ price_notes.rough | join(", ") }}.
+        {% endif %}
+    </p>
 
     <h2>Техника</h2>
     <p data-testid="equipment">{{ recipe.equipment | join(", ") or "не нужна" }}</p>

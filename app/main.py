@@ -164,7 +164,7 @@ def recipe_page(
             "budget": spending.budget_after(user["id"], cost, budget) if user else None,
             "just_cooked": cooked and user is not None,
             "budget_periods": list(profiles.BUDGET_PERIODS),
-            "temporary_prices": prices.has_temporary_prices(ingredients, price_list),
+            "price_notes": prices.price_notes(ingredients, price_list),
             "photo_url": photos.photo_url(recipe_id) if photos.has_photo(recipe_id) else None,
             "min_servings": MIN_SERVINGS,
             "max_servings": MAX_SERVINGS,

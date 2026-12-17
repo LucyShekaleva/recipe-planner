@@ -11,6 +11,8 @@ from app.main import app
 
 # Три рецепта только для тестов. Новые рецепты в data/recipes.json тесты не сломают.
 TEST_RECIPES_FILE = Path(__file__).parent / "common" / "data" / "seed_recipes.json"
+# Цены для тестов: всё по 10 ₽. Обновление настоящих цен тесты не сломает.
+TEST_PRICES_FILE = Path(__file__).parent / "common" / "data" / "test_prices.json"
 
 
 @pytest.fixture(autouse=True)
@@ -23,6 +25,7 @@ def test_database(tmp_path, monkeypatch):
     test_db_file = tmp_path / "test.db"
     monkeypatch.setattr(db, "DB_FILE", test_db_file)
     monkeypatch.setattr(db, "SEED_FILE", TEST_RECIPES_FILE)
+    monkeypatch.setattr(db, "PRICES_FILE", TEST_PRICES_FILE)
     return test_db_file
 
 
