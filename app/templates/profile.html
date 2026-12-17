@@ -11,11 +11,18 @@
 
     <h2>Мои рецепты</h2>
     {% if own_recipes %}
-    <ul data-testid="own-recipes">
-        {% for recipe in own_recipes %}
-        <li><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></li>
+    <div data-testid="own-recipes">
+        {% for meal, recipes in own_recipes.items() %}
+        <details class="recipe-group" data-testid="recipe-group">
+            <summary>{{ {"завтрак": "Завтраки", "обед": "Обеды", "ужин": "Ужины", "перекус": "Перекусы"}[meal] }} ({{ recipes | length }})</summary>
+            <ul>
+                {% for recipe in recipes %}
+                <li><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a> <span class="hint">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал</span></li>
+                {% endfor %}
+            </ul>
+        </details>
         {% endfor %}
-    </ul>
+    </div>
     {% else %}
     <p>Пока нет.</p>
     {% endif %}
@@ -70,6 +77,14 @@
                 Это {{ budget["день"] }} ₽ в день, {{ budget["неделя"] }} ₽ в неделю, {{ budget["месяц"] }} ₽ в месяц
             </p>
             {% endif %}
+        </fieldset>
+        <fieldset>
+            <legend>Норма калорий на день</legend>
+            <label>
+                <input type="number" name="calorie_goal" min="{{ min_calories }}" max="{{ max_calories }}" step="1"
+                       value="{{ profile.calorie_goal if profile.calorie_goal is not none else '' }}"> ккал
+            </label>
+            <p class="hint">Если указать, в меню на неделю добавятся перекусы.</p>
         </fieldset>
         <button type="submit">Сохранить</button>
     </form>

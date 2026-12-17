@@ -60,7 +60,7 @@ class RecipeDetail(StrictModel):
     equipment: list[str]
     cooking_methods: list[str]
     diets: list[Literal["вегетарианское", "веган"]]
-    meals: list[Literal["завтрак", "обед", "ужин"]]
+    meals: list[Literal["завтрак", "обед", "ужин", "перекус"]]
 
 
 class Error(StrictModel):

@@ -11,7 +11,7 @@
         </label>
         <button type="submit">{{ "Составить заново" if menu else "Составить меню" }}</button>
     </form>
-    <p class="hint">Тип питания, аллергии и бюджет берутся из <a href="/profile">профиля</a>.</p>
+    <p class="hint">Тип питания, аллергии, бюджет и норма калорий берутся из <a href="/profile">профиля</a>.</p>
 
     {% if no_other %}
     <p class="over-budget" role="alert" data-testid="no-other">Других подходящих рецептов для этого приёма пищи нет.</p>
@@ -28,6 +28,9 @@
         <p class="over-budget">Бюджет на неделю {{ menu.week_budget }} ₽, не хватает <strong>{{ -menu.left }} ₽</strong></p>
         {% endif %}
     </div>
+    {% if not menu.calorie_goal %}
+    <p class="hint">Укажите в <a href="/profile">профиле</a> норму калорий, и сайт сам добавит перекусы.</p>
+    {% endif %}
     <form method="post" action="/menu/shopping" class="cook-form">
         <button type="submit">Добавить всё в список покупок</button>
     </form>
@@ -57,12 +60,26 @@
                         <input type="hidden" name="meal" value="{{ dish.meal }}">
                         <button type="submit" aria-label="{{ action }}: день {{ day.day }}, {{ dish.meal }}">{{ action }}</button>
                     </form>
+                    {% if dish.meal.startswith("перекус") %}
+                    <form method="post" action="/menu/remove">
+                        <input type="hidden" name="day" value="{{ day.day }}">
+                        <input type="hidden" name="meal" value="{{ dish.meal }}">
+                        <button type="submit" aria-label="Убрать: день {{ day.day }}, {{ dish.meal }}">Убрать</button>
+                    </form>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-    <p class="recipe-meta">За день: {{ day.cost | rubles }}, {{ day.calories_per_person }} ккал на человека</p>
+    <p class="recipe-meta">За день: {{ day.cost | rubles }}, {{ day.calories_per_person }}{% if menu.calorie_goal %} из {{ menu.calorie_goal }}{% endif %} ккал на человека</p>
+    {% if day.free_snack %}
+    <form method="post" action="/menu/replace">
+        <input type="hidden" name="day" value="{{ day.day }}">
+        <input type="hidden" name="meal" value="{{ day.free_snack }}">
+        <button type="submit" aria-label="Добавить перекус: день {{ day.day }}">Добавить перекус</button>
+    </form>
+    {% endif %}
     {% endfor %}
     {% endif %}
 {% endblock %}
