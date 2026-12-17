@@ -30,13 +30,16 @@
         .spending form { margin: 0; }
         .recipe-card .missing { color: #8a4b00; }
         .filters summary { cursor: pointer; }
+        .shopping-list { list-style: none; padding: 0; }
+        .shopping-list li { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #ddd; }
+        .shopping-list input:checked + span { text-decoration: line-through; color: #555; }
         .owner-actions { display: flex; gap: 1rem; align-items: center; }
         .ingredient-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
         .ingredient-row input[name=ingredient_name] { flex: 1; min-width: 0; }
         .ingredient-row input[name=ingredient_amount] { width: 6rem; }
         textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.25rem; font: inherit; }
         .hint { color: #555; font-size: 0.9rem; }
-        .site-nav { display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
+        .site-nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
         .site-nav .home { margin-right: auto; }
         .site-nav form { margin: 0; }
         .account-form label { display: block; margin-bottom: 1rem; }
@@ -50,6 +53,7 @@
     <nav class="site-nav" data-testid="site-nav">
         <a href="/" class="home">Вкусно и экономно</a>
         {% if site_user %}
+        <a href="/shopping">Покупки</a>
         <a href="/spending">Траты</a>
         <a href="/profile">Профиль</a>
         <form method="post" action="/logout"><button type="submit">Выйти</button></form>

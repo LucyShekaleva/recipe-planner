@@ -40,6 +40,8 @@
 | `profiles` | тип питания и бюджет на еду | настройки одного пользователя |
 | `profile_allergies` | аллергии | одна аллергия пользователя |
 | `profile_products` | продукты, которые есть всегда | один продукт пользователя |
+| `shopping_recipes` | рецепты в списке покупок и число порций | один рецепт в списке пользователя |
+| `shopping_bought` | что из списка уже куплено | один купленный продукт |
 | `tokens` | токены, выданные при входе | один вход |
 
 Пароля в базе нет, только **хеш** — отпечаток, из которого пароль не восстановить.
@@ -53,6 +55,7 @@ recipes (id) ──┬── ingredients            (recipe_id)
                ├── recipe_cooking_methods (recipe_id)
                ├── recipe_diets           (recipe_id)
                ├── photos                 (recipe_id)
+               ├── shopping_recipes       (recipe_id)
                └── favorites              (recipe_id)
 
 users (id) ────┬── recipes                (owner_id)
@@ -61,6 +64,8 @@ users (id) ────┬── recipes                (owner_id)
                ├── profiles               (user_id)
                ├── profile_allergies      (user_id)
                ├── profile_products       (user_id)
+               ├── shopping_recipes       (user_id)
+               ├── shopping_bought        (user_id)
                └── tokens                 (user_id)
 ```
 

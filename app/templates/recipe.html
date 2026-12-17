@@ -80,6 +80,18 @@
         {% endif %}
         <button type="submit">Приготовила {{ servings | servings_phrase }} за {{ cost | rubles }}</button>
     </form>
+    {% if in_shopping_list %}
+    <p data-testid="in-shopping-list">Уже в <a href="/shopping">списке покупок</a> {{ in_shopping_list | servings_phrase }}</p>
+    {% endif %}
+    {% if in_shopping_list != servings %}
+    <form method="post" action="/recipes/{{ recipe.id }}/shopping" class="cook-form" data-testid="shopping-add-form">
+        <input type="hidden" name="servings" value="{{ servings }}">
+        {% if budget %}
+        <input type="hidden" name="budget" value="{{ budget.period }}">
+        {% endif %}
+        <button type="submit">{{ "Изменить в списке" if in_shopping_list else "В список покупок" }} {{ servings | servings_phrase }}</button>
+    </form>
+    {% endif %}
     {% endif %}
     <p class="hint" data-testid="price-notes">
         {% if price_notes.rosstat_date %}

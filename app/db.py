@@ -112,6 +112,21 @@ CREATE TABLE IF NOT EXISTS profile_products (
     PRIMARY KEY (user_id, product)
 );
 
+-- Список покупок: какие рецепты выбраны и на сколько порций.
+CREATE TABLE IF NOT EXISTS shopping_recipes (
+    user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    servings  INTEGER NOT NULL,
+    PRIMARY KEY (user_id, recipe_id)
+);
+
+-- Что из списка покупок уже куплено.
+CREATE TABLE IF NOT EXISTS shopping_bought (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product TEXT    NOT NULL,  -- маленькими буквами, как в prices
+    PRIMARY KEY (user_id, product)
+);
+
 -- Цены продуктов. piece_weight_g — сколько весит штука, если продукт продаётся
 -- штуками, а в рецепте он в граммах (картофель, морковь).
 CREATE TABLE IF NOT EXISTS prices (
