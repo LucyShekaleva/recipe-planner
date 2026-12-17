@@ -22,48 +22,51 @@
             <p class="hint" data-testid="always-have">Есть всегда, отмечать не нужно: {{ filters.always_have | join(", ") }}. <a href="/profile">Изменить</a></p>
             {% endif %}
         </fieldset>
-        <fieldset>
-            <legend>Не больше</legend>
-            <label>
-                <input type="number" name="max_cost" min="1" max="{{ filter_limit }}" value="{{ filters.max_cost or '' }}"> ₽ за порцию
-            </label>
-            <label>
-                <input type="number" name="max_minutes" min="1" max="{{ filter_limit }}" value="{{ filters.max_minutes or '' }}"> минут
-            </label>
-            <label>
-                <input type="number" name="max_calories" min="1" max="{{ filter_limit }}" value="{{ filters.max_calories or '' }}"> ккал на порцию
-            </label>
-        </fieldset>
-        <fieldset data-testid="diet-filter">
-            <legend>Тип питания</legend>
-            {% for item in diets %}
-            <label>
-                <input type="radio" name="diet" value="{{ item }}"{% if item == filters.diet %} checked{% endif %}>
-                {{ item }}
-            </label>
-            {% endfor %}
-        </fieldset>
-        <fieldset data-testid="allergies-filter">
-            <legend>Аллергии: не показывать рецепты, где есть</legend>
-            {% for item in all_allergies %}
-            <label>
-                <input type="checkbox" name="allergies" value="{{ item }}"{% if item in filters.allergies %} checked{% endif %}>
-                {{ item }}
-            </label>
-            {% endfor %}
-            {% if filters.allergies %}
-            <p class="hint">Аллергены определяются по названиям продуктов. Всегда проверяйте состав на упаковке.</p>
-            {% endif %}
-        </fieldset>
-        <fieldset data-testid="equipment-filter">
-            <legend>Кухонная техника</legend>
-            {% for item in all_equipment %}
-            <label>
-                <input type="checkbox" name="equipment" value="{{ item }}"{% if item in filters.equipment %} checked{% endif %}>
-                {{ item }}
-            </label>
-            {% endfor %}
-        </fieldset>
+        <details class="more-filters" id="more-filters" data-testid="more-filters"{% if errors %} open{% endif %}>
+            <summary>Фильтры{% if chosen_filters %}: <span data-testid="chosen-filters">{{ chosen_filters | join(" · ") }}</span>{% endif %}</summary>
+            <fieldset>
+                <legend>Не больше</legend>
+                <label>
+                    <input type="number" name="max_cost" min="1" max="{{ filter_limit }}" value="{{ filters.max_cost or '' }}"> ₽ за порцию
+                </label>
+                <label>
+                    <input type="number" name="max_minutes" min="1" max="{{ filter_limit }}" value="{{ filters.max_minutes or '' }}"> минут
+                </label>
+                <label>
+                    <input type="number" name="max_calories" min="1" max="{{ filter_limit }}" value="{{ filters.max_calories or '' }}"> ккал на порцию
+                </label>
+            </fieldset>
+            <fieldset data-testid="diet-filter">
+                <legend>Тип питания</legend>
+                {% for item in diets %}
+                <label>
+                    <input type="radio" name="diet" value="{{ item }}"{% if item == filters.diet %} checked{% endif %}>
+                    {{ item }}
+                </label>
+                {% endfor %}
+            </fieldset>
+            <fieldset data-testid="allergies-filter">
+                <legend>Аллергии: не показывать рецепты, где есть</legend>
+                {% for item in all_allergies %}
+                <label>
+                    <input type="checkbox" name="allergies" value="{{ item }}"{% if item in filters.allergies %} checked{% endif %}>
+                    {{ item }}
+                </label>
+                {% endfor %}
+                {% if filters.allergies %}
+                <p class="hint">Аллергены определяются по названиям продуктов. Всегда проверяйте состав на упаковке.</p>
+                {% endif %}
+            </fieldset>
+            <fieldset data-testid="equipment-filter">
+                <legend>Кухонная техника</legend>
+                {% for item in all_equipment %}
+                <label>
+                    <input type="checkbox" name="equipment" value="{{ item }}"{% if item in filters.equipment %} checked{% endif %}>
+                    {{ item }}
+                </label>
+                {% endfor %}
+            </fieldset>
+        </details>
         {# Выбранная вкладка не сбрасывается, когда меняют другие фильтры #}
         <button type="submit" name="meal" value="{{ filters.meal or '' }}">Показать рецепты</button>
         <a href="/">Сбросить</a>
@@ -103,4 +106,9 @@
     <p data-testid="relax">Попробуйте изменить сразу несколько фильтров.</p>
     {% endif %}
     {% endif %}
+    <script>
+        // Ошибка в свёрнутом фильтре: раскрываем его, иначе форма молча не отправится
+        const moreFilters = document.getElementById("more-filters");
+        moreFilters.addEventListener("invalid", () => { moreFilters.open = true; }, true);
+    </script>
 {% endblock %}
