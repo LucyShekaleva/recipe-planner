@@ -40,5 +40,10 @@
   {"product": "горошек консервированный", "price": 100, "unit": "шт", "piece_weight_g": null, "price_date": "2026-12-17", "source": "примерная"},
   {"product": "яблоки", "price": 135.25, "unit": "кг", "piece_weight_g": 170, "price_date": "2026-12-14", "source": "Росстат"},
   {"product": "кабачки", "price": 200, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "примерная"},
-  {"product": "шампиньоны", "price": 400, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "примерная"}
+  {"product": "шампиньоны", "price": 400, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "примерная"},
+  {"product": "пшено", "price": 69.18, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-14", "source": "Росстат"},
+  {"product": "свинина", "price": 416.19, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-14", "source": "Росстат"},
+  {"product": "сметана", "price": 364.38, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-14", "source": "Росстат"},
+  {"product": "чечевица", "price": 200, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "примерная"},
+  {"product": "изюм", "price": 450, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "примерная"}
 ]
