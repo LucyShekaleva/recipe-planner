@@ -6,6 +6,7 @@
 """
 
 from contextlib import closing
+from datetime import date
 
 from app import db
 
@@ -50,12 +51,20 @@ def with_costs(ingredients, servings, prices):
     return priced, total, total / servings
 
 
-def has_temporary_prices(ingredients, prices):
-    """Есть ли среди продуктов такие, у которых цена ещё не настоящая."""
+def price_notes(ingredients, prices):
+    """Откуда цены: {"rosstat_date": дата или None, "rough": [продукты без точной цены]}."""
+    dates, rough = [], []
     for item in ingredients:
         product = db.product_key(item["name"])
         if product in db.FREE_PRODUCTS:
             continue
-        if product not in prices or prices[product]["source"] == db.TEMPORARY_SOURCE:
-            return True
-    return False
+        price = prices.get(product)
+        if price is None or price["source"] in (db.TEMPORARY_SOURCE, db.ROUGH_SOURCE):
+            rough.append(item["name"])
+        else:
+            dates.append(price["price_date"])
+    return {
+        # Самая старая из дат: свежее неё цены точно есть, старше — нет
+        "rosstat_date": date.fromisoformat(min(dates)) if dates else None,
+        "rough": list(dict.fromkeys(rough)),
+    }

@@ -70,7 +70,7 @@ recipe-planner/
 │   └── mobile/           пока заготовка
 ├── data/
 │   ├── recipes.json      начальные рецепты
-│   ├── prices.json       цены продуктов (пока временные)
+│   ├── prices.json       цены продуктов: Росстат и примерные
 │   └── recipes.db        база; создаётся сама, в git не хранится
 ├── docs/                 документация
 ├── pytest.ini            настройки pytest

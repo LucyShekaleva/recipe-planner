@@ -16,9 +16,10 @@ DB_FILE = DATA_DIR / "recipes.db"
 SEED_FILE = DATA_DIR / "recipes.json"  # начальные данные
 PRICES_FILE = DATA_DIR / "prices.json"  # цены продуктов
 
-# Пока настоящих цен нет, всё стоит 10 ₽ за 1 кг, 1 л или 1 шт (ТЗ 3.2).
+# Продукт есть в рецепте, а цены в файле нет — 10 ₽ за 1 кг, 1 л или 1 шт (ТЗ 3.2).
 TEMPORARY_PRICE = 10
 TEMPORARY_SOURCE = "временная"
+ROUGH_SOURCE = "примерная"  # оценка на глаз: у Росстата такой цены не нашлось
 FREE_PRODUCTS = {"вода"}
 # Единица в рецепте -> за что цена
 PRICE_UNITS = {"г": "кг", "мл": "л", "шт": "шт"}
@@ -174,9 +175,9 @@ def product_key(name):
     return name.strip().lower()
 
 
-@lru_cache  # файл читаем один раз за запуск
-def prices_from_file():
-    with open(PRICES_FILE, encoding="utf-8") as file:
+@lru_cache  # каждый файл читаем один раз за запуск
+def read_json(path):
+    with open(path, encoding="utf-8") as file:
         return json.load(file)
 
 
@@ -188,7 +189,7 @@ def sync_prices(connection):
     2. Продукт есть в рецепте, а цены нет — добавляется временная цена.
     """
     saved = {row["product"]: dict(row) for row in connection.execute("SELECT * FROM prices")}
-    to_save = [price for price in prices_from_file() if saved.get(price["product"]) != price]
+    to_save = [price for price in read_json(PRICES_FILE) if saved.get(price["product"]) != price]
 
     known = set(saved) | FREE_PRODUCTS | {price["product"] for price in to_save}
     for row in connection.execute("SELECT DISTINCT name, unit FROM ingredients"):
@@ -233,16 +234,10 @@ def seed_users(connection):
             )
 
 
-@lru_cache  # каждый файл читаем один раз за запуск
-def recipes_from_file(path):
-    with open(path, encoding="utf-8") as file:
-        return json.load(file)
-
-
 def new_file_recipes(connection):
     """Рецепты из data/recipes.json, которых в этой базе ещё не было."""
     seeded = {row["title"] for row in connection.execute("SELECT title FROM seeded_recipes")}
-    return [recipe for recipe in recipes_from_file(SEED_FILE) if recipe["title"] not in seeded]
+    return [recipe for recipe in read_json(SEED_FILE) if recipe["title"] not in seeded]
 
 
 def sync_recipes(connection):

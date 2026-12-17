@@ -1,0 +1,10 @@
+[
+  {"product": "яйца", "price": 10, "unit": "шт", "piece_weight_g": null, "price_date": "2026-12-17", "source": "временная"},
+  {"product": "молоко", "price": 10, "unit": "л", "piece_weight_g": null, "price_date": "2026-12-17", "source": "временная"},
+  {"product": "соль", "price": 10, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "временная"},
+  {"product": "творог", "price": 10, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "временная"},
+  {"product": "мука пшеничная", "price": 10, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "временная"},
+  {"product": "сахар", "price": 10, "unit": "кг", "piece_weight_g": null, "price_date": "2026-12-17", "source": "временная"},
+  {"product": "масло растительное", "price": 10, "unit": "л", "piece_weight_g": null, "price_date": "2026-12-17", "source": "временная"},
+  {"product": "картофель", "price": 10, "unit": "шт", "piece_weight_g": 150, "price_date": "2026-12-17", "source": "временная"}
+]
