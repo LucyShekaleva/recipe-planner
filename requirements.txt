@@ -7,3 +7,5 @@ httpx==0.29.0
 beautifulsoup4==4.15.0
 pillow==13.0.0
 python-multipart==0.0.34
+
+faker
