@@ -4,7 +4,7 @@ from autotests.api_json.clients.user_client import UserClient
 
 
 # Регистрируемся новым пользователем
-def test_auth_register():
+def test_auth_register_post():
     # Генерируем username и password для нового пользователя
     fake = Faker()
     new_username = fake.first_name()
