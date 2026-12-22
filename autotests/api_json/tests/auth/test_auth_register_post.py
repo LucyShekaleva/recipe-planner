@@ -3,7 +3,7 @@ from faker import Faker
 from autotests.api_json.clients.user_client import UserClient
 
 
-# Регистрируемся новым пользователем
+# Регистрация нового пользователя
 def test_auth_register_post():
     # Генерируем username и password для нового пользователя
     fake = Faker()
