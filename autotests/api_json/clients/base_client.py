@@ -7,7 +7,7 @@ class BaseClient:
 
     def __init__(self, base_url: str = BASE_URL, token: str | None = None) -> None:
         """
-        :param base_url:
+        :param base_url: базовый адрес API, относительно которого строятся url запросов; по умолчанию BASE_URL.
         :param token: Bearer-токен; если задан, добавляется в заголовок Authorization.
         """
         self.http = httpx.Client(base_url=base_url, timeout=10)
