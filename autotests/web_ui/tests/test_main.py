@@ -1,21 +1,20 @@
 """Главная страница: карточки рецептов (ТЗ, раздел 6, экран 1)."""
 
-from app.recipes import load_recipes
 from autotests.web_ui.pages import HomePage, RecipePage
 
 
-def test_home_page_lists_all_recipes_in_order(client):
+def test_home_page_lists_all_recipes_cheapest_first(client):
     response = client.get("/")
 
     assert response.status_code == 200
     page = HomePage(response)
-    assert page.card_titles == [recipe["title"] for recipe in load_recipes()]
+    assert page.card_titles == ["Сырники", "Запечённый картофель", "Омлет"]
 
 
 def test_recipe_card_shows_time_and_calories(client):
     page = HomePage(client.get("/"))
 
-    omelet = page.cards[0]
+    omelet = page.cards[2]
     assert omelet["title"] == "Омлет"
     assert omelet["meta"] == "10 мин · 220 ккал на порцию"
 
@@ -24,7 +23,7 @@ def test_recipe_cards_link_to_recipe_pages(client):
     page = HomePage(client.get("/"))
 
     assert [card["link"] for card in page.cards] == [
-        "/recipes/1", "/recipes/2", "/recipes/3",
+        "/recipes/2", "/recipes/3", "/recipes/1",
     ]
 
 

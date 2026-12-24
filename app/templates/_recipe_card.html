@@ -1,0 +1,22 @@
+{# Кнопка-сердечко. Нажатие обрабатывает скрипт в base.html, без него форма отправится как обычно. #}
+{% macro favorite_button(recipe, is_favorite) %}
+<form method="post" action="/recipes/{{ recipe.id }}/favorite" class="favorite-form" data-testid="favorite-form">
+    <input type="hidden" name="add" value="{{ "false" if is_favorite else "true" }}">
+    <button type="submit" aria-pressed="{{ "true" if is_favorite else "false" }}" aria-label="В избранном: {{ recipe.title }}" title="Избранное">{{ "♥" if is_favorite else "♡" }}</button>
+</form>
+{% endmacro %}
+
+{# favorites — номера избранных рецептов; None — не вошли, кнопки нет #}
+{% macro recipe_card(recipe, favorites, show_missing=false) %}
+<li class="recipe-card" data-testid="recipe-card">
+    <div class="card-title">
+        <h2><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></h2>
+        {% if favorites is not none %}{{ favorite_button(recipe, recipe.id in favorites) }}{% endif %}
+    </div>
+    <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
+    <p class="cost" data-testid="recipe-card-cost">{{ recipe.cost_per_serving | rubles }} за порцию</p>
+    {% if show_missing %}
+    <p class="missing" data-testid="recipe-card-missing">{% if recipe.missing %}Докупить: {{ recipe.missing | join(", ") }} — {{ recipe.missing_cost | rubles }}{% else %}Все продукты есть{% endif %}</p>
+    {% endif %}
+</li>
+{% endmacro %}

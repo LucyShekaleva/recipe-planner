@@ -1,0 +1,3800 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Вкусно и экономно — API",
+    "description": "Учебное API рецептов. HTML-страницы сайта здесь не показаны.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/me/settings": {
+      "get": {
+        "tags": [
+          "Настройки"
+        ],
+        "summary": "Api Get Settings",
+        "description": "Мои настройки. Ещё не сохраняли — значения по умолчанию.",
+        "operationId": "api_get_settings_api_me_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Настройки"
+        ],
+        "summary": "Api Save Settings",
+        "description": "Заменить настройки целиком: нужны все поля, даже если меняется одно.",
+        "operationId": "api_save_settings_api_me_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/cooked-dishes": {
+      "get": {
+        "tags": [
+          "Траты"
+        ],
+        "summary": "Api List Dishes",
+        "description": "Последние 50 приготовленных блюд, новые сверху.",
+        "operationId": "api_list_dishes_api_cooked_dishes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookedDishList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Траты"
+        ],
+        "summary": "Api Add Dish",
+        "description": "Записать приготовленное блюдо. Дату и стоимость сервер ставит сам.",
+        "operationId": "api_add_dish_api_cooked_dishes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookedDishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookedDish"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/cooked-dishes/{dish_id}": {
+      "delete": {
+        "tags": [
+          "Траты"
+        ],
+        "summary": "Api Delete Dish",
+        "description": "Удалить запись о блюде. Чужая запись — тоже 404.",
+        "operationId": "api_delete_dish_api_cooked_dishes__dish_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Dish Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Записи нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/budget": {
+      "get": {
+        "tags": [
+          "Траты"
+        ],
+        "summary": "Api Get Budget",
+        "description": "Бюджет за период: сколько всего, потрачено и осталось.",
+        "operationId": "api_get_budget_api_budget_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "день",
+                    "неделя",
+                    "месяц"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Не указан — период из настроек",
+              "title": "Period"
+            },
+            "description": "Не указан — период из настроек"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Budget"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shopping-list": {
+      "get": {
+        "tags": [
+          "Покупки"
+        ],
+        "summary": "Api Get Shopping List",
+        "description": "Мой список покупок: блюда, продукты для них и суммы.",
+        "operationId": "api_get_shopping_list_api_shopping_list_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Покупки"
+        ],
+        "summary": "Api Clear Shopping List",
+        "description": "Очистить список. Он уже пустой — тоже 204.",
+        "operationId": "api_clear_shopping_list_api_shopping_list_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/shopping-list/recipes/{recipe_id}": {
+      "put": {
+        "tags": [
+          "Покупки"
+        ],
+        "summary": "Api Put Shopping Recipe",
+        "description": "Добавить блюдо в список или поменять у него число порций.",
+        "operationId": "api_put_shopping_recipe_api_shopping_list_recipes__recipe_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingRecipeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Покупки"
+        ],
+        "summary": "Api Remove Shopping Recipe",
+        "description": "Убрать блюдо из списка. Его там не было — тоже 204.",
+        "operationId": "api_remove_shopping_recipe_api_shopping_list_recipes__recipe_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shopping-list/bought": {
+      "put": {
+        "tags": [
+          "Покупки"
+        ],
+        "summary": "Api Save Bought",
+        "description": "Отметить купленное. Присылается весь набор отметок, прежние заменяются.",
+        "operationId": "api_save_bought_api_shopping_list_bought_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoughtIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/menu": {
+      "get": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api Get Menu",
+        "description": "Моё меню на неделю.",
+        "operationId": "api_get_menu_api_menu_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Меню ещё не составлено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api Create Menu",
+        "description": "Составить новое меню, прежнее заменяется. Блюда каждый раз могут быть разными.",
+        "operationId": "api_create_menu_api_menu_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api Delete Menu",
+        "description": "Удалить меню. Его нет — тоже 204.",
+        "operationId": "api_delete_menu_api_menu_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/menu/{day}/{meal}/replace": {
+      "post": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api Replace Dish",
+        "description": "Заменить одно блюдо другим, а на пустое место — подобрать. В ответе — всё меню.",
+        "operationId": "api_replace_dish_api_menu__day___meal__replace_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 7,
+              "minimum": 1,
+              "title": "Day"
+            }
+          },
+          {
+            "name": "meal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "завтрак",
+                "обед",
+                "ужин",
+                "перекус 1",
+                "перекус 2",
+                "перекус 3"
+              ],
+              "type": "string",
+              "title": "Meal"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Меню ещё не составлено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Заменить не на что",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/menu/{day}/{meal}": {
+      "delete": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api Remove Dish",
+        "description": "Убрать блюдо или перекус из меню. Его там нет — тоже 204.",
+        "operationId": "api_remove_dish_api_menu__day___meal__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 7,
+              "minimum": 1,
+              "title": "Day"
+            }
+          },
+          {
+            "name": "meal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "завтрак",
+                "обед",
+                "ужин",
+                "перекус 1",
+                "перекус 2",
+                "перекус 3"
+              ],
+              "type": "string",
+              "title": "Meal"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Меню ещё не составлено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/menu/shopping-list": {
+      "post": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api Menu To Shopping",
+        "description": "Добавить все блюда меню в список покупок.",
+        "operationId": "api_menu_to_shopping_api_menu_shopping_list_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Меню ещё не составлено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/recipes": {
+      "get": {
+        "tags": [
+          "Рецепты"
+        ],
+        "summary": "Api List Recipes",
+        "description": "Список рецептов. Можно передать любые фильтры, они действуют вместе.",
+        "operationId": "api_list_recipes_api_recipes_get",
+        "parameters": [
+          {
+            "name": "equipment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Доступная техника. Не указана — фильтра нет",
+              "title": "Equipment"
+            },
+            "description": "Доступная техника. Не указана — фильтра нет"
+          },
+          {
+            "name": "max_cost",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Cost"
+            }
+          },
+          {
+            "name": "max_minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Minutes"
+            }
+          },
+          {
+            "name": "max_calories",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Calories"
+            }
+          },
+          {
+            "name": "meal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "завтрак",
+                    "обед",
+                    "ужин",
+                    "перекус"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Не указан — рецепты для любого",
+              "title": "Meal"
+            },
+            "description": "Не указан — рецепты для любого"
+          },
+          {
+            "name": "diet",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "базовое",
+                "вегетарианское",
+                "веган"
+              ],
+              "type": "string",
+              "default": "базовое",
+              "title": "Diet"
+            }
+          },
+          {
+            "name": "allergies",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "молоко",
+                      "яйца",
+                      "глютен",
+                      "орехи",
+                      "арахис",
+                      "рыба",
+                      "морепродукты",
+                      "соя",
+                      "кунжут",
+                      "мёд",
+                      "цитрусовые"
+                    ],
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Рецепты с этими аллергенами не показываются",
+              "title": "Allergies"
+            },
+            "description": "Рецепты с этими аллергенами не показываются"
+          },
+          {
+            "name": "have",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Продукты, которые есть. Не хватает больше двух — рецепта нет в списке",
+              "title": "Have"
+            },
+            "description": "Продукты, которые есть. Не хватает больше двух — рецепта нет в списке"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "id",
+                "cost"
+              ],
+              "type": "string",
+              "description": "cost — сначала дешёвые",
+              "default": "id",
+              "title": "Sort"
+            },
+            "description": "cost — сначала дешёвые"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Рецепты"
+        ],
+        "summary": "Api Create Recipe",
+        "description": "Создать рецепт. Автор — тот, кто вошёл. Ответ 201 и заголовок Location.",
+        "operationId": "api_create_recipe_api_recipes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Рецепт с таким названием уже есть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/recipes": {
+      "get": {
+        "tags": [
+          "Рецепты"
+        ],
+        "summary": "Api List Own Recipes",
+        "description": "Рецепты, которые создал я, новые сверху.",
+        "operationId": "api_list_own_recipes_api_me_recipes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/products": {
+      "get": {
+        "tags": [
+          "Продукты"
+        ],
+        "summary": "Api List Products",
+        "description": "Все продукты из рецептов по алфавиту, с ценами. Воды нет: она бесплатная.",
+        "operationId": "api_list_products_api_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recipes/{recipe_id}": {
+      "get": {
+        "tags": [
+          "Рецепты"
+        ],
+        "summary": "Api Get Recipe",
+        "description": "Один рецепт; ингредиенты пересчитаны на `servings` порций (ТЗ 5.6).",
+        "operationId": "api_get_recipe_api_recipes__recipe_id__get",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          },
+          {
+            "name": "servings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "description": "Число порций, от 1 до 20",
+              "default": 2,
+              "title": "Servings"
+            },
+            "description": "Число порций, от 1 до 20"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Рецепты"
+        ],
+        "summary": "Api Update Recipe",
+        "description": "Заменить рецепт целиком: присылается полный рецепт, как в POST.",
+        "operationId": "api_update_recipe_api_recipes__recipe_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Рецепт чужой",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Рецепт с таким названием уже есть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Рецепты"
+        ],
+        "summary": "Api Delete Recipe",
+        "description": "Удалить рецепт. Ответ 204 — без тела.",
+        "operationId": "api_delete_recipe_api_recipes__recipe_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Рецепт чужой",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Вход"
+        ],
+        "summary": "Api Register",
+        "description": "Регистрация. Токен не выдаётся: после неё нужно войти через /api/auth/login.",
+        "operationId": "api_register_api_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Логин занят",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Вход"
+        ],
+        "summary": "Api Login",
+        "description": "Вход по логину и паролю. В ответе — токен для остальных запросов.",
+        "operationId": "api_login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Неверный логин или пароль",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Вход"
+        ],
+        "summary": "Api Logout",
+        "description": "Выход: токен перестаёт работать. Ответ 204 — без тела.",
+        "operationId": "api_logout_api_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me": {
+      "get": {
+        "tags": [
+          "Вход"
+        ],
+        "summary": "Api Me",
+        "description": "Кто я: пользователь, которому выдан токен.",
+        "operationId": "api_me_api_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Вход"
+        ],
+        "summary": "Api Update Me",
+        "description": "Изменить свой логин и/или пароль. Присылаются только те поля, что меняются.\n\nДля смены пароля нужен `current_password`. После неё остальные входы\n(другие токены) перестают работать, а этот токен остаётся.",
+        "operationId": "api_update_me_api_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Неверный текущий пароль",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Логин занят",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/recipes/{recipe_id}/photo": {
+      "post": {
+        "tags": [
+          "Фото"
+        ],
+        "summary": "Api Upload Photo",
+        "description": "Загрузить фото рецепта (multipart/form-data, поле `file`).\n\nЕсли фото уже было — заменяется. Формат определяется по содержимому файла,\nа не по имени и не по типу, который прислал клиент. Картинка пересохраняется\nначисто: метаданные (EXIF, GPS) и всё спрятанное в файле удаляются.",
+        "operationId": "api_upload_photo_api_recipes__recipe_id__photo_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_api_upload_photo_api_recipes__recipe_id__photo_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoInfo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Рецепт чужой",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Файл больше 2 МБ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Не JPEG и не PNG",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Фото"
+        ],
+        "summary": "Api Get Photo",
+        "description": "Фото рецепта — байты картинки с нужным Content-Type.",
+        "operationId": "api_get_photo_api_recipes__recipe_id__photo_get",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сама картинка",
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Фото"
+        ],
+        "summary": "Api Delete Photo",
+        "description": "Удалить фото рецепта. Сам рецепт остаётся.",
+        "operationId": "api_delete_photo_api_recipes__recipe_id__photo_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Рецепт чужой",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/favorites": {
+      "get": {
+        "tags": [
+          "Избранное"
+        ],
+        "summary": "Api List Favorites",
+        "description": "Мои избранные рецепты, последние добавленные — первыми.",
+        "operationId": "api_list_favorites_api_favorites_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/favorites/{recipe_id}": {
+      "put": {
+        "tags": [
+          "Избранное"
+        ],
+        "summary": "Api Add Favorite",
+        "description": "Добавить рецепт в избранное. Уже там — тоже 204.",
+        "operationId": "api_add_favorite_api_favorites__recipe_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Избранное"
+        ],
+        "summary": "Api Remove Favorite",
+        "description": "Убрать рецепт из избранного. Его там не было — тоже 204.",
+        "operationId": "api_remove_favorite_api_favorites__recipe_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Рецепта нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_api_upload_photo_api_recipes__recipe_id__photo_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Картинка JPEG или PNG, до 2 МБ"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_api_upload_photo_api_recipes__recipe_id__photo_post"
+      },
+      "BoughtIn": {
+        "properties": {
+          "products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Products",
+            "examples": [
+              [
+                "яйца"
+              ]
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "products"
+        ],
+        "title": "BoughtIn",
+        "description": "Тело запроса PUT /api/shopping-list/bought: всё, что уже куплено."
+      },
+      "Budget": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "день",
+              "неделя",
+              "месяц"
+            ],
+            "title": "Period",
+            "examples": [
+              "неделя"
+            ]
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "null — бюджет не задан",
+            "examples": [
+              7000
+            ]
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent",
+            "description": "Потрачено с начала периода",
+            "examples": [
+              200
+            ]
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "Осталось; меньше нуля — перерасход; null — бюджет не задан",
+            "examples": [
+              6800
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "total",
+          "spent",
+          "left"
+        ],
+        "title": "Budget",
+        "description": "Бюджет за период в целых рублях."
+      },
+      "CookedDish": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "recipe_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe Id",
+            "description": "null — рецепт потом удалили",
+            "examples": [
+              1
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "examples": [
+              "Омлет"
+            ]
+          },
+          "servings": {
+            "type": "integer",
+            "title": "Servings",
+            "examples": [
+              2
+            ]
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "Стоимость всего блюда, ₽",
+            "examples": [
+              45.26
+            ]
+          },
+          "cooked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Cooked On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "recipe_id",
+          "title",
+          "servings",
+          "cost",
+          "cooked_on"
+        ],
+        "title": "CookedDish",
+        "description": "Приготовленное блюдо. Название и стоимость — какими были в тот день."
+      },
+      "CookedDishIn": {
+        "properties": {
+          "recipe_id": {
+            "type": "integer",
+            "title": "Recipe Id",
+            "examples": [
+              1
+            ]
+          },
+          "servings": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Servings",
+            "description": "Число порций, от 1 до 20",
+            "examples": [
+              2
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recipe_id",
+          "servings"
+        ],
+        "title": "CookedDishIn",
+        "description": "Тело запроса POST /api/cooked-dishes."
+      },
+      "CookedDishList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Сколько записей в ответе, не больше 50",
+            "examples": [
+              1
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CookedDish"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "CookedDishList",
+        "description": "Ответ GET /api/cooked-dishes."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "examples": [
+              "Рецепт не найден"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse",
+        "description": "Ответ с ошибкой, например 404."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Ingredient": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "молоко"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "Количество на выбранное число порций",
+            "examples": [
+              100
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "г",
+              "мл",
+              "шт"
+            ],
+            "title": "Unit"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "Стоимость этого количества, ₽",
+            "examples": [
+              10.11
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "amount",
+          "unit",
+          "cost"
+        ],
+        "title": "Ingredient"
+      },
+      "IngredientIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "яйца"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Количество на servings порций",
+            "examples": [
+              3
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "г",
+              "мл",
+              "шт"
+            ],
+            "title": "Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "amount",
+          "unit"
+        ],
+        "title": "IngredientIn"
+      },
+      "LoginRequest": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Username",
+            "examples": [
+              "user"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Password",
+            "examples": [
+              "user123"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "description": "Тело запроса POST /api/auth/login."
+      },
+      "Menu": {
+        "properties": {
+          "servings": {
+            "type": "integer",
+            "title": "Servings",
+            "description": "На сколько человек",
+            "examples": [
+              2
+            ]
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/MenuDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "total_cost": {
+            "type": "number",
+            "title": "Total Cost",
+            "description": "Стоимость всего меню, ₽",
+            "examples": [
+              1990.4
+            ]
+          },
+          "week_budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Budget",
+            "description": "Бюджет на неделю, ₽; null — не задан",
+            "examples": [
+              3000
+            ]
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "Останется; меньше нуля — не хватает",
+            "examples": [
+              1010
+            ]
+          },
+          "calorie_goal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calorie Goal",
+            "description": "Норма калорий на день; null — не задана",
+            "examples": [
+              2000
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "servings",
+          "days",
+          "total_cost",
+          "week_budget",
+          "left",
+          "calorie_goal"
+        ],
+        "title": "Menu",
+        "description": "Меню на неделю."
+      },
+      "MenuDay": {
+        "properties": {
+          "day": {
+            "type": "integer",
+            "title": "Day",
+            "description": "От 1 до 7",
+            "examples": [
+              1
+            ]
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/MenuDish"
+            },
+            "type": "array",
+            "title": "Dishes"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "Стоимость всех блюд за день, ₽",
+            "examples": [
+              280.5
+            ]
+          },
+          "calories_per_person": {
+            "type": "integer",
+            "title": "Calories Per Person",
+            "examples": [
+              900
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "dishes",
+          "cost",
+          "calories_per_person"
+        ],
+        "title": "MenuDay"
+      },
+      "MenuDish": {
+        "properties": {
+          "meal": {
+            "type": "string",
+            "title": "Meal",
+            "description": "завтрак, обед, ужин или перекус 1…3",
+            "examples": [
+              "завтрак"
+            ]
+          },
+          "recipe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MenuRecipe"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null — подходящего рецепта нет"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meal",
+          "recipe"
+        ],
+        "title": "MenuDish"
+      },
+      "MenuIn": {
+        "properties": {
+          "servings": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Servings",
+            "description": "На сколько человек",
+            "examples": [
+              2
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "servings"
+        ],
+        "title": "MenuIn",
+        "description": "Тело запроса POST /api/menu."
+      },
+      "MenuRecipe": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "examples": [
+              "Омлет"
+            ]
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "Стоимость блюда на всех, ₽",
+            "examples": [
+              45.26
+            ]
+          },
+          "calories_per_serving": {
+            "type": "integer",
+            "title": "Calories Per Serving",
+            "examples": [
+              220
+            ]
+          },
+          "fits_profile": {
+            "type": "boolean",
+            "title": "Fits Profile",
+            "description": "false — настройки или рецепт поменялись, блюдо стоит заменить"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "cost",
+          "calories_per_serving",
+          "fits_profile"
+        ],
+        "title": "MenuRecipe"
+      },
+      "PhotoInfo": {
+        "properties": {
+          "recipe_id": {
+            "type": "integer",
+            "title": "Recipe Id",
+            "examples": [
+              1
+            ]
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Адрес, по которому фото можно получить",
+            "examples": [
+              "/api/recipes/1/photo"
+            ]
+          },
+          "content_type": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Content Type",
+            "description": "Формат по содержимому файла"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes",
+            "examples": [
+              48213
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width",
+            "description": "Ширина, пикселей",
+            "examples": [
+              800
+            ]
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height",
+            "description": "Высота, пикселей",
+            "examples": [
+              600
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_id",
+          "url",
+          "content_type",
+          "size_bytes",
+          "width",
+          "height"
+        ],
+        "title": "PhotoInfo",
+        "description": "Ответ на загрузку фото."
+      },
+      "Product": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "картофель"
+            ]
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Цена за unit, ₽",
+            "examples": [
+              52.02
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "кг",
+              "л",
+              "шт"
+            ],
+            "title": "Unit"
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "description": "Сколько весит штука; null — не указано",
+            "examples": [
+              150
+            ]
+          },
+          "price_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Price Date"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Росстат, примерная или временная",
+            "examples": [
+              "Росстат"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "price",
+          "unit",
+          "piece_weight_g",
+          "price_date",
+          "source"
+        ],
+        "title": "Product",
+        "description": "Продукт и его цена."
+      },
+      "ProductAmount": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "examples": [
+              3
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "г",
+              "мл",
+              "шт"
+            ],
+            "title": "Unit",
+            "examples": [
+              "шт"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "unit"
+        ],
+        "title": "ProductAmount"
+      },
+      "ProductList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Сколько продуктов в списке",
+            "examples": [
+              47
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "ProductList",
+        "description": "Ответ GET /api/products."
+      },
+      "RecipeCard": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "examples": [
+              "Омлет"
+            ]
+          },
+          "ready_in_minutes": {
+            "type": "integer",
+            "title": "Ready In Minutes",
+            "description": "Время приготовления, мин",
+            "examples": [
+              10
+            ]
+          },
+          "calories_per_serving": {
+            "type": "integer",
+            "title": "Calories Per Serving",
+            "description": "ккал на порцию",
+            "examples": [
+              220
+            ]
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Equipment",
+            "examples": [
+              [
+                "плита"
+              ]
+            ]
+          },
+          "diets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Diets",
+            "examples": [
+              [
+                "вегетарианское"
+              ]
+            ]
+          },
+          "cost_per_serving": {
+            "type": "number",
+            "title": "Cost Per Serving",
+            "description": "Стоимость порции, ₽ (при готовке на 2 порции)",
+            "examples": [
+              22.63
+            ]
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Чего не хватает; заполняется, если передан have",
+            "examples": [
+              [
+                "молоко"
+              ]
+            ]
+          },
+          "missing_cost": {
+            "type": "number",
+            "title": "Missing Cost",
+            "description": "Сколько стоит недостающее на 2 порции, ₽",
+            "examples": [
+              10.11
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "ready_in_minutes",
+          "calories_per_serving",
+          "equipment",
+          "diets",
+          "cost_per_serving",
+          "missing",
+          "missing_cost"
+        ],
+        "title": "RecipeCard",
+        "description": "Рецепт в списке: только то, что нужно для карточки."
+      },
+      "RecipeDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "description": "Логин того, кто создал рецепт",
+            "examples": [
+              "admin"
+            ]
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url",
+            "description": "Адрес фото; null — фото нет",
+            "examples": [
+              "/api/recipes/1/photo"
+            ]
+          },
+          "servings": {
+            "type": "integer",
+            "title": "Servings",
+            "description": "На сколько порций пересчитаны ингредиенты",
+            "examples": [
+              2
+            ]
+          },
+          "source_servings": {
+            "type": "integer",
+            "title": "Source Servings",
+            "description": "На сколько порций рецепт в источнике",
+            "examples": [
+              4
+            ]
+          },
+          "ready_in_minutes": {
+            "type": "integer",
+            "title": "Ready In Minutes"
+          },
+          "calories_per_serving": {
+            "type": "integer",
+            "title": "Calories Per Serving"
+          },
+          "sugar_per_serving_g": {
+            "type": "integer",
+            "title": "Sugar Per Serving G"
+          },
+          "calories_per_100g": {
+            "type": "integer",
+            "title": "Calories Per 100G"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "Стоимость блюда на servings порций, ₽",
+            "examples": [
+              45.25
+            ]
+          },
+          "cost_per_serving": {
+            "type": "number",
+            "title": "Cost Per Serving",
+            "description": "Стоимость одной порции, ₽",
+            "examples": [
+              22.63
+            ]
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/Ingredient"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Equipment"
+          },
+          "cooking_methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cooking Methods"
+          },
+          "diets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Diets"
+          },
+          "meals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Meals",
+            "description": "Когда едят; пусто — обед и ужин",
+            "examples": [
+              [
+                "завтрак"
+              ]
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "photo_url",
+          "servings",
+          "source_servings",
+          "ready_in_minutes",
+          "calories_per_serving",
+          "sugar_per_serving_g",
+          "calories_per_100g",
+          "cost",
+          "cost_per_serving",
+          "ingredients",
+          "steps",
+          "equipment",
+          "cooking_methods",
+          "diets",
+          "meals"
+        ],
+        "title": "RecipeDetail",
+        "description": "Ответ GET /api/recipes/{id}: рецепт, пересчитанный на servings порций."
+      },
+      "RecipeIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title",
+            "examples": [
+              "Гречка с грибами"
+            ]
+          },
+          "servings": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Servings",
+            "description": "На сколько порций рецепт",
+            "examples": [
+              3
+            ]
+          },
+          "ready_in_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Ready In Minutes",
+            "examples": [
+              30
+            ]
+          },
+          "calories_per_serving": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "Calories Per Serving",
+            "examples": [
+              310
+            ]
+          },
+          "sugar_per_serving_g": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Sugar Per Serving G",
+            "examples": [
+              2
+            ]
+          },
+          "calories_per_100g": {
+            "type": "integer",
+            "maximum": 900.0,
+            "minimum": 1.0,
+            "title": "Calories Per 100G",
+            "examples": [
+              120
+            ]
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientIn"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ingredients"
+          },
+          "steps": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Steps",
+            "examples": [
+              [
+                "Сварить гречку."
+              ]
+            ]
+          },
+          "equipment": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "плита",
+                "духовка",
+                "микроволновка",
+                "блендер",
+                "миксер",
+                "мультиварка",
+                "гриль",
+                "пароварка"
+              ]
+            },
+            "type": "array",
+            "title": "Equipment",
+            "default": [],
+            "examples": [
+              [
+                "плита"
+              ]
+            ]
+          },
+          "cooking_methods": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "жарка",
+                "фритюр",
+                "маринование",
+                "копчение",
+                "выпечка",
+                "пюре",
+                "тушение"
+              ]
+            },
+            "type": "array",
+            "title": "Cooking Methods",
+            "default": [],
+            "examples": [
+              []
+            ]
+          },
+          "diets": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "вегетарианское",
+                "веган"
+              ]
+            },
+            "type": "array",
+            "title": "Diets",
+            "default": [],
+            "examples": [
+              [
+                "веган"
+              ]
+            ]
+          },
+          "meals": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "завтрак",
+                "обед",
+                "ужин",
+                "перекус"
+              ]
+            },
+            "type": "array",
+            "title": "Meals",
+            "default": [],
+            "examples": [
+              [
+                "обед",
+                "ужин"
+              ]
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "servings",
+          "ready_in_minutes",
+          "calories_per_serving",
+          "sugar_per_serving_g",
+          "calories_per_100g",
+          "ingredients",
+          "steps"
+        ],
+        "title": "RecipeIn",
+        "description": "Рецепт, который присылает клиент. Неизвестное поле — ошибка 422."
+      },
+      "RecipeList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Сколько рецептов в списке",
+            "examples": [
+              3
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeCard"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "RecipeList",
+        "description": "Ответ GET /api/recipes."
+      },
+      "RegisterRequest": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_]+$",
+            "title": "Username",
+            "description": "Латинские буквы, цифры и _",
+            "examples": [
+              "new_user"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Password",
+            "examples": [
+              "secret123"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "RegisterRequest",
+        "description": "Тело запроса POST /api/auth/register. Неизвестное поле — ошибка 422."
+      },
+      "Settings": {
+        "properties": {
+          "diet": {
+            "type": "string",
+            "enum": [
+              "базовое",
+              "вегетарианское",
+              "веган"
+            ],
+            "title": "Diet",
+            "examples": [
+              "базовое"
+            ]
+          },
+          "allergies": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "молоко",
+                "яйца",
+                "глютен",
+                "орехи",
+                "арахис",
+                "рыба",
+                "морепродукты",
+                "соя",
+                "кунжут",
+                "мёд",
+                "цитрусовые"
+              ]
+            },
+            "type": "array",
+            "title": "Allergies",
+            "examples": [
+              [
+                "орехи"
+              ]
+            ]
+          },
+          "products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Products",
+            "description": "Продукты, которые есть всегда",
+            "examples": [
+              [
+                "соль",
+                "сахар"
+              ]
+            ]
+          },
+          "budget_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Amount",
+            "description": "Бюджет на еду, ₽; null — не задан",
+            "examples": [
+              7000
+            ]
+          },
+          "budget_period": {
+            "type": "string",
+            "enum": [
+              "день",
+              "неделя",
+              "месяц"
+            ],
+            "title": "Budget Period",
+            "examples": [
+              "неделя"
+            ]
+          },
+          "calorie_goal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calorie Goal",
+            "description": "Норма калорий на день; null — не задана",
+            "examples": [
+              2000
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "diet",
+          "allergies",
+          "products",
+          "budget_amount",
+          "budget_period",
+          "calorie_goal"
+        ],
+        "title": "Settings",
+        "description": "Настройки: ответ GET и тело PUT /api/me/settings. В PUT нужны все поля."
+      },
+      "ShoppingList": {
+        "properties": {
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingRecipe"
+            },
+            "type": "array",
+            "title": "Recipes"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "at_home": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "At Home",
+            "description": "Нужны, но есть всегда: покупать не надо",
+            "examples": [
+              [
+                "соль"
+              ]
+            ]
+          },
+          "total_cost": {
+            "type": "number",
+            "title": "Total Cost",
+            "description": "Стоимость всех продуктов, ₽",
+            "examples": [
+              45.21
+            ]
+          },
+          "left_cost": {
+            "type": "number",
+            "title": "Left Cost",
+            "description": "Стоимость того, что ещё не куплено, ₽",
+            "examples": [
+              10.11
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipes",
+          "products",
+          "at_home",
+          "total_cost",
+          "left_cost"
+        ],
+        "title": "ShoppingList",
+        "description": "Ответ GET /api/shopping-list."
+      },
+      "ShoppingProduct": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "яйца"
+            ]
+          },
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAmount"
+            },
+            "type": "array",
+            "title": "Amounts",
+            "description": "Обычно одно; несколько — если единицы в рецептах разные"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "Стоимость этого количества, ₽",
+            "examples": [
+              35.1
+            ]
+          },
+          "bought": {
+            "type": "boolean",
+            "title": "Bought",
+            "examples": [
+              false
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "amounts",
+          "cost",
+          "bought"
+        ],
+        "title": "ShoppingProduct"
+      },
+      "ShoppingRecipe": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Номер рецепта",
+            "examples": [
+              1
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "examples": [
+              "Омлет"
+            ]
+          },
+          "servings": {
+            "type": "integer",
+            "title": "Servings",
+            "examples": [
+              2
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "servings"
+        ],
+        "title": "ShoppingRecipe"
+      },
+      "ShoppingRecipeIn": {
+        "properties": {
+          "servings": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Servings",
+            "description": "Число порций, от 1 до 20",
+            "examples": [
+              2
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "servings"
+        ],
+        "title": "ShoppingRecipeIn",
+        "description": "Тело запроса PUT /api/shopping-list/recipes/{recipe_id}."
+      },
+      "Token": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token",
+            "description": "Передавайте в заголовке Authorization: Bearer <токен>"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token"
+        ],
+        "title": "Token",
+        "description": "Ответ на успешный вход."
+      },
+      "User": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              2
+            ]
+          },
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "examples": [
+              "user"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "role"
+        ],
+        "title": "User",
+        "description": "Ответ GET и PATCH /api/me и регистрации. Хеша пароля здесь нет и быть не должно."
+      },
+      "UserUpdate": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_]+$",
+            "title": "Username",
+            "description": "Латинские буквы, цифры и _",
+            "examples": [
+              "new_user"
+            ]
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New Password",
+            "examples": [
+              "secret123"
+            ]
+          },
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Current Password",
+            "description": "Нужен только для смены пароля",
+            "examples": [
+              "old_secret123"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UserUpdate",
+        "description": "Тело запроса PATCH /api/me: только те поля, которые нужно поменять."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Токен из POST /api/auth/login",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

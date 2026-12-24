@@ -10,7 +10,11 @@ EQUIPMENT = [  # ТЗ 5.2
 COOKING_METHODS = [  # ТЗ 4.2 + «тушение»
     "жарка", "фритюр", "маринование", "копчение", "выпечка", "пюре", "тушение",
 ]
+MIN_SERVINGS = 1  # ТЗ 4.4
+MAX_SERVINGS = 20
 DIETS = ["вегетарианское", "веган"]  # ТЗ 4.6
+MEALS = ["завтрак", "обед", "ужин", "перекус"]
+DEFAULT_MEALS = ["обед", "ужин"]  # если в рецепте не указано, когда его едят
 
 
 # Рецепт вместе с логином хозяина (author) — JOIN с таблицей users.
@@ -56,6 +60,27 @@ def load_recipes():
         return [_build_recipe(connection, row) for row in rows]
 
 
+def suits_meal(recipe, meal):
+    """Подходит ли рецепт для завтрака, обеда, ужина или перекуса."""
+    return meal in (recipe["meals"] or DEFAULT_MEALS)
+
+
+def own_recipes_by_meal(user_id):
+    """Рецепты пользователя по приёмам пищи: {"завтрак": [рецепты], ...}, по алфавиту.
+
+    Рецепт для обеда и ужина попадёт в обе группы. Пустых групп нет.
+    """
+    own = sorted(
+        (recipe for recipe in load_recipes() if recipe["owner_id"] == user_id),
+        key=lambda recipe: recipe["title"].casefold(),
+    )
+    groups = {
+        meal: [recipe for recipe in own if suits_meal(recipe, meal)]
+        for meal in MEALS
+    }
+    return {meal: recipes for meal, recipes in groups.items() if recipes}
+
+
 def get_recipe(recipe_id):
     """Возвращает рецепт с нужным id или None, если такого рецепта нет."""
     with closing(db.connect()) as connection:
@@ -63,6 +88,13 @@ def get_recipe(recipe_id):
             SELECT_RECIPES + " WHERE recipes.id = ?", (recipe_id,)
         ).fetchone()
         return None if row is None else _build_recipe(connection, row)
+
+
+def list_products():
+    """Все продукты, которые встречаются в рецептах, по алфавиту. Вода не нужна: есть у всех."""
+    with closing(db.connect()) as connection:
+        rows = connection.execute("SELECT DISTINCT name FROM ingredients").fetchall()
+    return sorted({db.product_key(row["name"]) for row in rows} - db.FREE_PRODUCTS)
 
 
 def scale_ingredients(recipe, servings):

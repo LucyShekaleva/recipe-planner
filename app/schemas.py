@@ -3,11 +3,20 @@
 FastAPI по ним проверяет и собирает ответ и показывает их в Swagger (/docs).
 """
 
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.recipes import COOKING_METHODS, DIETS, EQUIPMENT
+from app.profiles import (
+    ALLERGIES,
+    BUDGET_PERIODS,
+    MAX_BUDGET,
+    MAX_CALORIES,
+    MIN_CALORIES,
+    PROFILE_DIETS,
+)
+from app.recipes import COOKING_METHODS, DIETS, EQUIPMENT, MEALS
 
 
 class RecipeCard(BaseModel):
@@ -19,6 +28,9 @@ class RecipeCard(BaseModel):
     calories_per_serving: int = Field(description="ккал на порцию", examples=[220])
     equipment: list[str] = Field(examples=[["плита"]])
     diets: list[str] = Field(examples=[["вегетарианское"]])
+    cost_per_serving: float = Field(description="Стоимость порции, ₽ (при готовке на 2 порции)", examples=[22.63])
+    missing: list[str] = Field(description="Чего не хватает; заполняется, если передан have", examples=[["молоко"]])
+    missing_cost: float = Field(description="Сколько стоит недостающее на 2 порции, ₽", examples=[10.11])
 
 
 class RecipeList(BaseModel):
@@ -32,6 +44,7 @@ class Ingredient(BaseModel):
     name: str = Field(examples=["молоко"])
     amount: float = Field(description="Количество на выбранное число порций", examples=[100])
     unit: Literal["г", "мл", "шт"]
+    cost: float = Field(description="Стоимость этого количества, ₽", examples=[10.11])
 
 
 class RecipeDetail(BaseModel):
@@ -47,11 +60,14 @@ class RecipeDetail(BaseModel):
     calories_per_serving: int
     sugar_per_serving_g: int
     calories_per_100g: int
+    cost: float = Field(description="Стоимость блюда на servings порций, ₽", examples=[45.25])
+    cost_per_serving: float = Field(description="Стоимость одной порции, ₽", examples=[22.63])
     ingredients: list[Ingredient]
     steps: list[str]
     equipment: list[str]
     cooking_methods: list[str]
     diets: list[str]
+    meals: list[str] = Field(description="Когда едят; пусто — обед и ужин", examples=[["завтрак"]])
 
 
 class ErrorResponse(BaseModel):
@@ -163,6 +179,7 @@ class RecipeIn(BaseModel):
     equipment: list[Literal[tuple(EQUIPMENT)]] = Field(default=[], examples=[["плита"]])
     cooking_methods: list[Literal[tuple(COOKING_METHODS)]] = Field(default=[], examples=[[]])
     diets: list[Literal[tuple(DIETS)]] = Field(default=[], examples=[["веган"]])
+    meals: list[Literal[tuple(MEALS)]] = Field(default=[], examples=[["обед", "ужин"]])
 
 
 # ---------- Фото ----------
@@ -177,3 +194,184 @@ class PhotoInfo(BaseModel):
     size_bytes: int = Field(examples=[48213])
     width: int = Field(description="Ширина, пикселей", examples=[800])
     height: int = Field(description="Высота, пикселей", examples=[600])
+
+
+# ---------- Продукты ----------
+
+
+class Product(BaseModel):
+    """Продукт и его цена."""
+
+    product: str = Field(examples=["картофель"])
+    price: float = Field(description="Цена за unit, ₽", examples=[52.02])
+    unit: Literal["кг", "л", "шт"]
+    piece_weight_g: float | None = Field(
+        description="Сколько весит штука; null — не указано", examples=[150]
+    )
+    price_date: date
+    source: str = Field(description="Росстат, примерная или временная", examples=["Росстат"])
+
+
+class ProductList(BaseModel):
+    """Ответ GET /api/products."""
+
+    total: int = Field(description="Сколько продуктов в списке", examples=[47])
+    items: list[Product]
+
+
+# ---------- Настройки ----------
+
+
+class Settings(BaseModel):
+    """Настройки: ответ GET и тело PUT /api/me/settings. В PUT нужны все поля."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    diet: Literal[tuple(PROFILE_DIETS)] = Field(examples=["базовое"])
+    allergies: list[Literal[tuple(ALLERGIES)]] = Field(examples=[["орехи"]])
+    products: list[str] = Field(description="Продукты, которые есть всегда", examples=[["соль", "сахар"]])
+    budget_amount: Annotated[int, Field(ge=1, le=MAX_BUDGET)] | None = Field(
+        description="Бюджет на еду, ₽; null — не задан", examples=[7000]
+    )
+    budget_period: Literal[tuple(BUDGET_PERIODS)] = Field(examples=["неделя"])
+    calorie_goal: Annotated[int, Field(ge=MIN_CALORIES, le=MAX_CALORIES)] | None = Field(
+        description="Норма калорий на день; null — не задана", examples=[2000]
+    )
+
+
+# ---------- Траты и бюджет ----------
+
+Servings = Annotated[int, Field(ge=1, le=20, description="Число порций, от 1 до 20", examples=[2])]
+
+
+class CookedDishIn(BaseModel):
+    """Тело запроса POST /api/cooked-dishes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recipe_id: int = Field(examples=[1])
+    servings: Servings
+
+
+class CookedDish(BaseModel):
+    """Приготовленное блюдо. Название и стоимость — какими были в тот день."""
+
+    id: int = Field(examples=[1])
+    recipe_id: int | None = Field(description="null — рецепт потом удалили", examples=[1])
+    title: str = Field(examples=["Омлет"])
+    servings: int = Field(examples=[2])
+    cost: float = Field(description="Стоимость всего блюда, ₽", examples=[45.26])
+    cooked_on: date
+
+
+class CookedDishList(BaseModel):
+    """Ответ GET /api/cooked-dishes."""
+
+    total: int = Field(description="Сколько записей в ответе, не больше 50", examples=[1])
+    items: list[CookedDish]
+
+
+class Budget(BaseModel):
+    """Бюджет за период в целых рублях."""
+
+    period: Literal[tuple(BUDGET_PERIODS)] = Field(examples=["неделя"])
+    total: int | None = Field(description="null — бюджет не задан", examples=[7000])
+    spent: int = Field(description="Потрачено с начала периода", examples=[200])
+    left: int | None = Field(
+        description="Осталось; меньше нуля — перерасход; null — бюджет не задан", examples=[6800]
+    )
+
+
+# ---------- Список покупок ----------
+
+
+class ShoppingRecipeIn(BaseModel):
+    """Тело запроса PUT /api/shopping-list/recipes/{recipe_id}."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    servings: Servings
+
+
+class BoughtIn(BaseModel):
+    """Тело запроса PUT /api/shopping-list/bought: всё, что уже куплено."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    products: list[str] = Field(examples=[["яйца"]])
+
+
+class ShoppingRecipe(BaseModel):
+    id: int = Field(description="Номер рецепта", examples=[1])
+    title: str = Field(examples=["Омлет"])
+    servings: int = Field(examples=[2])
+
+
+class ProductAmount(BaseModel):
+    amount: float = Field(examples=[3])
+    unit: Literal["г", "мл", "шт"] = Field(examples=["шт"])
+
+
+class ShoppingProduct(BaseModel):
+    product: str = Field(examples=["яйца"])
+    amounts: list[ProductAmount] = Field(
+        description="Обычно одно; несколько — если единицы в рецептах разные"
+    )
+    cost: float = Field(description="Стоимость этого количества, ₽", examples=[35.1])
+    bought: bool = Field(examples=[False])
+
+
+class ShoppingList(BaseModel):
+    """Ответ GET /api/shopping-list."""
+
+    recipes: list[ShoppingRecipe]
+    products: list[ShoppingProduct]
+    at_home: list[str] = Field(description="Нужны, но есть всегда: покупать не надо", examples=[["соль"]])
+    total_cost: float = Field(description="Стоимость всех продуктов, ₽", examples=[45.21])
+    left_cost: float = Field(description="Стоимость того, что ещё не куплено, ₽", examples=[10.11])
+
+
+# ---------- Меню на неделю ----------
+
+
+class MenuIn(BaseModel):
+    """Тело запроса POST /api/menu."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    servings: int = Field(ge=1, le=10, description="На сколько человек", examples=[2])
+
+
+class MenuRecipe(BaseModel):
+    id: int = Field(examples=[1])
+    title: str = Field(examples=["Омлет"])
+    cost: float = Field(description="Стоимость блюда на всех, ₽", examples=[45.26])
+    calories_per_serving: int = Field(examples=[220])
+    fits_profile: bool = Field(
+        description="false — настройки или рецепт поменялись, блюдо стоит заменить"
+    )
+
+
+class MenuDish(BaseModel):
+    meal: str = Field(description="завтрак, обед, ужин или перекус 1…3", examples=["завтрак"])
+    recipe: MenuRecipe | None = Field(description="null — подходящего рецепта нет")
+
+
+class MenuDay(BaseModel):
+    day: int = Field(description="От 1 до 7", examples=[1])
+    dishes: list[MenuDish]
+    cost: float = Field(description="Стоимость всех блюд за день, ₽", examples=[280.5])
+    calories_per_person: int = Field(examples=[900])
+
+
+class Menu(BaseModel):
+    """Меню на неделю."""
+
+    servings: int = Field(description="На сколько человек", examples=[2])
+    days: list[MenuDay]
+    total_cost: float = Field(description="Стоимость всего меню, ₽", examples=[1990.4])
+    week_budget: int | None = Field(
+        description="Бюджет на неделю, ₽; null — не задан", examples=[3000]
+    )
+    left: int | None = Field(description="Останется; меньше нуля — не хватает", examples=[1010])
+    calorie_goal: int | None = Field(description="Норма калорий на день; null — не задана", examples=[2000])

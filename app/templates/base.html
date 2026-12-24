@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Подбор рецептов{% endblock %}</title>
     <style>
         body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
@@ -15,10 +16,96 @@
         .filters fieldset { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 0.75rem; }
         .filters label { display: inline-block; margin: 0.25rem 0.75rem 0.25rem 0; }
         .empty-state { color: #555; font-size: 1.1rem; }
-            .recipe-photo { max-width: 100%; border-radius: 8px; }
+        .recipe-photo { max-width: 100%; border-radius: 8px; }
+        .recipe-card .cost, .cost { color: #17602b; font-weight: bold; }
+        .ingredient-cost { color: #555; margin-left: 0.5rem; }
+        .budget { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; }
+        .budget p { margin: 0.25rem 0; }
+        .budget-periods a { margin-left: 0.5rem; }
+        .budget-periods a[aria-current] { color: inherit; font-weight: bold; text-decoration: none; }
+        .over-budget { color: #a11; }
+        .cook-form { margin: 1rem 0; }
+        .spending { width: 100%; border-collapse: collapse; }
+        .spending th, .spending td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; }
+        .spending form { margin: 0; }
+        .recipe-card .missing { color: #8a4b00; }
+        .more-filters { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; margin: 0 2px 0.75rem; }
+        .more-filters[open] summary { margin-bottom: 0.75rem; }
+        .filters summary { cursor: pointer; }
+        .menu-day td:first-child { width: 5rem; }
+        .menu-day td:nth-child(3) { width: 4rem; }
+        .menu-day td:last-child { width: 6rem; }
+        .menu-day td form + form { margin-top: 0.25rem; }
+        .card-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+        .favorite-form { margin: 0; }
+        .favorite-form button { border: none; background: none; color: #c2185b; font-size: 1.6rem; line-height: 1; padding: 0.25rem; cursor: pointer; }
+        .meal-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+        .meal-tabs button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid #2a6db0; border-radius: 999px; background: #fff; color: #2a6db0; cursor: pointer; }
+        .meal-tabs button[aria-pressed] { background: #2a6db0; color: #fff; }
+        .recipe-group { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; margin-bottom: 0.5rem; }
+        .recipe-group summary { cursor: pointer; font-weight: bold; }
+        .recipe-group li { margin: 0.4rem 0; }
+        .shopping-list { list-style: none; padding: 0; }
+        .shopping-list li { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #ddd; }
+        .shopping-list input:checked + span { text-decoration: line-through; color: #555; }
+        .owner-actions { display: flex; gap: 1rem; align-items: center; }
+        .ingredient-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .ingredient-row input[name=ingredient_name] { flex: 1; min-width: 0; }
+        .ingredient-row input[name=ingredient_amount] { width: 6rem; }
+        textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.25rem; font: inherit; }
+        .hint { color: #555; font-size: 0.9rem; }
+        .site-nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
+        .site-nav .home { margin-right: auto; }
+        .site-nav form { margin: 0; }
+        .account-form label { display: block; margin-bottom: 1rem; }
+        .account-form input { display: block; width: 100%; max-width: 320px; box-sizing: border-box; padding: 0.4rem; margin-top: 0.25rem; }
+        .account-form small { color: #555; }
+        .errors { color: #a11; border: 1px solid #a11; border-radius: 8px; padding: 0.75rem 0.75rem 0.75rem 2rem; }
+        .saved { color: #17602b; border: 1px solid #17602b; border-radius: 8px; padding: 0.75rem; }
     </style>
 </head>
 <body>
+    <nav class="site-nav" data-testid="site-nav">
+        <a href="/" class="home">Вкусно и экономно</a>
+        {% if site_user %}
+        <a href="/favorites">Избранное</a>
+        <a href="/menu">Меню</a>
+        <a href="/shopping">Покупки</a>
+        <a href="/spending">Траты</a>
+        <a href="/profile">Профиль</a>
+        <form method="post" action="/logout"><button type="submit">Выйти</button></form>
+        {% else %}
+        <a href="/login">Войти</a>
+        <a href="/register">Регистрация</a>
+        {% endif %}
+    </nav>
     {% block content %}{% endblock %}
+    {% if site_user %}
+    <script>
+        // Сердечко меняется сразу, страница не перезагружается
+        document.addEventListener("submit", async (event) => {
+            const form = event.target;
+            if (!form.matches(".favorite-form")) return;
+            event.preventDefault();
+            const button = form.querySelector("button");
+            button.disabled = true;
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST", body: new URLSearchParams(new FormData(form)),
+                });
+                if (response.url.endsWith("/login")) { location.href = "/login"; return; }
+                if (!response.ok) throw new Error(response.status);
+                const isFavorite = form.elements.add.value === "true";
+                form.elements.add.value = String(!isFavorite);
+                button.setAttribute("aria-pressed", isFavorite);
+                button.textContent = isFavorite ? "♥" : "♡";
+            } catch {
+                alert("Не получилось изменить избранное. Обновите страницу и попробуйте ещё раз.");
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+    {% endif %}
 </body>
 </html>

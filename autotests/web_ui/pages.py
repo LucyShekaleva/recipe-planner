@@ -100,7 +100,7 @@ class RecipePage(Page):
     @property
     def ingredients(self):
         """Пункты списка ингредиентов: ["яйца — 3 шт", ...]."""
-        return [clean(item.get_text()) for item in self.find("ingredients").find_all("li")]
+        return [clean(item.get_text()) for item in self.find_all("ingredient-text")]
 
     @property
     def equipment(self):

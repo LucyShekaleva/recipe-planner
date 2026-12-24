@@ -26,6 +26,13 @@ def remove(user_id, recipe_id):
         )
 
 
+def recipe_ids(user_id):
+    """Номера избранных рецептов — чтобы отметить их сердечком."""
+    with closing(db.connect()) as connection:
+        rows = connection.execute("SELECT recipe_id FROM favorites WHERE user_id = ?", (user_id,))
+        return {row["recipe_id"] for row in rows}
+
+
 def list_recipes(user_id):
     """Избранные рецепты пользователя, последние добавленные — первыми."""
     with closing(db.connect()) as connection:

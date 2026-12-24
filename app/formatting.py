@@ -23,6 +23,16 @@ def format_amount(amount, unit):
     return f"{value} {unit}"
 
 
+def format_rubles(value):
+    """Сумма для экрана: целые рубли; «< 1 ₽», если меньше рубля (ТЗ 4.3)."""
+    value = round(value, 6)  # убираем хвосты вроде 13.499999999999998
+    if value == 0:
+        return "0 ₽"
+    if value < 1:
+        return "< 1 ₽"
+    return f"{round_half_up(value)} ₽"
+
+
 def servings_phrase(count):
     """«на 1 порцию», «на 2 порции», «на 5 порций», «на 21 порцию»."""
     if count % 10 == 1 and count % 100 != 11:
