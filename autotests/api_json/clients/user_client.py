@@ -1,6 +1,7 @@
 import httpx
 
 from autotests.api_json.clients.base_client import BaseClient
+from autotests.api_json.helpers.user import register_user_data
 
 
 class UserClient(BaseClient):
@@ -24,4 +25,5 @@ class UserClient(BaseClient):
         :param password: пароль, 8–128 символов.
         :return: объект Response с данными созданного пользователя.
         """
-        return self.post("/api/auth/register", json={"username": username, "password": password})
+        json_data = register_user_data(username, password)
+        return self.post("/api/auth/register", json=json_data)
