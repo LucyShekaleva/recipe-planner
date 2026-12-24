@@ -237,6 +237,28 @@ git push -u origin my-branch
 ## Дополнительная документация
 
 - [docs/api.md](docs/api.md) — ручки API, вход, коды ответов
+- [docs/openapi.json](docs/openapi.json) — все ручки в формате OpenAPI, можно смотреть без запуска сервера
 - [docs/database.md](docs/database.md) — таблицы, DBeaver, как создать базу заново
 - [autotests/api_json/README.md](autotests/api_json/README.md) — как устроены и как писать API-тесты
 - [docs/tz_mvp.md](docs/tz_mvp.md) — техническое задание
+
+### Как посмотреть ручки без запуска сервера
+
+Файл `docs/openapi.json` — то же, что показывает Swagger на `/docs`, только сохранённое на диск. Открыть можно так:
+
+- **в PyCharm** — открыть файл: он покажет ручки как Swagger (если нет — поставить плагин OpenAPI);
+- **в браузере** — вставить содержимое файла на [editor.swagger.io](https://editor.swagger.io).
+
+Файл сам не обновляется. После изменения ручек выгрузи его заново из корня проекта.
+
+Windows (PowerShell):
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -c "import json; from app.main import app; open('docs/openapi.json', 'w', encoding='utf-8', newline='\n').write(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + '\n')"
+```
+
+Mac:
+
+```bash
+./.venv/bin/python -X utf8 -c "import json; from app.main import app; open('docs/openapi.json', 'w', encoding='utf-8', newline='\n').write(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + '\n')"
+```
