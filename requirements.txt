@@ -8,4 +8,5 @@ beautifulsoup4==4.15.0
 pillow==13.0.0
 python-multipart==0.0.34
 
-faker
+faker==40.83.0
+jsonschema==4.26.0
