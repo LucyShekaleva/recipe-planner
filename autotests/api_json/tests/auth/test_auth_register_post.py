@@ -25,5 +25,5 @@ def test_auth_register_post():
     actual_username = response.json()["username"]
     assert actual_username == new_username, f"Логин пользователя не соответствует сгенерированному. Ожидали: {new_username}, получили: {actual_username}"
 
-    # Валидируем ответ согласно json-схеме
+    # Валидируем ответ от бэка согласно json-схеме
     validate(instance=response.json(), schema=register_user_schema)
