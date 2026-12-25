@@ -148,6 +148,23 @@
                 button.disabled = false;
             }
         });
+
+        // Форма своей цены: вес и единица не спорят друг с другом.
+        // Выбрали кг или л — вес стираем; ввели вес — цена за штуку или упаковку.
+        document.addEventListener("change", (event) => {
+            const form = event.target.form;
+            if (!form || !form.matches(".price-form")) return;
+            if (event.target.name === "unit" && event.target.value !== "шт") {
+                form.elements.piece_weight_g.value = "";
+            }
+        });
+        document.addEventListener("input", (event) => {
+            const form = event.target.form;
+            if (!form || !form.matches(".price-form")) return;
+            if (event.target.name === "piece_weight_g" && event.target.value.trim()) {
+                form.elements.unit.value = "шт";
+            }
+        });
     </script>
     {% endif %}
 </body>

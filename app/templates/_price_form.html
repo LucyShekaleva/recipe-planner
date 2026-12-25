@@ -11,7 +11,7 @@
         <option value="{{ item }}"{% if item == unit %} selected{% endif %}>{{ "1 шт или упаковку" if item == "шт" else "1 " ~ item }}</option>
         {% endfor %}
     </select>
-    {# Указан вес — цена за эту штуку или упаковку, как бы ни была выбрана единица #}
+    {# Указан вес — цена за эту штуку или упаковку. Скрипт в base.html стирает вес, когда выбирают кг или л #}
     <label class="piece-weight">
         или вес штуки/упаковки
         <input type="text" name="piece_weight_g" class="weight-input" inputmode="decimal" value="{{ piece_weight_g }}" aria-label="Вес штуки/упаковки, г: {{ product }}"> г
