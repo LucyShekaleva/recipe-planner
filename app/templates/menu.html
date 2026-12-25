@@ -33,7 +33,7 @@
 
     {% if menu %}
     <div class="budget" data-testid="menu-budget">
-        <p class="cost">Всё меню: {{ menu.total_cost | rubles }}</p>
+        <p class="cost">Всё меню: {% if menu.unknown_prices %}от {% endif %}{{ menu.total_cost | rubles }}</p>
         {% if menu.week_budget is none %}
         <p><a href="/profile">Укажите бюджет в профиле</a>, и меню будет в него укладываться.</p>
         {% elif menu.left >= 0 %}
@@ -42,6 +42,15 @@
         <p class="over-budget">Бюджет на неделю {{ menu.week_budget }} ₽, не хватает <strong>{{ -menu.left }} ₽</strong></p>
         {% endif %}
     </div>
+    {% if menu.unknown_prices %}
+    <div class="unknown-prices-note" role="note" data-testid="menu-unknown-prices">
+        <p><strong>Не у всех продуктов есть цена.</strong>
+        В {{ menu.unknown_price_dishes }} {{ "блюде" if menu.unknown_price_dishes % 10 == 1 and menu.unknown_price_dishes % 100 != 11 else "блюдах" }} есть продукты без цены,
+        поэтому сумма меню и остаток бюджета посчитаны без них: на деле меню выйдет дороже.</p>
+        <p>Без цены: {% for product in menu.unknown_prices %}<a href="/prices#{{ product | price_anchor }}">{{ product }}</a>{{ ", " if not loop.last }}{% endfor %}.</p>
+        <p>Укажите цены в разделе <a href="/prices">Мои цены</a>{% if editable %} или запишите покупку в <a href="/purchases">Мои покупки</a> — потом нажмите «Составить заново», и меню учтёт их{% endif %}.</p>
+    </div>
+    {% endif %}
     {% if editable and menu.calories_min is none and menu.calories_max is none %}
     <p class="hint">Укажите в <a href="/profile">профиле</a> рамки калорий на день: сайт добавит перекусы до нижней границы и не выйдет за верхнюю.</p>
     {% endif %}
@@ -97,7 +106,7 @@
             {% endfor %}
         </tbody>
     </table>
-    <p class="recipe-meta" data-testid="day-total">За день: {{ day.cost | rubles }}, {{ day.calories_per_person }} ккал на человека
+    <p class="recipe-meta" data-testid="day-total">{% set day_unknown = day.dishes | selectattr("recipe") | map(attribute="recipe") | selectattr("unknown_prices") | list %}За день: {% if day_unknown %}от {% endif %}{{ day.cost | rubles }}, {{ day.calories_per_person }} ккал на человека
         {%- if day.calories_check == "в рамках" %} — в рамках{% elif day.calories_check == "ниже" %} — <span class="over-budget">меньше {{ menu.calories_min }} ккал</span>{% elif day.calories_check == "выше" %} — <span class="over-budget">больше {{ menu.calories_max }} ккал</span>{% endif %}</p>
     {% if day.free_snack %}
     <form method="post" action="/menu/replace">

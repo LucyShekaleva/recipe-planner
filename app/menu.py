@@ -497,6 +497,16 @@ def get_menu(user_id, week):
         })
     total = sum(day["cost"] for day in days)
     budget = week_budget(profile) if editable else header["week_budget"]
+    # Продукты без цены во всём меню: стоимость посчитана без них
+    unknown = sorted({
+        product
+        for day in days for dish in day["dishes"] if dish["recipe"]
+        for product in dish["recipe"]["unknown_prices"]
+    })
+    unknown_dishes = sum(
+        1 for day in days for dish in day["dishes"]
+        if dish["recipe"] and dish["recipe"]["unknown_prices"]
+    )
     return {
         "week": week,
         "editable": editable,
@@ -505,6 +515,8 @@ def get_menu(user_id, week):
         "total_cost": total,
         "week_budget": budget,
         "left": None if budget is None else budget - rubles(total),
+        "unknown_prices": unknown,
+        "unknown_price_dishes": unknown_dishes,
         "calories_min": profile["calories_min"],
         "calories_max": profile["calories_max"],
     }

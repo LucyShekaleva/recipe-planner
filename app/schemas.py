@@ -439,6 +439,13 @@ class Menu(BaseModel):
         description="Бюджет на неделю, ₽; null — не задан", examples=[3000]
     )
     left: int | None = Field(description="Останется; меньше нуля — не хватает", examples=[1010])
+    unknown_prices: list[str] = Field(
+        description="Продукты без цены во всём меню: total_cost и left посчитаны без них",
+        examples=[["чечевица"]],
+    )
+    unknown_price_dishes: int = Field(
+        description="Сколько блюд в меню с неполной стоимостью", examples=[3]
+    )
     calories_min: int | None = Field(description="Калорий на день не меньше; null — не задано", examples=[1500])
     calories_max: int | None = Field(description="Калорий на день не больше; null — не задано", examples=[1800])
 
@@ -507,3 +514,49 @@ class UnknownPriceList(BaseModel):
 
     total: int = Field(examples=[20])
     items: list[UnknownPriceProduct]
+
+
+# ---------- Фактические покупки ----------
+
+
+class PurchaseIn(BaseModel):
+    """Тело POST /api/purchases и PUT /api/purchases/{id}."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bought_on: date | None = Field(
+        default=None, description="Дата покупки; не указана — сегодня. Будущая — 422",
+        examples=["2026-12-25"],
+    )
+    product: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] = Field(
+        description="Продукт; можно и не из рецептов. Регистр не важен", examples=["картофель"]
+    )
+    amount: float = Field(gt=0, le=100_000, description="Сколько купили", examples=[2])
+    unit: Literal["г", "кг", "мл", "л", "шт"] = Field(examples=["кг"])
+    paid: float = Field(gt=0, le=1_000_000, description="Сколько заплатили за всё, ₽", examples=[130])
+
+
+class Purchase(BaseModel):
+    id: int = Field(examples=[1])
+    bought_on: date = Field(examples=["2026-12-25"])
+    product: str = Field(examples=["картофель"])
+    section: str = Field(examples=["Овощи и грибы"])
+    amount: float = Field(examples=[2])
+    unit: Literal["г", "кг", "мл", "л", "шт"]
+    paid: float = Field(description="₽ за всю покупку", examples=[130])
+    unit_price: float = Field(description="Цена за price_unit, ₽", examples=[65])
+    price_unit: Literal["кг", "л", "шт"] = Field(examples=["кг"])
+    common_price: float | None = Field(
+        description="Цена Росстата за price_unit; null — её нет или не перевести в эту единицу",
+        examples=[60],
+    )
+    difference_percent: int | None = Field(
+        description="На сколько процентов дороже общей цены; меньше нуля — дешевле", examples=[8]
+    )
+
+
+class PurchaseList(BaseModel):
+    """Ответ GET /api/purchases."""
+
+    total: int = Field(examples=[1])
+    items: list[Purchase]

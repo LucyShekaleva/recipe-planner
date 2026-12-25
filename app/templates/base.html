@@ -66,6 +66,45 @@
         .account-form small { color: #555; }
         .errors { color: #a11; border: 1px solid #a11; border-radius: 8px; padding: 0.75rem 0.75rem 0.75rem 2rem; }
         .saved { color: #17602b; border: 1px solid #17602b; border-radius: 8px; padding: 0.75rem; }
+        /* «Мои цены»: продукт — блок, форма под названием в одну строку */
+        .price-list { list-style: none; padding: 0; margin: 0; }
+        .price-item { padding: 0.6rem 0; border-bottom: 1px solid #ddd; }
+        .price-item-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; }
+        .price-item-name { font-weight: bold; }
+        .price-item-delete { margin: 0 0 0 auto; }
+        .price-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; }
+        .price-form .over-budget { flex-basis: 100%; margin: 0; }
+        .price-form .price-input { width: 5.5rem; }
+        .price-form .weight-input { width: 4rem; }
+        .price-form select { width: 11.5rem; }
+        .price-form .piece-weight { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+        .price-form button { margin-left: auto; }
+        .price-form button, .purchase-form button, .record-purchase button { font: inherit; padding: 0.3rem 0.9rem; }
+        .row-actions { display: flex; align-items: center; gap: 0.5rem; }
+        .row-actions form { margin: 0; }
+        .price-form input, .price-form select, .purchase-form input, .purchase-form select { font: inherit; padding: 0.3rem; box-sizing: border-box; }
+        /* «Мои покупки»: подписи над полями, поля в две строки */
+        .purchase-form .form-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-bottom: 0.75rem; }
+        .purchase-form .field { display: flex; flex-direction: column; gap: 0.25rem; }
+        .purchase-form .field-wide { flex: 1; min-width: 14rem; }
+        .purchase-form .amount-unit { display: flex; gap: 0.4rem; }
+        .purchase-form #purchase-amount { width: 6rem; }
+        .purchase-form input[name=paid] { width: 8rem; }
+        .purchase-form .field-actions { flex-direction: row; align-items: center; gap: 0.75rem; }
+        .purchase-form button { font: inherit; padding: 0.3rem 1rem; }
+        /* Список покупок: «Записать покупку» — отдельной строкой под продуктом */
+        .shopping-list li { flex-wrap: wrap; align-items: center; }
+        .shopping-list li > label { flex: 1; }
+        .record-purchase { flex-basis: 100%; margin-top: 0.3rem; font-size: 0.9rem; }
+        .record-purchase summary { cursor: pointer; color: #2a6db0; width: fit-content; }
+        .record-purchase[open] summary { margin-bottom: 0.4rem; }
+        .record-purchase input, .record-purchase select { font: inherit; padding: 0.2rem; }
+        .record-purchase input { width: 5rem; }
+        .record-purchase button { padding: 0.2rem 0.8rem; }
+        .unknown-prices-note { border: 1px solid #e0b252; background: #fff8e6; border-radius: 8px; padding: 0.5rem 0.75rem; margin-top: 0.75rem; }
+        .unknown-prices-note p { margin: 0.35rem 0; }
+        .icon-button { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem; background: none; border: 1px solid transparent; border-radius: 6px; color: #b03a2e; cursor: pointer; }
+        .icon-button:hover, .icon-button:focus-visible { border-color: #b03a2e; background: #fdecea; }
     </style>
 </head>
 <body>

@@ -1,11 +1,13 @@
 """Страницы сайта: «Мои цены» — свои цены для продуктов без общей цены (ТЗ 4.12)."""
 
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, Form, Request
 
 from app import db, own_prices
 from app.account_pages import redirect
+from app.formatting import price_anchor
 from app.templating import site_user, templates
 
 router = APIRouter(include_in_schema=False)
@@ -16,6 +18,11 @@ FormText = Annotated[str, Form()]
 def safe_next(url):
     """Куда вернуться после сохранения: только на свой сайт, не на чужой адрес."""
     return url if url.startswith("/") and not url.startswith("//") else "/prices"
+
+
+def back_to(product):
+    """Адрес «Моих цен» с прокруткой к продукту."""
+    return "/prices#" + quote(price_anchor(product))
 
 
 def parse_number(text):
@@ -68,6 +75,10 @@ def save_price(
         return redirect("/login")
     product = db.product_key(product)
     value, weight = parse_number(price), parse_number(piece_weight_g)
+    if weight:
+        # Указан вес — значит, цена за эту штуку или упаковку: «150 ₽ за упаковку 120 г».
+        # Пересчитывать в цену за кг в уме не нужно, это сделает расчёт стоимости.
+        unit = "шт"
     if value is None or value is False:
         error = "Цена: число больше 0, например 120 или 89,90"
     elif weight is False:
@@ -76,9 +87,10 @@ def save_price(
         error = own_prices.check(product, value, unit, weight)
     if error:
         entered = {"product": product, "price": price, "unit": unit, "piece_weight_g": piece_weight_g}
-        return show_prices(request, user, f"{product}: {error}", entered, status=422)
+        return show_prices(request, user, error, entered, status=422)
     own_prices.save_price(user["id"], product, value, unit, weight)
-    return redirect(safe_next(next_url))
+    target = safe_next(next_url)
+    return redirect(back_to(product) if target == "/prices" else target)
 
 
 @router.post("/prices/delete")
@@ -86,5 +98,7 @@ def delete_price(request: Request, product: FormText = ""):
     user = site_user(request)
     if user is None:
         return redirect("/login")
-    own_prices.delete_price(user["id"], db.product_key(product))
-    return redirect("/prices")
+    product = db.product_key(product)
+    own_prices.delete_price(user["id"], product)
+    # Продукт переезжает в «Цена неизвестна» — туда и возвращаемся, а не наверх страницы
+    return redirect(back_to(product))
