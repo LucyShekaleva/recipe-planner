@@ -452,8 +452,8 @@ def check_title_free(title, except_id=None):
 
 
 def check_can_edit(user, recipe):
-    """Менять и удалять рецепт может его автор или админ. Остальным — 403."""
-    if user["role"] != "admin" and recipe["owner_id"] != user["id"]:
+    """Менять и удалять рецепт может только его автор. Остальным — 403."""
+    if recipe["owner_id"] != user["id"]:
         raise HTTPException(status_code=403, detail="Можно менять только свои рецепты")
 
 

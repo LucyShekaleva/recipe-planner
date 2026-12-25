@@ -6,10 +6,10 @@ from autotests.api_json import api_schemas
 
 
 @pytest.mark.parametrize(
-    "username, password, role",
-    [("admin", "admin123", "admin"), ("user", "user123", "user")],
+    "username, password",
+    [("admin", "admin123"), ("user", "user123")],
 )
-def test_login_returns_token(client, username, password, role):
+def test_login_returns_token(client, username, password):
     response = client.post(
         "/api/auth/login", json={"username": username, "password": password}
     )

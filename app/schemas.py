@@ -145,7 +145,6 @@ class User(BaseModel):
 
     id: int = Field(examples=[2])
     username: str = Field(examples=["user"])
-    role: Literal["admin", "user"]
 
 
 # ---------- Создание и изменение рецепта (тело POST и PUT) ----------

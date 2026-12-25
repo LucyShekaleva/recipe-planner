@@ -9,4 +9,3 @@ def test_me_returns_current_user(client, user_headers):
     assert response.status_code == 200
     me = api_schemas.User.model_validate(response.json())
     assert me.username == "user"
-    assert me.role == "user"

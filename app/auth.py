@@ -75,7 +75,7 @@ def register(username, password):
         except sqlite3.IntegrityError:
             # Два одинаковых запроса пришли одновременно: второго остановил UNIQUE в базе
             return None
-    return {"id": cursor.lastrowid, "username": username, "role": "user"}
+    return {"id": cursor.lastrowid, "username": username}
 
 
 def check_password(user_id, password):
@@ -136,7 +136,7 @@ def get_user_by_token(token):
     """Пользователь, которому выдан токен; None, если токена нет."""
     with closing(db.connect()) as connection:
         return connection.execute(
-            "SELECT users.id, users.username, users.role FROM tokens"
+            "SELECT users.id, users.username FROM tokens"
             " JOIN users ON users.id = tokens.user_id WHERE tokens.token = ?",
             (token,),
         ).fetchone()

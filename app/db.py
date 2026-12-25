@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY,
     username      TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,  -- не сам пароль, а его хеш (см. app/auth.py)
+    -- Роли больше не используются: у всех 'user'. Колонку уберём вместе с миграциями.
     role          TEXT NOT NULL CHECK (role IN ('admin', 'user'))
 );
 
@@ -254,8 +255,8 @@ def sync_prices(connection):
 # Учебные пользователи. Пароли открыто лежат здесь и в docs/api.md —
 # для песочницы это нормально, для настоящего сервиса так делать нельзя.
 SEED_USERS = [
-    {"username": "admin", "password": "admin123", "role": "admin"},
-    {"username": "user", "password": "user123", "role": "user"},
+    {"username": "admin", "password": "admin123"},  # автор готовых рецептов, первый в базе
+    {"username": "user", "password": "user123"},
 ]
 
 
@@ -266,8 +267,8 @@ def seed_users(connection):
     with connection:
         for user in SEED_USERS:
             connection.execute(
-                "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-                (user["username"], hash_password(user["password"]), user["role"]),
+                "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'user')",
+                (user["username"], hash_password(user["password"])),
             )
 
 
@@ -278,7 +279,7 @@ def new_file_recipes(connection):
 
 
 def sync_recipes(connection):
-    """Переносит в базу новые рецепты из data/recipes.json. Хозяин — admin.
+    """Переносит в базу новые рецепты из data/recipes.json. Автор — admin.
 
     Каждый рецепт из файла добавляется один раз: удалённый или переименованный
     на сайте обратно не вернётся. Рецепты пользователей не трогаем.
@@ -289,9 +290,8 @@ def sync_recipes(connection):
     # и увидит, что добавлять уже нечего.
     connection.execute("BEGIN IMMEDIATE")
     with connection:  # всё в одной транзакции: либо всё запишется, либо ничего
-        admin_id = connection.execute(
-            "SELECT id FROM users WHERE role = 'admin' ORDER BY id"
-        ).fetchone()["id"]
+        # admin создаётся первым. Ищем по номеру, а не по логину: логин можно сменить.
+        admin_id = connection.execute("SELECT id FROM users ORDER BY id").fetchone()["id"]
         titles = {
             row["title"].casefold() for row in connection.execute("SELECT title FROM recipes")
         }
