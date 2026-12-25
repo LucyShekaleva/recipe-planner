@@ -129,18 +129,28 @@ CREATE TABLE IF NOT EXISTS shopping_bought (
     PRIMARY KEY (user_id, product)
 );
 
--- Меню на неделю: у пользователя одно.
-CREATE TABLE IF NOT EXISTS menus (
-    user_id  INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    servings INTEGER NOT NULL  -- на сколько человек
+-- Меню по неделям. Прошлые недели не удаляются: это план, с ним сравниваются траты.
+CREATE TABLE IF NOT EXISTS week_menus (
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    week        TEXT    NOT NULL,  -- понедельник недели: 2026-12-21
+    servings    INTEGER NOT NULL,  -- на сколько человек
+    week_budget INTEGER,           -- бюджет на неделю при последнем изменении меню; NULL — не задан
+    PRIMARY KEY (user_id, week)
 );
 
-CREATE TABLE IF NOT EXISTS menu_dishes (
-    user_id   INTEGER NOT NULL REFERENCES menus(user_id) ON DELETE CASCADE,
-    day       INTEGER NOT NULL,  -- от 1 до 7
-    meal      TEXT    NOT NULL,  -- завтрак, обед, ужин, перекус 1…3
-    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id, day, meal)
+-- Блюдо запоминается целиком: название, калории и стоимость на день, когда его
+-- поставили в меню. Рецепт потом поменяют или удалят — план прошлой недели останется.
+CREATE TABLE IF NOT EXISTS week_menu_dishes (
+    user_id              INTEGER NOT NULL,
+    week                 TEXT    NOT NULL,
+    day                  INTEGER NOT NULL,  -- от 1 (понедельник) до 7
+    meal                 TEXT    NOT NULL,  -- завтрак, обед, ужин, перекус 1…3
+    recipe_id            INTEGER REFERENCES recipes(id) ON DELETE SET NULL,
+    title                TEXT    NOT NULL,
+    calories_per_serving INTEGER NOT NULL,
+    cost                 NUMERIC,           -- рублей за блюдо на всех; NULL — меню из старой версии
+    PRIMARY KEY (user_id, week, day, meal),
+    FOREIGN KEY (user_id, week) REFERENCES week_menus(user_id, week) ON DELETE CASCADE
 );
 
 -- Цены продуктов. piece_weight_g — сколько весит штука, если продукт продаётся
@@ -204,6 +214,7 @@ def connect():
     connection.execute("PRAGMA foreign_keys = ON")  # без этого CASCADE не работает
     connection.executescript(SCHEMA)
     migrate_calorie_goals(connection)
+    migrate_menus(connection)
     # Сначала пользователи: у каждого рецепта должен быть хозяин.
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
@@ -225,6 +236,32 @@ def migrate_calorie_goals(connection):
                 " SELECT user_id, calories FROM calorie_goals"
             )
             connection.execute("DROP TABLE calorie_goals")
+
+
+def migrate_menus(connection):
+    """Меню из старой версии (таблицы menus и menu_dishes) становится меню текущей недели."""
+    exists = connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'menus'"
+    ).fetchone()
+    if not exists:
+        return
+    today = date.today()
+    week = date.fromordinal(today.toordinal() - today.weekday()).isoformat()
+    with connection:
+        connection.execute(
+            "INSERT OR IGNORE INTO week_menus (user_id, week, servings)"
+            " SELECT user_id, ?, servings FROM menus",
+            (week,),
+        )
+        connection.execute(
+            "INSERT OR IGNORE INTO week_menu_dishes"
+            " (user_id, week, day, meal, recipe_id, title, calories_per_serving)"
+            " SELECT d.user_id, ?, d.day, d.meal, d.recipe_id, r.title, r.calories_per_serving"
+            " FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id",
+            (week,),
+        )
+        connection.execute("DROP TABLE menu_dishes")
+        connection.execute("DROP TABLE menus")
 
 
 def product_key(name):

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}История меню — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>История меню</h1>
+    <p class="hint">Меню прошлых недель — это план: стоимость и бюджет такие, какими были, когда меню составляли. Текущая и следующая недели считаются по сегодняшним ценам.</p>
+
+    {% if menus %}
+    <table class="spending" data-testid="menu-history">
+        <thead>
+            <tr><th>Неделя</th><th>Человек</th><th>План</th><th>Бюджет</th><th>Осталось</th></tr>
+        </thead>
+        <tbody>
+            {% for item in menus %}
+            <tr data-testid="menu-week">
+                <td><a href="/menu?week={{ item.week.isoformat() }}">{{ item.week | week }}</a>{% if item.editable %} <span class="hint">(можно менять)</span>{% endif %}</td>
+                <td>{{ item.servings }}</td>
+                <td>{{ item.total_cost | rubles }}</td>
+                <td>{{ item.week_budget ~ " ₽" if item.week_budget is not none else "—" }}</td>
+                <td{% if item.left is not none and item.left < 0 %} class="over-budget"{% endif %}>{{ item.left ~ " ₽" if item.left is not none else "—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Меню ещё не составляли. <a href="/menu">Составить меню</a></p>
+    {% endif %}
+{% endblock %}

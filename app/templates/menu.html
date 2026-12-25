@@ -3,15 +3,29 @@
 {% block title %}Меню на неделю — Вкусно и экономно{% endblock %}
 
 {% block content %}
-    <h1>Меню на неделю</h1>
-    <form method="post" action="/menu" data-testid="menu-form"{% if menu %} onsubmit="return confirm('Составить новое меню? Прежнее пропадёт.')"{% endif %}>
+    <h1>Меню на {{ week | week }}</h1>
+    <nav class="meal-tabs" data-testid="week-tabs">
+        {% for item, label in [(this_week, "Эта неделя"), (next_week, "Следующая неделя")] %}
+        {% set url = "/menu" if item == this_week else "/menu?week=" ~ item.isoformat() %}
+        {% if item == week %}<strong aria-current="page">{{ label }}</strong>{% else %}<a href="{{ url }}">{{ label }}</a>{% endif %}
+        {% endfor %}
+        <a href="/menu/history">История</a>
+    </nav>
+
+    {% if editable %}
+    <form method="post" action="/menu" data-testid="menu-form"{% if menu %} onsubmit="return confirm('Составить новое меню на эту неделю? Прежнее пропадёт.')"{% endif %}>
+        <input type="hidden" name="week" value="{{ week.isoformat() }}">
         <label>
             На сколько человек:
             <input type="number" name="servings" value="{{ menu.servings if menu else 2 }}" required min="1" max="{{ max_servings }}">
         </label>
         <button type="submit">{{ "Составить заново" if menu else "Составить меню" }}</button>
     </form>
-    <p class="hint">Тип питания, аллергии, бюджет и норма калорий берутся из <a href="/profile">профиля</a>.</p>
+    <p class="hint">Тип питания, аллергии, бюджет и рамки калорий берутся из <a href="/profile">профиля</a>.</p>
+    {% else %}
+    <p class="hint" data-testid="past-week">Это план прошлой недели: он не меняется. Стоимость и бюджет — такие, какими были, когда меню составляли.</p>
+    {% if not menu %}<p>На эту неделю меню не составляли.</p>{% endif %}
+    {% endif %}
 
     {% if no_other %}
     <p class="over-budget" role="alert" data-testid="no-other">Других подходящих рецептов для этого приёма пищи нет.</p>
@@ -28,15 +42,18 @@
         <p class="over-budget">Бюджет на неделю {{ menu.week_budget }} ₽, не хватает <strong>{{ -menu.left }} ₽</strong></p>
         {% endif %}
     </div>
-    {% if menu.calories_min is none and menu.calories_max is none %}
+    {% if editable and menu.calories_min is none and menu.calories_max is none %}
     <p class="hint">Укажите в <a href="/profile">профиле</a> рамки калорий на день: сайт добавит перекусы до нижней границы и не выйдет за верхнюю.</p>
     {% endif %}
+    {% if editable %}
     <form method="post" action="/menu/shopping" class="cook-form">
+        <input type="hidden" name="week" value="{{ week.isoformat() }}">
         <button type="submit">Добавить всё в список покупок</button>
     </form>
+    {% endif %}
 
     {% for day in menu.days %}
-    <h2 id="day-{{ day.day }}">День {{ day.day }}</h2>
+    <h2 id="day-{{ day.day }}">{{ day.date | weekday }}</h2>
     <table class="spending menu-day" data-testid="menu-day">
         <tbody>
             {% for dish in day.dishes %}
@@ -44,9 +61,13 @@
             <tr data-testid="menu-dish">
                 <td>{{ dish.meal }}</td>
                 <td>
-                    {% if dish.recipe %}
+                    {% if dish.recipe and dish.recipe.id is not none %}
                     <a href="/recipes/{{ dish.recipe.id }}?servings={{ menu.servings }}">{{ dish.recipe.title }}</a>
-                    {% if not dish.recipe.fits_profile %}
+                    {% elif dish.recipe %}
+                    {{ dish.recipe.title }} <span class="hint">(рецепт удалён)</span>
+                    {% endif %}
+                    {% if dish.recipe %}
+                    {% if dish.recipe.fits_profile == false %}
                     <br><span class="over-budget">Не подходит под ваш профиль, замените</span>
                     {% endif %}
                     {% else %}
@@ -55,17 +76,21 @@
                 </td>
                 <td>{% if dish.recipe %}{{ dish.recipe.cost | rubles }}{% endif %}</td>
                 <td>
+                    {% if editable %}
                     <form method="post" action="/menu/replace">
+                        <input type="hidden" name="week" value="{{ week.isoformat() }}">
                         <input type="hidden" name="day" value="{{ day.day }}">
                         <input type="hidden" name="meal" value="{{ dish.meal }}">
                         <button type="submit" aria-label="{{ action }}: день {{ day.day }}, {{ dish.meal }}">{{ action }}</button>
                     </form>
                     {% if dish.meal.startswith("перекус") %}
                     <form method="post" action="/menu/remove">
+                        <input type="hidden" name="week" value="{{ week.isoformat() }}">
                         <input type="hidden" name="day" value="{{ day.day }}">
                         <input type="hidden" name="meal" value="{{ dish.meal }}">
                         <button type="submit" aria-label="Убрать: день {{ day.day }}, {{ dish.meal }}">Убрать</button>
                     </form>
+                    {% endif %}
                     {% endif %}
                 </td>
             </tr>
@@ -76,6 +101,7 @@
         {%- if day.calories_check == "в рамках" %} — в рамках{% elif day.calories_check == "ниже" %} — <span class="over-budget">меньше {{ menu.calories_min }} ккал</span>{% elif day.calories_check == "выше" %} — <span class="over-budget">больше {{ menu.calories_max }} ккал</span>{% endif %}</p>
     {% if day.free_snack %}
     <form method="post" action="/menu/replace">
+        <input type="hidden" name="week" value="{{ week.isoformat() }}">
         <input type="hidden" name="day" value="{{ day.day }}">
         <input type="hidden" name="meal" value="{{ day.free_snack }}">
         <button type="submit" aria-label="Добавить перекус: день {{ day.day }}">Добавить перекус</button>
