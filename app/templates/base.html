@@ -58,7 +58,7 @@
         .ingredient-row input[name=ingredient_amount] { width: 6rem; }
         textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.25rem; font: inherit; }
         .hint { color: #555; font-size: 0.9rem; }
-        .site-nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
+        .site-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
         .site-nav .home { margin-right: auto; }
         .site-nav form { margin: 0; }
         .account-form label { display: block; margin-bottom: 1rem; }
@@ -103,6 +103,54 @@
         .record-purchase button { padding: 0.2rem 0.8rem; }
         .unknown-prices-note { border: 1px solid #e0b252; background: #fff8e6; border-radius: 8px; padding: 0.5rem 0.75rem; margin-top: 0.75rem; }
         .unknown-prices-note p { margin: 0.35rem 0; }
+        /* Аналитика: цвета — первые три слота проверенной палитры (синий, оранжевый, бирюзовый) */
+        .viz-root { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --budget: #191919; --grid: #e6e6e6; --text-secondary: #555; }
+        .analytics-chart { margin: 1rem 0; }
+        .chart-scroll, .table-scroll { overflow-x: auto; }
+        .analytics-chart svg { display: block; width: 100%; min-width: 560px; height: auto; }
+        .analytics-chart .bar.series-1 { fill: var(--series-1); }
+        .analytics-chart .bar.series-2 { fill: var(--series-2); }
+        .analytics-chart .bar.series-3 { fill: var(--series-3); }
+        .analytics-chart .grid { stroke: var(--grid); stroke-width: 1; }
+        .analytics-chart .baseline { stroke: #999; stroke-width: 1; }
+        .analytics-chart .axis { fill: var(--text-secondary); font-size: 11px; }
+        .analytics-chart .axis.current { fill: #191919; font-weight: bold; }
+        .analytics-chart .budget-line { fill: none; stroke: var(--budget); stroke-width: 2; stroke-dasharray: 6 4; }
+        .analytics-chart .hit { fill: transparent; }
+        .analytics-chart .bar-group:hover .hit { fill: rgba(0, 0, 0, 0.04); }
+        .chart-legend { list-style: none; padding: 0; margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.9rem; }
+        .chart-legend li { display: flex; align-items: center; gap: 0.35rem; }
+        .chart-legend .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+        .chart-legend .swatch.series-1 { background: var(--series-1); }
+        .chart-legend .swatch.series-2 { background: var(--series-2); }
+        .chart-legend .swatch.series-3 { background: var(--series-3); }
+        .chart-legend .swatch-budget { height: 0; border-top: 2px dashed var(--budget); border-radius: 0; width: 18px; }
+        .analytics-hints { border: 1px solid #e0b252; background: #fff8e6; border-radius: 8px; padding: 0.25rem 0.75rem; margin: 1rem 0; }
+        .analytics-table td { white-space: nowrap; }
+        .under-budget { color: #17602b; }
+        .share-bar { display: inline-block; height: 8px; max-width: 6rem; background: var(--series-3, #00b894); border-radius: 0 4px 4px 0; vertical-align: middle; }
+        /* Цены продуктов: подорожание — красным, подешевление — зелёным */
+        .price-up { color: #a11; }
+        .price-down { color: #17602b; }
+        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .products-table td { white-space: nowrap; }
+        .sparkline { width: 96px; height: 24px; display: block; }
+        .sparkline polyline { fill: none; stroke: #257de0; stroke-width: 1.5; }
+        .price-stats { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0; }
+        .price-stats > div { display: flex; flex-direction: column; gap: 0.15rem; border: 1px solid #ddd; border-radius: 8px; padding: 0.5rem 0.75rem; min-width: 7rem; }
+        .price-stats strong { font-size: 1.3rem; }
+        .price-stats .price-range { font-size: 1rem; }
+        .analytics-chart .price-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
+        .analytics-chart .price-area { fill: var(--series-1); opacity: 0.08; }
+        .analytics-chart .price-last { fill: var(--series-1); stroke: #fff; stroke-width: 2; }
+        .analytics-chart .purchase-dot { fill: var(--series-2); stroke: #fff; stroke-width: 2; }
+        .analytics-chart .hover-rule, .analytics-chart .hover-dot { visibility: hidden; }
+        .analytics-chart .hover-rule { stroke: #999; stroke-width: 1; }
+        .analytics-chart .hover-dot { fill: var(--series-1); stroke: #fff; stroke-width: 2; }
+        .analytics-chart .hover-week:hover .hover-rule, .analytics-chart .hover-week:hover .hover-dot { visibility: visible; }
+        .chart-legend .swatch-line { width: 18px; height: 0; border-top: 2px solid var(--series-1); display: inline-block; }
+        .chart-legend .swatch-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--series-2); display: inline-block; }
+        .price-table summary { cursor: pointer; color: #2a6db0; }
         .icon-button { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem; background: none; border: 1px solid transparent; border-radius: 6px; color: #b03a2e; cursor: pointer; }
         .icon-button:hover, .icon-button:focus-visible { border-color: #b03a2e; background: #fdecea; }
     </style>
@@ -115,9 +163,12 @@
         <a href="/menu">Меню</a>
         <a href="/shopping">Покупки</a>
         <a href="/spending">Траты</a>
+        <a href="/analytics">Аналитика</a>
+        <a href="/products">Цены</a>
         <a href="/profile">Профиль</a>
         <form method="post" action="/logout"><button type="submit">Выйти</button></form>
         {% else %}
+        <a href="/products">Цены</a>
         <a href="/login">Войти</a>
         <a href="/register">Регистрация</a>
         {% endif %}

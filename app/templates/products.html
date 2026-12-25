@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Цены продуктов — Вкусно и экономно{% endblock %}
+
+{% macro change(value) %}<span class="{{ 'price-up' if value and value > 0 else ('price-down' if value and value < 0 else '') }}">{{ value | percent }}</span>{% endmacro %}
+
+{% block content %}
+    <h1>Цены продуктов</h1>
+    <p class="hint">Средние цены по России, Росстат, по неделям. Нажмите на продукт — откроется график цены.{% if site_user %} Свои цены — в разделе <a href="/prices">Мои цены</a>.{% endif %}</p>
+
+    <nav class="meal-tabs" aria-label="Сортировка">
+        {% for value, title in [("name", "По алфавиту"), ("change_year", "Подорожали за год"), ("change_month", "Подорожали за месяц")] %}
+        {% if sort == value %}<strong aria-current="page">{{ title }}</strong>
+        {% else %}<a href="/products?sort={{ value }}">{{ title }}</a>{% endif %}
+        {% endfor %}
+    </nav>
+
+    <div class="table-scroll">
+    <table class="spending products-table" data-testid="products">
+        <thead>
+            <tr><th>Продукт</th><th>Цена</th><th>За месяц</th><th>За год</th><th><span class="visually-hidden">График за год</span></th></tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td><a href="/products/{{ item.product }}">{{ item.product }}</a></td>
+                {% if item.price is none %}
+                <td colspan="4" class="hint">цена неизвестна{% if site_user %} — <a href="/prices#{{ item.product | price_anchor }}">указать свою</a>{% endif %}</td>
+                {% else %}
+                <td>{{ item.price | price }} <span class="hint">за {{ "шт" if item.unit == "шт" else item.unit }}</span></td>
+                <td>{{ change(item.change_month_percent) }}</td>
+                <td>{{ change(item.change_year_percent) }}</td>
+                <td>{% if item.sparkline %}<svg class="sparkline" viewBox="0 0 96 24" aria-hidden="true"><polyline points="{{ item.sparkline }}"></polyline></svg>{% endif %}</td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="hint">Изменение — по сравнению с ценой месяц и год назад. Цены на {{ (items | selectattr("price_date") | first).price_date.strftime("%d.%m.%Y") if items | selectattr("price_date") | list else "—" }}.</p>
+{% endblock %}

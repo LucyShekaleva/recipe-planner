@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Аналитика — Вкусно и экономно{% endblock %}
+
+{% macro money(value) %}{{ "—" if value is none else value ~ " ₽" }}{% endmacro %}
+{% macro signed(value) %}{{ "+" ~ value if value > 0 else ("−" ~ -value if value < 0 else value) }}{% endmacro %}
+
+{% block content %}
+    <h1>Аналитика</h1>
+    <p class="hint">План — стоимость меню, приготовлено — по кнопке «Приготовила», куплено — из раздела <a href="/purchases">Мои покупки</a>. С бюджетом сравниваем покупки, а если их нет — приготовленное.</p>
+
+    <nav class="meal-tabs" aria-label="Период">
+        {% for period, title in [("неделя", "По неделям"), ("месяц", "По месяцам")] %}
+        {% if report.period == period %}<strong aria-current="page">{{ title }}</strong>
+        {% else %}<a href="/analytics?period={{ period }}">{{ title }}</a>{% endif %}
+        {% endfor %}
+    </nav>
+
+    {% if not report.budget_set %}
+    <p data-testid="no-budget"><a href="/profile">Укажите бюджет в профиле</a> — появится линия бюджета, отклонение и подсказки.</p>
+    {% endif %}
+
+    {% if report.hints %}
+    <div class="analytics-hints" data-testid="analytics-hints">
+        {% for hint in report.hints %}<p>{{ hint.text }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if chart.empty %}
+    <p class="empty-state" data-testid="analytics-empty">Пока нечего показать. Составьте <a href="/menu">меню</a>, отмечайте «Приготовила» в рецептах и записывайте <a href="/purchases">покупки</a> — здесь появятся графики.</p>
+    {% else %}
+    <figure class="analytics-chart viz-root" data-testid="analytics-chart">
+        <ul class="chart-legend">
+            {% for _, name in series %}<li><span class="swatch series-{{ loop.index }}"></span>{{ name }}</li>{% endfor %}
+            {% if report.budget_set %}<li><span class="swatch swatch-budget"></span>Бюджет</li>{% endif %}
+        </ul>
+        <div class="chart-scroll">
+            <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
+                 aria-label="{{ 'Траты по неделям' if report.period == 'неделя' else 'Траты по месяцам' }}: план, приготовлено, куплено{{ ' и бюджет' if report.budget_set }}. Те же числа — в таблице ниже.">
+                {% for tick in chart.ticks %}
+                <line class="grid" x1="{{ chart.left }}" x2="{{ chart.width - chart.right }}" y1="{{ tick.y }}" y2="{{ tick.y }}"></line>
+                <text class="axis" x="{{ chart.left - 6 }}" y="{{ tick.y + 4 }}" text-anchor="end">{{ tick.value | int }}</text>
+                {% endfor %}
+                {% for group in chart.groups %}
+                <g class="bar-group">
+                    {% for bar in group.bars if bar.path %}<path class="bar series-{{ bar.series }}" d="{{ bar.path }}"></path>{% endfor %}
+                    <text class="axis{{ ' current' if group.row.current }}" x="{{ group.center }}" y="{{ chart.base + 18 }}" text-anchor="middle">{{ group.row.label }}</text>
+                    {# Невидимый прямоугольник на всю колонку — подсказка при наведении #}
+                    <rect class="hit" x="{{ group.x }}" y="{{ chart.top }}" width="{{ group.width }}" height="{{ chart.base - chart.top }}">
+                        <title>{{ group.row.title }}{{ " (идёт)" if group.row.current }}
+План: {{ group.row.plan }} ₽
+Приготовлено: {{ group.row.cooked }} ₽
+Куплено: {{ group.row.bought }} ₽{% if group.row.budget is not none %}
+Бюджет: {{ group.row.budget }} ₽{% endif %}</title>
+                    </rect>
+                </g>
+                {% endfor %}
+                {% if chart.budget_path %}<path class="budget-line" d="{{ chart.budget_path }}"></path>{% endif %}
+                <line class="baseline" x1="{{ chart.left }}" x2="{{ chart.width - chart.right }}" y1="{{ chart.base }}" y2="{{ chart.base }}"></line>
+            </svg>
+        </div>
+    </figure>
+    <script>
+        // На узком экране график прокручивается: сразу показываем последние недели
+        document.querySelectorAll(".chart-scroll").forEach((box) => { box.scrollLeft = box.scrollWidth; });
+    </script>
+    {% endif %}
+
+    {% if not chart.empty %}
+    <div class="table-scroll">
+    <table class="spending analytics-table" data-testid="analytics-table">
+        <thead>
+            <tr><th>{{ "Неделя" if report.period == "неделя" else "Месяц" }}</th><th>План</th><th>Приготовлено</th><th>Куплено</th><th>Бюджет</th><th>Отклонение</th></tr>
+        </thead>
+        <tbody>
+            {% for row in report.periods | reverse %}
+            <tr>
+                <td>{{ row.title }}{% if row.current %} <span class="hint">(идёт)</span>{% endif %}</td>
+                <td>{{ money(row.plan) }}</td>
+                <td>{{ money(row.cooked) }}</td>
+                <td>{{ money(row.bought) }}</td>
+                <td>{{ money(row.budget) }}</td>
+                {# Неделя ещё идёт — «осталось» ещё не экономия, поэтому без зелёного #}
+                <td{% if row.deviation is not none %} class="{{ 'over-budget' if row.deviation > 0 else ('' if row.current else 'under-budget') }}"{% endif %}>
+                    {%- if row.deviation is none %}—{% else -%}
+                    {{ signed(row.deviation) }} ₽{% if row.deviation_percent is not none %} ({{ signed(row.deviation_percent) }}%){% endif %}
+                    {%- if row.fact_source == "приготовлено" %}<span title="Покупок не было — сравнили с приготовленным">*</span>{% endif %}
+                    {%- endif -%}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="hint">Больше нуля — бюджет превышен. * — покупок не было, сравнили с приготовленным.</p>
+    {% endif %}
+
+    <h2>Куда уходят деньги</h2>
+    {% if report.top_products %}
+    <table class="spending" data-testid="top-products">
+        <thead><tr><th>Продукт</th><th>Потрачено</th><th>Доля</th><th>Покупок</th></tr></thead>
+        <tbody>
+            {% for item in report.top_products %}
+            <tr>
+                <td>{{ item.product }}</td>
+                <td>{{ item.paid }} ₽</td>
+                <td><span class="share-bar" style="width: {{ item.share_percent }}%"></span> {{ item.share_percent }}%</td>
+                <td>{{ item.purchases }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="hint">Самые большие траты по <a href="/purchases">покупкам</a> за {{ "последние 12 недель" if report.period == "неделя" else "последние 6 месяцев" }}.</p>
+    {% else %}
+    <p>Покупок за это время нет. Записывайте их в разделе <a href="/purchases">Мои покупки</a> — здесь появятся продукты, на которые уходит больше всего денег.</p>
+    {% endif %}
+
+    <h2>Калории в меню</h2>
+    {% set calories = report.calories %}
+    {% if calories is none %}
+    <p>Укажите в <a href="/profile">профиле</a> рамки калорий на день — здесь будет видно, сколько дней меню в них укладывалось.</p>
+    {% elif not calories.days %}
+    <p>Меню за это время не составляли.</p>
+    {% else %}
+    <p data-testid="calorie-days">
+        Рамки: {% if calories.calories_min %}от {{ calories.calories_min }}{% endif %}{% if calories.calories_max %} до {{ calories.calories_max }}{% endif %} ккал на человека.
+        Из {{ calories.days }} дней меню: в рамках — {{ calories.in_range }}, ниже — {{ calories.below }}, выше — {{ calories.above }}.
+    </p>
+    {% endif %}
+{% endblock %}

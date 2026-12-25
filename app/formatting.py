@@ -33,6 +33,25 @@ def format_rubles(value):
     return f"{round_half_up(value)} ₽"
 
 
+def format_price(value):
+    """Цена за кг, л или штуку: «52,02 ₽», «1120 ₽» — копейки видны, лишние нули нет."""
+    if value is None:
+        return "—"
+    text = f"{value:.2f}".replace(".", ",")
+    if text.endswith(",00"):
+        text = text[:-3]
+    return f"{text} ₽"
+
+
+def percent_text(value):
+    """«+21,7 %», «−3 %», «0 %» — для экрана."""
+    if value is None:
+        return "—"
+    text = f"{abs(value):.1f}".rstrip("0").rstrip(".").replace(".", ",")
+    sign = "+" if value > 0 else ("−" if value < 0 else "")
+    return f"{sign}{text}%"
+
+
 def price_anchor(product):
     """Якорь продукта на странице «Мои цены»: «фарш говяжий» -> «price-фарш-говяжий»."""
     return "price-" + product.strip().replace(" ", "-")

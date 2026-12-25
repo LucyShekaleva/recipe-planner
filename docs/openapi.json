@@ -1633,6 +1633,145 @@
         }
       }
     },
+    "/api/analytics": {
+      "get": {
+        "tags": [
+          "Аналитика"
+        ],
+        "summary": "Api Analytics",
+        "description": "План, приготовлено, куплено и бюджет по неделям или месяцам, подсказки,\nсамые дорогие продукты и дни в рамках калорий.",
+        "operationId": "api_analytics_api_analytics_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "неделя",
+                "месяц"
+              ],
+              "type": "string",
+              "description": "По неделям (последние 12) или по месяцам (последние 6)",
+              "default": "неделя",
+              "title": "Period"
+            },
+            "description": "По неделям (последние 12) или по месяцам (последние 6)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analytics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{product}/prices": {
+      "get": {
+        "tags": [
+          "Продукты"
+        ],
+        "summary": "Api Product Prices",
+        "description": "Цена Росстата по неделям, изменение за месяц и за год.\n\nС токеном — ещё мои покупки этого продукта (my_purchases) и своя цена (own_price).\nУ продукта без цены Росстата prices пустой: истории нет.",
+        "operationId": "api_product_prices_api_products__product__prices_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "год",
+                "всё"
+              ],
+              "type": "string",
+              "description": "год — последние 365 дней; всё — вся история с 2022 года",
+              "default": "год",
+              "title": "Period"
+            },
+            "description": "год — последние 365 дней; всё — вся история с 2022 года"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPrices"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Такого продукта нет в рецептах",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes": {
       "get": {
         "tags": [
@@ -1965,7 +2104,7 @@
           "Продукты"
         ],
         "summary": "Api List Products",
-        "description": "Все продукты из рецептов по алфавиту, с общими ценами и разделом. Воды нет: она бесплатная.\n\nЦены нет — price, unit и price_date равны null, source — «неизвестна».\nСвои цены пользователя — в GET /api/me/prices.",
+        "description": "Все продукты из рецептов с общими ценами, разделом и изменением цены. Воды нет: она бесплатная.\n\nЦены нет — price, unit и price_date равны null, source — «неизвестна».\nСвои цены пользователя — в GET /api/me/prices. История цены — GET /api/products/{product}/prices.\nПри сортировке по изменению продукты без истории — в конце.",
         "operationId": "api_list_products_api_products_get",
         "parameters": [
           {
@@ -1997,6 +2136,23 @@
               "title": "Section"
             },
             "description": "Только продукты этого раздела; список разделов — GET /api/product-sections"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "change_year",
+                "change_month"
+              ],
+              "type": "string",
+              "description": "name — по алфавиту; change_year, change_month — сильнее подорожавшие сверху",
+              "default": "name",
+              "title": "Sort"
+            },
+            "description": "name — по алфавиту; change_year, change_month — сильнее подорожавшие сверху"
           }
         ],
         "responses": {
@@ -2913,6 +3069,292 @@
   },
   "components": {
     "schemas": {
+      "Analytics": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "неделя",
+              "месяц"
+            ],
+            "title": "Period"
+          },
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day",
+            "examples": [
+              "2026-10-05"
+            ]
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day",
+            "examples": [
+              "2026-12-27"
+            ]
+          },
+          "budget_set": {
+            "type": "boolean",
+            "title": "Budget Set",
+            "description": "Задан ли бюджет в профиле",
+            "examples": [
+              true
+            ]
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPeriod"
+            },
+            "type": "array",
+            "title": "Periods",
+            "description": "Старые сначала; последний — текущий"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsHint"
+            },
+            "type": "array",
+            "title": "Hints"
+          },
+          "pricier_products": {
+            "items": {
+              "$ref": "#/components/schemas/PricierProduct"
+            },
+            "type": "array",
+            "title": "Pricier Products",
+            "description": "Покупки дороже обычной цены больше чем на 15 %, до 5 продуктов"
+          },
+          "top_products": {
+            "items": {
+              "$ref": "#/components/schemas/TopProduct"
+            },
+            "type": "array",
+            "title": "Top Products",
+            "description": "До 10 продуктов, на которые ушло больше всего денег"
+          },
+          "calories": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalorieDays"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null — рамки калорий не заданы"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "first_day",
+          "last_day",
+          "budget_set",
+          "periods",
+          "hints",
+          "pricier_products",
+          "top_products",
+          "calories"
+        ],
+        "title": "Analytics",
+        "description": "Ответ GET /api/analytics."
+      },
+      "AnalyticsHint": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "бюджет мал",
+              "бюджет велик",
+              "дороже обычного",
+              "калорий много",
+              "калорий мало"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "examples": [
+              "Последний месяц вы тратите в среднем на 250 ₽ в неделю больше бюджета. Увеличьте бюджет или выбирайте блюда подешевле."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "AnalyticsHint"
+      },
+      "AnalyticsPeriod": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "Первый день: понедельник или 1-е число",
+            "examples": [
+              "2026-12-21"
+            ]
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Последний день",
+            "examples": [
+              "2026-12-27"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Короткая подпись для графика",
+            "examples": [
+              "21.12"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Название для таблицы",
+            "examples": [
+              "21–27 декабря"
+            ]
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "Период ещё идёт",
+            "examples": [
+              true
+            ]
+          },
+          "plan": {
+            "type": "integer",
+            "title": "Plan",
+            "description": "Стоимость меню на эти дни",
+            "examples": [
+              1450
+            ]
+          },
+          "cooked": {
+            "type": "integer",
+            "title": "Cooked",
+            "description": "Приготовлено (кнопка «Приготовила»)",
+            "examples": [
+              980
+            ]
+          },
+          "bought": {
+            "type": "integer",
+            "title": "Bought",
+            "description": "Куплено (Мои покупки)",
+            "examples": [
+              1630
+            ]
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget",
+            "description": "Бюджет; у прошлой недели — тот, с которым составляли её меню. null — не задан",
+            "examples": [
+              1500
+            ]
+          },
+          "fact": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact",
+            "description": "С чем сравниваем бюджет: куплено, а без покупок — приготовлено",
+            "examples": [
+              1630
+            ]
+          },
+          "fact_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "куплено",
+                  "приготовлено"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact Source",
+            "examples": [
+              "куплено"
+            ]
+          },
+          "deviation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deviation",
+            "description": "fact − budget; больше нуля — бюджет превышен",
+            "examples": [
+              130
+            ]
+          },
+          "deviation_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deviation Percent",
+            "description": "Отклонение в процентах от бюджета",
+            "examples": [
+              9
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "label",
+          "title",
+          "current",
+          "plan",
+          "cooked",
+          "bought",
+          "budget",
+          "fact",
+          "fact_source",
+          "deviation",
+          "deviation_percent"
+        ],
+        "title": "AnalyticsPeriod",
+        "description": "Одна неделя или один месяц. Суммы — в целых рублях."
+      },
       "Body_api_upload_photo_api_recipes__recipe_id__photo_post": {
         "properties": {
           "file": {
@@ -3014,6 +3456,98 @@
         ],
         "title": "Budget",
         "description": "Бюджет за период в целых рублях."
+      },
+      "CalorieDays": {
+        "properties": {
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "худею",
+                  "держу вес",
+                  "набираю"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal",
+            "examples": [
+              "худею"
+            ]
+          },
+          "calories_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories Min",
+            "examples": [
+              1500
+            ]
+          },
+          "calories_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories Max",
+            "examples": [
+              1900
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Дней с меню",
+            "examples": [
+              14
+            ]
+          },
+          "in_range": {
+            "type": "integer",
+            "title": "In Range",
+            "examples": [
+              11
+            ]
+          },
+          "below": {
+            "type": "integer",
+            "title": "Below",
+            "examples": [
+              1
+            ]
+          },
+          "above": {
+            "type": "integer",
+            "title": "Above",
+            "examples": [
+              2
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal",
+          "calories_min",
+          "calories_max",
+          "days",
+          "in_range",
+          "below",
+          "above"
+        ],
+        "title": "CalorieDays",
+        "description": "Дни меню относительно рамок калорий из профиля."
       },
       "CookedDish": {
         "properties": {
@@ -3881,6 +4415,56 @@
         "title": "OwnPriceList",
         "description": "Ответ GET /api/me/prices."
       },
+      "OwnPriceShort": {
+        "properties": {
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "examples": [
+              150
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "кг",
+              "л",
+              "шт"
+            ],
+            "title": "Unit",
+            "examples": [
+              "кг"
+            ]
+          },
+          "price_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Price Date",
+            "examples": [
+              "2026-12-25"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "введена",
+              "покупка"
+            ],
+            "title": "Source",
+            "examples": [
+              "введена"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "unit",
+          "price_date",
+          "source"
+        ],
+        "title": "OwnPriceShort"
+      },
       "PhotoInfo": {
         "properties": {
           "recipe_id": {
@@ -3942,6 +4526,87 @@
         ],
         "title": "PhotoInfo",
         "description": "Ответ на загрузку фото."
+      },
+      "PricePoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "examples": [
+              "2026-12-14"
+            ]
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Рублей за unit",
+            "examples": [
+              52.02
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "price"
+        ],
+        "title": "PricePoint"
+      },
+      "PricierProduct": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "картофель"
+            ]
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Unit Price",
+            "description": "Цена в покупке за price_unit",
+            "examples": [
+              65
+            ]
+          },
+          "common_price": {
+            "type": "number",
+            "title": "Common Price",
+            "description": "Цена Росстата в той же единице",
+            "examples": [
+              52.02
+            ]
+          },
+          "price_unit": {
+            "type": "string",
+            "enum": [
+              "кг",
+              "л",
+              "шт"
+            ],
+            "title": "Price Unit",
+            "examples": [
+              "кг"
+            ]
+          },
+          "difference_percent": {
+            "type": "integer",
+            "title": "Difference Percent",
+            "examples": [
+              25
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "unit_price",
+          "common_price",
+          "price_unit",
+          "difference_percent"
+        ],
+        "title": "PricierProduct"
       },
       "Product": {
         "properties": {
@@ -4028,6 +4693,36 @@
             "examples": [
               "Росстат"
             ]
+          },
+          "change_month_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Month Percent",
+            "description": "На сколько процентов цена выше, чем месяц назад; null — истории нет",
+            "examples": [
+              3.3
+            ]
+          },
+          "change_year_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Year Percent",
+            "description": "На сколько процентов цена выше, чем год назад; null — истории нет",
+            "examples": [
+              21.7
+            ]
           }
         },
         "type": "object",
@@ -4038,7 +4733,9 @@
           "unit",
           "piece_weight_g",
           "price_date",
-          "source"
+          "source",
+          "change_month_percent",
+          "change_year_percent"
         ],
         "title": "Product",
         "description": "Продукт и его цена."
@@ -4097,6 +4794,194 @@
         ],
         "title": "ProductList",
         "description": "Ответ GET /api/products."
+      },
+      "ProductPrices": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "картофель"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "examples": [
+              "Овощи и грибы"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Росстат",
+              "неизвестна"
+            ],
+            "title": "Source",
+            "examples": [
+              "Росстат"
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Цена сейчас; null — у Росстата цены нет",
+            "examples": [
+              52.02
+            ]
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "кг",
+                  "л",
+                  "шт"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit",
+            "description": "За что цены в prices и my_purchases",
+            "examples": [
+              "кг"
+            ]
+          },
+          "price_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Date",
+            "examples": [
+              "2026-12-14"
+            ]
+          },
+          "change_month_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Month Percent",
+            "examples": [
+              3.3
+            ]
+          },
+          "change_year_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Year Percent",
+            "examples": [
+              21.7
+            ]
+          },
+          "history_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History From",
+            "description": "С какой даты есть история",
+            "examples": [
+              "2022-01-10"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "год",
+              "всё"
+            ],
+            "title": "Period",
+            "examples": [
+              "год"
+            ]
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            },
+            "type": "array",
+            "title": "Prices",
+            "description": "Цена Росстата по неделям за period, старые сначала"
+          },
+          "own_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnPriceShort"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Своя цена; только с токеном и для продукта без цены Росстата"
+          },
+          "my_purchases": {
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            },
+            "type": "array",
+            "title": "My Purchases",
+            "description": "Мои покупки этого продукта, цена переведена в unit; только с токеном"
+          },
+          "purchases_skipped": {
+            "type": "integer",
+            "title": "Purchases Skipped",
+            "description": "Сколько покупок не перевести в unit (купили штуками, а вес штуки неизвестен)",
+            "examples": [
+              0
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "section",
+          "source",
+          "price",
+          "unit",
+          "price_date",
+          "change_month_percent",
+          "change_year_percent",
+          "history_from",
+          "period",
+          "prices",
+          "own_price",
+          "my_purchases",
+          "purchases_skipped"
+        ],
+        "title": "ProductPrices",
+        "description": "Ответ GET /api/products/{product}/prices."
       },
       "ProductSection": {
         "properties": {
@@ -5245,6 +6130,49 @@
         ],
         "title": "Token",
         "description": "Ответ на успешный вход."
+      },
+      "TopProduct": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "говядина"
+            ]
+          },
+          "paid": {
+            "type": "integer",
+            "title": "Paid",
+            "description": "Потрачено за период, ₽",
+            "examples": [
+              1200
+            ]
+          },
+          "purchases": {
+            "type": "integer",
+            "title": "Purchases",
+            "description": "Сколько раз покупали",
+            "examples": [
+              2
+            ]
+          },
+          "share_percent": {
+            "type": "integer",
+            "title": "Share Percent",
+            "description": "Доля от всех покупок за период",
+            "examples": [
+              31
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "paid",
+          "purchases",
+          "share_percent"
+        ],
+        "title": "TopProduct"
       },
       "UnknownPriceList": {
         "properties": {
