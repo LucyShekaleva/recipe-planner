@@ -3,6 +3,7 @@
 FastAPI по ним проверяет и собирает ответ и показывает их в Swagger (/docs).
 """
 
+import datetime
 from datetime import date
 from typing import Annotated, Literal
 
@@ -357,15 +358,21 @@ class MenuIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     servings: int = Field(ge=1, le=10, description="На сколько человек", examples=[2])
+    week: date | None = Field(
+        default=None,
+        description="Понедельник текущей или следующей недели; не указан — текущая",
+        examples=["2026-12-21"],
+    )
 
 
 class MenuRecipe(BaseModel):
-    id: int = Field(examples=[1])
+    id: int | None = Field(description="null — рецепт удалили (в прошлых неделях)", examples=[1])
     title: str = Field(examples=["Омлет"])
     cost: float = Field(description="Стоимость блюда на всех, ₽", examples=[45.26])
     calories_per_serving: int = Field(examples=[220])
-    fits_profile: bool = Field(
-        description="false — настройки или рецепт поменялись, блюдо стоит заменить"
+    fits_profile: bool | None = Field(
+        description="false — настройки или рецепт поменялись, блюдо стоит заменить;"
+        " null — прошлая неделя, её не меняют"
     )
 
 
@@ -375,7 +382,8 @@ class MenuDish(BaseModel):
 
 
 class MenuDay(BaseModel):
-    day: int = Field(description="От 1 до 7", examples=[1])
+    day: int = Field(description="От 1 (понедельник) до 7", examples=[1])
+    date: datetime.date = Field(examples=["2026-12-21"])  # не date: имя поля закрыло бы тип
     dishes: list[MenuDish]
     cost: float = Field(description="Стоимость всех блюд за день, ₽", examples=[280.5])
     calories_per_person: int = Field(examples=[900])
@@ -388,6 +396,10 @@ class MenuDay(BaseModel):
 class Menu(BaseModel):
     """Меню на неделю."""
 
+    week: date = Field(description="Понедельник недели", examples=["2026-12-21"])
+    editable: bool = Field(
+        description="true — текущая или следующая неделя, меню можно менять; false — прошлая"
+    )
     servings: int = Field(description="На сколько человек", examples=[2])
     days: list[MenuDay]
     total_cost: float = Field(description="Стоимость всего меню, ₽", examples=[1990.4])
@@ -397,3 +409,19 @@ class Menu(BaseModel):
     left: int | None = Field(description="Останется; меньше нуля — не хватает", examples=[1010])
     calories_min: int | None = Field(description="Калорий на день не меньше; null — не задано", examples=[1500])
     calories_max: int | None = Field(description="Калорий на день не больше; null — не задано", examples=[1800])
+
+
+class MenuSummary(BaseModel):
+    """Неделя в истории меню."""
+
+    week: date = Field(description="Понедельник недели", examples=["2026-12-21"])
+    editable: bool = Field(description="true — текущая или следующая неделя")
+    servings: int = Field(description="На сколько человек", examples=[2])
+    total_cost: float = Field(description="Стоимость плана, ₽", examples=[1990.4])
+    week_budget: int | None = Field(description="Бюджет на неделю, ₽; null — не задан", examples=[3000])
+    left: int | None = Field(description="Останется; меньше нуля — не хватает", examples=[1010])
+
+
+class MenuList(BaseModel):
+    total: int = Field(examples=[1])
+    items: list[MenuSummary]

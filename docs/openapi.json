@@ -578,14 +578,77 @@
         ]
       }
     },
+    "/api/menus": {
+      "get": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api List Menus",
+        "description": "История меню: все недели, сначала новые. Прошлые недели — план, он не меняется.",
+        "operationId": "api_list_menus_api_menus_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/menu": {
       "get": {
         "tags": [
           "Меню"
         ],
         "summary": "Api Get Menu",
-        "description": "Моё меню на неделю.",
+        "description": "Меню на неделю: по умолчанию на текущую.",
         "operationId": "api_get_menu_api_menu_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя",
+              "title": "Week"
+            },
+            "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -608,7 +671,17 @@
             }
           },
           "404": {
-            "description": "Меню ещё не составлено",
+            "description": "Меню на эту неделю не составлено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "week — не понедельник",
             "content": {
               "application/json": {
                 "schema": {
@@ -617,29 +690,29 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
           "Меню"
         ],
         "summary": "Api Create Menu",
-        "description": "Составить новое меню, прежнее заменяется. Блюда каждый раз могут быть разными.",
+        "description": "Составить меню на текущую или следующую неделю. Прежнее меню этой недели заменяется.\n\nБлюда каждый раз могут быть разными.",
         "operationId": "api_create_menu_api_menu_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MenuIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -663,29 +736,50 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "week — не понедельник текущей или следующей недели",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       },
       "delete": {
         "tags": [
           "Меню"
         ],
         "summary": "Api Delete Menu",
-        "description": "Удалить меню. Его нет — тоже 204.",
+        "description": "Удалить меню текущей или следующей недели. Его нет — тоже 204.",
         "operationId": "api_delete_menu_api_menu_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя",
+              "title": "Week"
+            },
+            "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -699,13 +793,28 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Прошлая неделя: план не меняется",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "week — не понедельник",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/menu/{day}/{meal}/replace": {
@@ -749,6 +858,25 @@
               "type": "string",
               "title": "Meal"
             }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя",
+              "title": "Week"
+            },
+            "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя"
           }
         ],
         "responses": {
@@ -773,17 +901,7 @@
             }
           },
           "404": {
-            "description": "Меню ещё не составлено",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Заменить не на что",
+            "description": "Меню на эту неделю не составлено",
             "content": {
               "application/json": {
                 "schema": {
@@ -793,11 +911,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "week — не понедельник",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Заменить не на что или неделя прошла",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -846,6 +974,25 @@
               "type": "string",
               "title": "Meal"
             }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя",
+              "title": "Week"
+            },
+            "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя"
           }
         ],
         "responses": {
@@ -863,7 +1010,17 @@
             }
           },
           "404": {
-            "description": "Меню ещё не составлено",
+            "description": "Меню на эту неделю не составлено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Прошлая неделя: план не меняется",
             "content": {
               "application/json": {
                 "schema": {
@@ -873,11 +1030,11 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "week — не понедельник",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -893,6 +1050,32 @@
         "summary": "Api Menu To Shopping",
         "description": "Добавить все блюда меню в список покупок.",
         "operationId": "api_menu_to_shopping_api_menu_shopping_list_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя",
+              "title": "Week"
+            },
+            "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -908,7 +1091,27 @@
             }
           },
           "404": {
-            "description": "Меню ещё не составлено",
+            "description": "Меню на эту неделю не составлено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Прошлая неделя: план не меняется",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "week — не понедельник",
             "content": {
               "application/json": {
                 "schema": {
@@ -917,12 +1120,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/recipes": {
@@ -2495,6 +2693,20 @@
       },
       "Menu": {
         "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week",
+            "description": "Понедельник недели",
+            "examples": [
+              "2026-12-21"
+            ]
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable",
+            "description": "true — текущая или следующая неделя, меню можно менять; false — прошлая"
+          },
           "servings": {
             "type": "integer",
             "title": "Servings",
@@ -2581,6 +2793,8 @@
         },
         "type": "object",
         "required": [
+          "week",
+          "editable",
           "servings",
           "days",
           "total_cost",
@@ -2597,9 +2811,17 @@
           "day": {
             "type": "integer",
             "title": "Day",
-            "description": "От 1 до 7",
+            "description": "От 1 (понедельник) до 7",
             "examples": [
               1
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "examples": [
+              "2026-12-21"
             ]
           },
           "dishes": {
@@ -2648,6 +2870,7 @@
         "type": "object",
         "required": [
           "day",
+          "date",
           "dishes",
           "cost",
           "calories_per_person",
@@ -2695,6 +2918,22 @@
             "examples": [
               2
             ]
+          },
+          "week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week",
+            "description": "Понедельник текущей или следующей недели; не указан — текущая",
+            "examples": [
+              "2026-12-21"
+            ]
           }
         },
         "additionalProperties": false,
@@ -2705,11 +2944,43 @@
         "title": "MenuIn",
         "description": "Тело запроса POST /api/menu."
       },
+      "MenuList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "examples": [
+              1
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MenuSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "MenuList"
+      },
       "MenuRecipe": {
         "properties": {
           "id": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Id",
+            "description": "null — рецепт удалили (в прошлых неделях)",
             "examples": [
               1
             ]
@@ -2737,9 +3008,16 @@
             ]
           },
           "fits_profile": {
-            "type": "boolean",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Fits Profile",
-            "description": "false — настройки или рецепт поменялись, блюдо стоит заменить"
+            "description": "false — настройки или рецепт поменялись, блюдо стоит заменить; null — прошлая неделя, её не меняют"
           }
         },
         "type": "object",
@@ -2751,6 +3029,81 @@
           "fits_profile"
         ],
         "title": "MenuRecipe"
+      },
+      "MenuSummary": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week",
+            "description": "Понедельник недели",
+            "examples": [
+              "2026-12-21"
+            ]
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable",
+            "description": "true — текущая или следующая неделя"
+          },
+          "servings": {
+            "type": "integer",
+            "title": "Servings",
+            "description": "На сколько человек",
+            "examples": [
+              2
+            ]
+          },
+          "total_cost": {
+            "type": "number",
+            "title": "Total Cost",
+            "description": "Стоимость плана, ₽",
+            "examples": [
+              1990.4
+            ]
+          },
+          "week_budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Budget",
+            "description": "Бюджет на неделю, ₽; null — не задан",
+            "examples": [
+              3000
+            ]
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "Останется; меньше нуля — не хватает",
+            "examples": [
+              1010
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "editable",
+          "servings",
+          "total_cost",
+          "week_budget",
+          "left"
+        ],
+        "title": "MenuSummary",
+        "description": "Неделя в истории меню."
       },
       "PhotoInfo": {
         "properties": {

@@ -1,4 +1,4 @@
-"""Меню на неделю: 7 дней, завтрак, обед, ужин и перекусы (ТЗ 4.8).
+"""Меню на неделю: 7 дней, завтрак, обед, ужин и перекусы (ТЗ 4.8, история — 4.11).
 
 Сначала берём самые дешёвые блюда, а потом меняем повторы на другие рецепты,
 пока хватает недельного бюджета. Не хватает даже на самые дешёвые — так и говорим.
@@ -9,6 +9,7 @@
 import random
 from collections import Counter
 from contextlib import closing
+from datetime import date, timedelta
 
 from app import db, filters, prices, profiles, shopping
 from app.formatting import round_half_up
@@ -251,65 +252,146 @@ def plan_week(candidates, budget, low=None, high=None):
     )
 
 
+# ---------- Недели ----------
+
+
+def monday(day=None):
+    """Понедельник недели, в которую входит day (по умолчанию — сегодня)."""
+    day = day or date.today()
+    return day - timedelta(days=day.weekday())
+
+
+def current_week():
+    return monday()
+
+
+def editable_weeks():
+    """Недели, меню которых можно составлять и менять: текущая и следующая."""
+    week = current_week()
+    return [week, week + timedelta(days=DAYS)]
+
+
+def is_editable(week):
+    return week in editable_weeks()
+
+
 # ---------- База ----------
 
 
-def create_menu(user_id, servings):
-    """Составляет новое меню, прежнее заменяется."""
+def dish_row(user_id, week, day, meal, recipe):
+    """Строка блюда для week_menu_dishes: рецепт запоминается целиком."""
+    return (
+        user_id, week.isoformat(), day, meal, recipe["id"],
+        recipe["title"], recipe["calories_per_serving"], recipe["dish_cost"],
+    )
+
+
+INSERT_DISH = (
+    "INSERT OR REPLACE INTO week_menu_dishes"
+    " (user_id, week, day, meal, recipe_id, title, calories_per_serving, cost)"
+    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+)
+
+
+def save_budget(connection, user_id, week, profile):
+    """Запоминает бюджет недели: в истории он останется таким, каким был при плане."""
+    connection.execute(
+        "UPDATE week_menus SET week_budget = ? WHERE user_id = ? AND week = ?",
+        (week_budget(profile), user_id, week.isoformat()),
+    )
+
+
+def create_menu(user_id, servings, week):
+    """Составляет меню на неделю, прежнее меню этой недели заменяется."""
     profile = profiles.get_profile(user_id)
     candidates = find_candidates(with_dish_cost(load_recipes(), servings), profile)
     menu, snacks = plan_week(
         candidates, week_budget(profile), profile["calories_min"], profile["calories_max"]
     )
     rows = [
-        (user_id, day, meal, recipe["id"])
+        dish_row(user_id, week, day, meal, recipe)
         for meal, dishes in menu.items()
         for day, recipe in enumerate(dishes, start=1)
     ] + [
-        (user_id, day + 1, place, recipe["id"])
+        dish_row(user_id, week, day + 1, place, recipe)
         for day, recipes in snacks.items()
         for place, recipe in zip(SNACK_PLACES, recipes)
     ]
     with closing(db.connect()) as connection, connection:
-        connection.execute("DELETE FROM menus WHERE user_id = ?", (user_id,))  # блюда — каскадом
+        delete_week(connection, user_id, week)
         connection.execute(
-            "INSERT INTO menus (user_id, servings) VALUES (?, ?)", (user_id, servings)
+            "INSERT INTO week_menus (user_id, week, servings, week_budget) VALUES (?, ?, ?, ?)",
+            (user_id, week.isoformat(), servings, week_budget(profile)),
         )
-        connection.executemany(
-            "INSERT INTO menu_dishes (user_id, day, meal, recipe_id) VALUES (?, ?, ?, ?)",
-            rows,
-        )
+        connection.executemany(INSERT_DISH, rows)
 
 
-def delete_menu(user_id):
+def delete_week(connection, user_id, week):
+    connection.execute(  # блюда удаляются каскадом
+        "DELETE FROM week_menus WHERE user_id = ? AND week = ?", (user_id, week.isoformat())
+    )
+
+
+def delete_menu(user_id, week):
     with closing(db.connect()) as connection, connection:
-        connection.execute("DELETE FROM menus WHERE user_id = ?", (user_id,))
+        delete_week(connection, user_id, week)
 
 
-def read_menu(user_id):
-    """Сохранённое меню: (порции, {(день, приём пищи): id рецепта}) или None."""
+def read_menu(user_id, week):
+    """Сохранённое меню: (строка недели, {(день, приём пищи): строка блюда}) или None."""
     with closing(db.connect()) as connection:
         row = connection.execute(
-            "SELECT servings FROM menus WHERE user_id = ?", (user_id,)
+            "SELECT * FROM week_menus WHERE user_id = ? AND week = ?",
+            (user_id, week.isoformat()),
         ).fetchone()
         if row is None:
             return None
         dishes = connection.execute(
-            "SELECT day, meal, recipe_id FROM menu_dishes WHERE user_id = ?", (user_id,)
+            "SELECT * FROM week_menu_dishes WHERE user_id = ? AND week = ?",
+            (user_id, week.isoformat()),
         ).fetchall()
-    return row["servings"], {(dish["day"], dish["meal"]): dish["recipe_id"] for dish in dishes}
+    return dict(row), {(dish["day"], dish["meal"]): dict(dish) for dish in dishes}
 
 
-def get_menu(user_id):
-    """Меню с ценами по дням и остатком бюджета. Меню нет — None.
+def list_weeks(user_id):
+    """Недели, на которые есть меню, — сначала новые."""
+    with closing(db.connect()) as connection:
+        rows = connection.execute(
+            "SELECT week FROM week_menus WHERE user_id = ? ORDER BY week DESC", (user_id,)
+        ).fetchall()
+    return [date.fromisoformat(row["week"]) for row in rows]
 
-    Цены и рецепты берутся свежие. fits_profile = False — блюдо больше не подходит:
-    после составления меню поменялись аллергии, тип питания или сам рецепт.
+
+def list_menus(user_id):
+    """История: неделя, на сколько человек, стоимость плана и бюджет."""
+    result = []
+    for week in list_weeks(user_id):
+        menu = get_menu(user_id, week)
+        result.append({
+            "week": week,
+            "editable": menu["editable"],
+            "servings": menu["servings"],
+            "total_cost": menu["total_cost"],
+            "week_budget": menu["week_budget"],
+            "left": menu["left"],
+        })
+    return result
+
+
+def get_menu(user_id, week):
+    """Меню недели с ценами по дням и остатком бюджета. Меню нет — None.
+
+    Текущая и следующая недели считаются по свежим ценам и рецептам.
+    fits_profile = False — блюдо больше не подходит: после составления меню
+    поменялись аллергии, тип питания или сам рецепт.
+    Прошлые недели — план: блюда, стоимость и бюджет такие, какими их запомнили.
     """
-    saved = read_menu(user_id)
+    saved = read_menu(user_id, week)
     if saved is None:
         return None
-    servings, places = saved
+    header, places = saved
+    servings = header["servings"]
+    editable = is_editable(week)
     profile = profiles.get_profile(user_id)
     recipes = {recipe["id"]: recipe for recipe in with_dish_cost(load_recipes(), servings)}
     suitable = {
@@ -317,36 +399,59 @@ def get_menu(user_id):
         for meal_recipes in find_candidates(list(recipes.values()), profile).values()
         for recipe in meal_recipes
     }
-    days = []
-    for day in range(1, DAYS + 1):
-        dishes = []
-        for meal in PLACES:
-            recipe = recipes.get(places.get((day, meal)))
-            if recipe is None and meal in SNACK_PLACES:
-                continue  # перекус — по желанию, пустое место не показываем
-            dishes.append({"meal": meal, "recipe": recipe and {
+
+    def show(dish):
+        """Блюдо для ответа: свежее — для недель, которые можно менять, иначе запомненное."""
+        if dish is None:
+            return None
+        recipe = recipes.get(dish["recipe_id"])
+        if editable:
+            return recipe and {
                 "id": recipe["id"],
                 "title": recipe["title"],
                 "cost": recipe["dish_cost"],
                 "calories_per_serving": recipe["calories_per_serving"],
                 "fits_profile": recipe["id"] in suitable,
-            }})
+            }
+        cost = dish["cost"]
+        if cost is None:  # меню из старой версии: стоимость не запомнили
+            cost = recipe["dish_cost"] if recipe else 0
+        return {
+            "id": dish["recipe_id"],
+            "title": dish["title"],
+            "cost": cost,
+            "calories_per_serving": dish["calories_per_serving"],
+            "fits_profile": None,
+        }
+
+    days = []
+    for day in range(1, DAYS + 1):
+        dishes = []
+        for meal in PLACES:
+            recipe = show(places.get((day, meal)))
+            if recipe is None and meal in SNACK_PLACES:
+                continue  # перекус — по желанию, пустое место не показываем
+            dishes.append({"meal": meal, "recipe": recipe})
         chosen = [dish["recipe"] for dish in dishes if dish["recipe"]]
-        free = [place for place in SNACK_PLACES if recipes.get(places.get((day, place))) is None]
+        free = [place for place in SNACK_PLACES if show(places.get((day, place))) is None]
         calories = sum(recipe["calories_per_serving"] for recipe in chosen)
         days.append({
             "day": day,
+            "date": week + timedelta(days=day - 1),
             "dishes": dishes,
             "cost": sum(recipe["cost"] for recipe in chosen),
             "calories_per_person": calories,
             "calories_check": calories_check(
                 calories, profile["calories_min"], profile["calories_max"]
             ),
-            "free_snack": free[0] if free else None,  # сюда можно добавить перекус
+            # сюда можно добавить перекус
+            "free_snack": free[0] if free and editable else None,
         })
     total = sum(day["cost"] for day in days)
-    budget = week_budget(profile)
+    budget = week_budget(profile) if editable else header["week_budget"]
     return {
+        "week": week,
+        "editable": editable,
         "servings": servings,
         "days": days,
         "total_cost": total,
@@ -357,14 +462,16 @@ def get_menu(user_id):
     }
 
 
-def replace_dish(user_id, day, meal):
+def replace_dish(user_id, week, day, meal):
     """Ставит другое блюдо. Возвращает False, если заменить не на что.
 
     Сначала ищем среди тех, что укладываются в бюджет, и берём то, с которым
     день не выйдет за верхнюю границу калорий, которого нет в этом дне и меньше
     всего в меню. Не укладывается в бюджет ни одно — самое дешёвое.
     """
-    servings, places = read_menu(user_id)
+    header, saved = read_menu(user_id, week)
+    places = {place: dish["recipe_id"] for place, dish in saved.items()}
+    servings = header["servings"]
     profile = profiles.get_profile(user_id)
     recipes = with_dish_cost(load_recipes(), servings)
     current = places.pop((day, meal), None)
@@ -395,31 +502,30 @@ def replace_dish(user_id, day, meal):
     else:
         new = min(options, key=lambda recipe: recipe["dish_cost"])
     with closing(db.connect()) as connection, connection:
-        connection.execute(
-            "INSERT OR REPLACE INTO menu_dishes (user_id, day, meal, recipe_id)"
-            " VALUES (?, ?, ?, ?)",
-            (user_id, day, meal, new["id"]),
-        )
+        connection.execute(INSERT_DISH, dish_row(user_id, week, day, meal, new))
+        save_budget(connection, user_id, week, profile)
     return True
 
 
-def remove_dish(user_id, day, meal):
+def remove_dish(user_id, week, day, meal):
     """Убирает блюдо из меню. Его там нет — ничего не делает."""
     with closing(db.connect()) as connection, connection:
         connection.execute(
-            "DELETE FROM menu_dishes WHERE user_id = ? AND day = ? AND meal = ?",
-            (user_id, day, meal),
+            "DELETE FROM week_menu_dishes"
+            " WHERE user_id = ? AND week = ? AND day = ? AND meal = ?",
+            (user_id, week.isoformat(), day, meal),
         )
+        save_budget(connection, user_id, week, profiles.get_profile(user_id))
 
 
-def send_to_shopping(user_id):
+def send_to_shopping(user_id, week):
     """Добавляет все блюда меню в список покупок.
 
     Блюдо повторяется — порции складываются. Оно уже было в списке — порции
     заменяются, поэтому второе нажатие ничего не удвоит.
     """
-    servings, places = read_menu(user_id)
-    count = Counter(places.values())
+    header, saved = read_menu(user_id, week)
+    count = Counter(dish["recipe_id"] for dish in saved.values())
     for recipe in load_recipes():
         if recipe["id"] in count:
-            shopping.set_recipe(user_id, recipe, servings * count[recipe["id"]])
+            shopping.set_recipe(user_id, recipe, header["servings"] * count[recipe["id"]])

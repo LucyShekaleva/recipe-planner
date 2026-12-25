@@ -33,6 +33,31 @@ def format_rubles(value):
     return f"{round_half_up(value)} ₽"
 
 
+MONTHS = [
+    "января", "февраля", "марта", "апреля", "мая", "июня",
+    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+]
+WEEKDAYS = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
+
+
+def format_day(day):
+    """«21 декабря»."""
+    return f"{day.day} {MONTHS[day.month - 1]}"
+
+
+def format_weekday(day):
+    """«Понедельник, 21 декабря»."""
+    return f"{WEEKDAYS[day.weekday()].capitalize()}, {format_day(day)}"
+
+
+def format_week(monday):
+    """«21–27 декабря» или «29 декабря – 4 января»."""
+    sunday = monday.fromordinal(monday.toordinal() + 6)
+    if monday.month == sunday.month:
+        return f"{monday.day}–{format_day(sunday)}"
+    return f"{format_day(monday)} – {format_day(sunday)}"
+
+
 def servings_phrase(count):
     """«на 1 порцию», «на 2 порции», «на 5 порций», «на 21 порцию»."""
     if count % 10 == 1 and count % 100 != 11:

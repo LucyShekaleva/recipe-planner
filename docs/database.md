@@ -44,8 +44,8 @@
 | `profile_products` | продукты, которые есть всегда | один продукт пользователя |
 | `shopping_recipes` | рецепты в списке покупок и число порций | один рецепт в списке пользователя |
 | `shopping_bought` | что из списка уже куплено | один купленный продукт |
-| `menus` | меню на неделю: на сколько человек | меню одного пользователя |
-| `menu_dishes` | какое блюдо в какой день | одно блюдо в меню |
+| `week_menus` | меню по неделям: на сколько человек, бюджет недели; старая таблица `menus` переносится сюда сама | меню одного пользователя на одну неделю |
+| `week_menu_dishes` | какое блюдо в какой день; название, калории и стоимость запоминаются | одно блюдо в меню недели |
 | `tokens` | токены, выданные при входе | один вход |
 
 Пароля в базе нет, только **хеш** — отпечаток, из которого пароль не восстановить.
@@ -59,7 +59,7 @@ recipes (id) ──┬── ingredients            (recipe_id)
                ├── recipe_cooking_methods (recipe_id)
                ├── recipe_diets           (recipe_id)
                ├── recipe_meals           (recipe_id)
-               ├── menu_dishes            (recipe_id)
+               ├── week_menu_dishes       (recipe_id, при удалении рецепта — NULL)
                ├── photos                 (recipe_id)
                ├── shopping_recipes       (recipe_id)
                └── favorites              (recipe_id)
@@ -73,7 +73,7 @@ users (id) ────┬── recipes                (owner_id)
                ├── profile_products       (user_id)
                ├── shopping_recipes       (user_id)
                ├── shopping_bought        (user_id)
-               ├── menus                  (user_id) ── menu_dishes (user_id)
+               ├── week_menus             (user_id) ── week_menu_dishes (user_id, week)
                └── tokens                 (user_id)
 ```
 
