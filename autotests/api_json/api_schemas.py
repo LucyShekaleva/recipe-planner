@@ -84,7 +84,6 @@ class User(StrictModel):
 
     id: int = Field(ge=1)
     username: str = Field(min_length=1)
-    role: Literal["admin", "user"]
 
 
 class PhotoInfo(StrictModel):

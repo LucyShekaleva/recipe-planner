@@ -3692,21 +3692,12 @@
             "examples": [
               "user"
             ]
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "admin",
-              "user"
-            ],
-            "title": "Role"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "username",
-          "role"
+          "username"
         ],
         "title": "User",
         "description": "Ответ GET и PATCH /api/me и регистрации. Хеша пароля здесь нет и быть не должно."
