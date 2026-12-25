@@ -33,14 +33,50 @@ def rubles(value):
     return round_half_up(round(value, 6))
 
 
-def with_dish_cost(recipes, servings):
-    """Добавляет рецептам dish_cost — стоимость блюда на servings порций."""
-    price_list = prices.load_prices()
-    return [
-        {**recipe, "missing": [], "dish_cost": prices.with_costs(
-            scale_ingredients(recipe, servings), servings, price_list)[1]}
-        for recipe in recipes
-    ]
+def with_dish_cost(recipes, servings, user_id=None):
+    """Добавляет рецептам dish_cost — стоимость блюда на servings порций — и unknown_prices.
+
+    Продукты без цены в dish_cost не входят. user_id — учесть свои цены пользователя.
+    """
+    price_list = prices.load_prices(user_id)
+    result = []
+    for recipe in recipes:
+        priced, cost, _ = prices.with_costs(
+            scale_ingredients(recipe, servings), servings, price_list
+        )
+        known = [
+            item for item in priced
+            if item["cost"] is not None and db.product_key(item["name"]) not in db.FREE_PRODUCTS
+        ]
+        result.append({
+            **recipe, "missing": [], "dish_cost": cost, "unknown_prices": prices.unknown(priced),
+            "known_items": len(known),
+        })
+    return result
+
+
+def for_planning(recipes):
+    """Стоимость для подбора меню: продукт без цены считается по средней цене остальных.
+
+    Иначе рецепты с неизвестными ценами казались бы дешёвыми, и меню состояло бы из них.
+    Настоящая стоимость (без неизвестных) остаётся в known_cost: её и запоминаем в меню.
+    """
+    known = [recipe for recipe in recipes if recipe["known_items"]]
+    average = (
+        sum(recipe["dish_cost"] / recipe["known_items"] for recipe in known) / len(known)
+        if known else 0
+    )
+    result = []
+    for recipe in recipes:
+        per_item = (
+            recipe["dish_cost"] / recipe["known_items"] if recipe["known_items"] else average
+        )
+        result.append({
+            **recipe,
+            "known_cost": recipe["dish_cost"],
+            "dish_cost": recipe["dish_cost"] + per_item * len(recipe["unknown_prices"]),
+        })
+    return result
 
 
 def find_candidates(recipes, profile):
@@ -83,10 +119,11 @@ def choose_dishes(candidates, budget):
         count[new["id"]] += 1
         total += new["dish_cost"] - old["dish_cost"]
 
-    # 1. Убираем повторы, начиная с самых дешёвых замен
+    # 1. Убираем повторы, начиная с самых дешёвых замен. Рецепты с полной стоимостью — первыми
     while True:
         swaps = [
-            (new["dish_cost"] - old["dish_cost"], random.random(), meal, index, new)
+            (bool(new.get("unknown_prices")), new["dish_cost"] - old["dish_cost"],
+             random.random(), meal, index, new)
             for meal, dishes in menu.items()
             for index, old in enumerate(dishes)
             for new in candidates[meal]
@@ -94,7 +131,7 @@ def choose_dishes(candidates, budget):
         ]
         if not swaps:
             break
-        _, _, meal, index, new = min(swaps, key=lambda item: item[:2])
+        *_, meal, index, new = min(swaps, key=lambda item: item[:3])
         swap(meal, index, new)
 
     # 2. Случайные замены, от которых повторов не прибавится: чтобы меню были разными
@@ -106,7 +143,12 @@ def choose_dishes(candidates, budget):
             new for new in candidates[meal]
             if count[new["id"]] < count[old["id"]] and fits(old, new)
         ]
-        new = random.choice([old, *options])
+        # Если есть рецепты с полной стоимостью — выбираем среди них
+        complete = [new for new in options if not new.get("unknown_prices")]
+        if old.get("unknown_prices") and complete:
+            new = random.choice(complete)
+        else:
+            new = random.choice([old, *(complete or options)])
         if new is not old:
             swap(meal, index, new)
     return menu
@@ -282,7 +324,7 @@ def dish_row(user_id, week, day, meal, recipe):
     """Строка блюда для week_menu_dishes: рецепт запоминается целиком."""
     return (
         user_id, week.isoformat(), day, meal, recipe["id"],
-        recipe["title"], recipe["calories_per_serving"], recipe["dish_cost"],
+        recipe["title"], recipe["calories_per_serving"], recipe.get("known_cost", recipe["dish_cost"]),
     )
 
 
@@ -304,7 +346,9 @@ def save_budget(connection, user_id, week, profile):
 def create_menu(user_id, servings, week):
     """Составляет меню на неделю, прежнее меню этой недели заменяется."""
     profile = profiles.get_profile(user_id)
-    candidates = find_candidates(with_dish_cost(load_recipes(), servings), profile)
+    candidates = find_candidates(
+        for_planning(with_dish_cost(load_recipes(), servings, user_id)), profile
+    )
     menu, snacks = plan_week(
         candidates, week_budget(profile), profile["calories_min"], profile["calories_max"]
     )
@@ -393,7 +437,9 @@ def get_menu(user_id, week):
     servings = header["servings"]
     editable = is_editable(week)
     profile = profiles.get_profile(user_id)
-    recipes = {recipe["id"]: recipe for recipe in with_dish_cost(load_recipes(), servings)}
+    recipes = {
+        recipe["id"]: recipe for recipe in with_dish_cost(load_recipes(), servings, user_id)
+    }
     suitable = {
         recipe["id"]
         for meal_recipes in find_candidates(list(recipes.values()), profile).values()
@@ -411,6 +457,7 @@ def get_menu(user_id, week):
                 "title": recipe["title"],
                 "cost": recipe["dish_cost"],
                 "calories_per_serving": recipe["calories_per_serving"],
+                "unknown_prices": recipe["unknown_prices"],
                 "fits_profile": recipe["id"] in suitable,
             }
         cost = dish["cost"]
@@ -421,6 +468,7 @@ def get_menu(user_id, week):
             "title": dish["title"],
             "cost": cost,
             "calories_per_serving": dish["calories_per_serving"],
+            "unknown_prices": [],
             "fits_profile": None,
         }
 
@@ -473,7 +521,7 @@ def replace_dish(user_id, week, day, meal):
     places = {place: dish["recipe_id"] for place, dish in saved.items()}
     servings = header["servings"]
     profile = profiles.get_profile(user_id)
-    recipes = with_dish_cost(load_recipes(), servings)
+    recipes = for_planning(with_dish_cost(load_recipes(), servings, user_id))
     current = places.pop((day, meal), None)
     options = [
         recipe

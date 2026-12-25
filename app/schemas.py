@@ -32,6 +32,10 @@ class RecipeCard(BaseModel):
     equipment: list[str] = Field(examples=[["плита"]])
     diets: list[str] = Field(examples=[["вегетарианское"]])
     cost_per_serving: float = Field(description="Стоимость порции, ₽ (при готовке на 2 порции)", examples=[22.63])
+    unknown_prices: list[str] = Field(
+        description="Продукты без цены: стоимость посчитана без них, на экране — «от N ₽»",
+        examples=[["чечевица"]],
+    )
     missing: list[str] = Field(description="Чего не хватает; заполняется, если передан have", examples=[["молоко"]])
     missing_cost: float = Field(description="Сколько стоит недостающее на 2 порции, ₽", examples=[10.11])
 
@@ -47,7 +51,9 @@ class Ingredient(BaseModel):
     name: str = Field(examples=["молоко"])
     amount: float = Field(description="Количество на выбранное число порций", examples=[100])
     unit: Literal["г", "мл", "шт"]
-    cost: float = Field(description="Стоимость этого количества, ₽", examples=[10.11])
+    cost: float | None = Field(
+        description="Стоимость этого количества, ₽; null — цена неизвестна", examples=[10.11]
+    )
 
 
 class RecipeDetail(BaseModel):
@@ -65,6 +71,10 @@ class RecipeDetail(BaseModel):
     calories_per_100g: int
     cost: float = Field(description="Стоимость блюда на servings порций, ₽", examples=[45.25])
     cost_per_serving: float = Field(description="Стоимость одной порции, ₽", examples=[22.63])
+    unknown_prices: list[str] = Field(
+        description="Продукты без цены: стоимость посчитана без них, на экране — «от N ₽»",
+        examples=[["чечевица"]],
+    )
     ingredients: list[Ingredient]
     steps: list[str]
     equipment: list[str]
@@ -206,13 +216,13 @@ class Product(BaseModel):
 
     product: str = Field(examples=["картофель"])
     section: str = Field(description="Раздел, как в магазине", examples=["Овощи и грибы"])
-    price: float = Field(description="Цена за unit, ₽", examples=[52.02])
-    unit: Literal["кг", "л", "шт"]
+    price: float | None = Field(description="Цена за unit, ₽; null — неизвестна", examples=[52.02])
+    unit: Literal["кг", "л", "шт"] | None
     piece_weight_g: float | None = Field(
         description="Сколько весит штука; null — не указано", examples=[150]
     )
-    price_date: date
-    source: str = Field(description="Росстат, примерная или временная", examples=["Росстат"])
+    price_date: date | None
+    source: Literal["Росстат", "неизвестна"] = Field(examples=["Росстат"])
 
 
 class ProductList(BaseModel):
@@ -349,7 +359,9 @@ class ShoppingProduct(BaseModel):
     amounts: list[ProductAmount] = Field(
         description="Обычно одно; несколько — если единицы в рецептах разные"
     )
-    cost: float = Field(description="Стоимость этого количества, ₽", examples=[35.1])
+    cost: float | None = Field(
+        description="Стоимость этого количества, ₽; null — цена неизвестна", examples=[35.1]
+    )
     bought: bool = Field(examples=[False])
 
 
@@ -361,6 +373,9 @@ class ShoppingList(BaseModel):
     at_home: list[str] = Field(description="Нужны, но есть всегда: покупать не надо", examples=[["соль"]])
     total_cost: float = Field(description="Стоимость всех продуктов, ₽", examples=[45.21])
     left_cost: float = Field(description="Стоимость того, что ещё не куплено, ₽", examples=[10.11])
+    unknown_prices: list[str] = Field(
+        description="Продукты без цены: в суммы не входят", examples=[["чечевица"]]
+    )
 
 
 # ---------- Меню на неделю ----------
@@ -384,6 +399,9 @@ class MenuRecipe(BaseModel):
     title: str = Field(examples=["Омлет"])
     cost: float = Field(description="Стоимость блюда на всех, ₽", examples=[45.26])
     calories_per_serving: int = Field(examples=[220])
+    unknown_prices: list[str] = Field(
+        default=[], description="Продукты без цены: стоимость блюда посчитана без них"
+    )
     fits_profile: bool | None = Field(
         description="false — настройки или рецепт поменялись, блюдо стоит заменить;"
         " null — прошлая неделя, её не меняют"
@@ -439,3 +457,53 @@ class MenuSummary(BaseModel):
 class MenuList(BaseModel):
     total: int = Field(examples=[1])
     items: list[MenuSummary]
+
+
+# ---------- Свои цены ----------
+
+
+class OwnPriceIn(BaseModel):
+    """Тело PUT /api/me/prices/{product}."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    price: float = Field(gt=0, le=100_000, description="₽ за unit", examples=[120])
+    unit: Literal["кг", "л", "шт"] = Field(examples=["кг"])
+    piece_weight_g: float | None = Field(
+        default=None, gt=0, le=10_000,
+        description="Сколько весит штука, г; только если unit — шт", examples=[None],
+    )
+
+
+class OwnPrice(BaseModel):
+    product: str = Field(examples=["чечевица"])
+    section: str = Field(examples=["Крупы и макароны"])
+    price: float = Field(description="₽ за unit", examples=[120])
+    unit: Literal["кг", "л", "шт"]
+    piece_weight_g: float | None = Field(examples=[None])
+    price_date: date
+    source: Literal["введена", "покупка"] = Field(
+        description="введена — вручную, покупка — из последней покупки", examples=["введена"]
+    )
+
+
+class OwnPriceList(BaseModel):
+    """Ответ GET /api/me/prices."""
+
+    total: int = Field(examples=[1])
+    items: list[OwnPrice]
+
+
+class UnknownPriceProduct(BaseModel):
+    product: str = Field(examples=["чечевица"])
+    section: str = Field(examples=["Крупы и макароны"])
+    unit: Literal["кг", "л", "шт"] = Field(
+        description="За что удобнее ввести цену: так продукт указан в рецептах", examples=["кг"]
+    )
+
+
+class UnknownPriceList(BaseModel):
+    """Ответ GET /api/me/prices/unknown."""
+
+    total: int = Field(examples=[20])
+    items: list[UnknownPriceProduct]

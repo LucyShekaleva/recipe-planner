@@ -16,10 +16,8 @@ DB_FILE = DATA_DIR / "recipes.db"
 SEED_FILE = DATA_DIR / "recipes.json"  # начальные данные
 PRICES_FILE = DATA_DIR / "prices.json"  # цены продуктов
 
-# Продукт есть в рецепте, а цены в файле нет — 10 ₽ за 1 кг, 1 л или 1 шт (ТЗ 3.2).
-TEMPORARY_PRICE = 10
-TEMPORARY_SOURCE = "временная"
-ROUGH_SOURCE = "примерная"  # оценка на глаз: у Росстата такой цены не нашлось
+# Продукт есть в рецепте, а цены в файле нет — цена неизвестна (ТЗ 3.2):
+# пользователь может указать свою, она в таблице user_prices.
 FREE_PRODUCTS = {"вода"}
 # Единица в рецепте -> за что цена
 PRICE_UNITS = {"г": "кг", "мл": "л", "шт": "шт"}
@@ -164,6 +162,19 @@ CREATE TABLE IF NOT EXISTS prices (
     source         TEXT    NOT NULL
 );
 
+-- Свои цены пользователя для продуктов, у которых общей цены нет (ТЗ 4.12).
+-- source: «введена» — вручную, «покупка» — из последней покупки.
+CREATE TABLE IF NOT EXISTS user_prices (
+    user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product        TEXT    NOT NULL,  -- маленькими буквами, как в prices
+    price          NUMERIC NOT NULL CHECK (price > 0),  -- рублей за unit
+    unit           TEXT    NOT NULL CHECK (unit IN ('кг', 'л', 'шт')),
+    piece_weight_g NUMERIC CHECK (piece_weight_g > 0),
+    price_date     TEXT    NOT NULL,
+    source         TEXT    NOT NULL CHECK (source IN ('введена', 'покупка')),
+    PRIMARY KEY (user_id, product)
+);
+
 -- Настройки профиля. Строка появляется, когда пользователь впервые их сохранит.
 CREATE TABLE IF NOT EXISTS profiles (
     user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -276,30 +287,20 @@ def read_json(path):
 
 
 def sync_prices(connection):
-    """Приводит таблицу цен в порядок. Пишет в базу, только если есть что менять.
+    """Делает таблицу цен такой же, как data/prices.json. Пишет в базу, только если есть что менять.
 
-    1. Цены из data/prices.json переносятся в таблицу: поменяли файл и
-       перезапустили сервер — поменялась и база.
-    2. Продукт есть в рецепте, а цены нет — добавляется временная цена.
+    Поменяли файл и перезапустили сервер — поменялась и база. Цены, которых в файле
+    нет (временные и примерные из прошлых версий), удаляются: такая цена неизвестна.
     """
     saved = {row["product"]: dict(row) for row in connection.execute("SELECT * FROM prices")}
-    to_save = [price for price in read_json(PRICES_FILE) if saved.get(price["product"]) != price]
-
-    known = set(saved) | FREE_PRODUCTS | {price["product"] for price in to_save}
-    for row in connection.execute("SELECT DISTINCT name, unit FROM ingredients"):
-        product = product_key(row["name"])
-        if product not in known:
-            known.add(product)
-            to_save.append({
-                "product": product,
-                "price": TEMPORARY_PRICE,
-                "unit": PRICE_UNITS[row["unit"]],
-                "piece_weight_g": None,
-                "price_date": date.today().isoformat(),
-                "source": TEMPORARY_SOURCE,
-            })
-    if to_save:
+    from_file = read_json(PRICES_FILE)
+    to_save = [price for price in from_file if saved.get(price["product"]) != price]
+    to_delete = set(saved) - {price["product"] for price in from_file}
+    if to_save or to_delete:
         with connection:
+            connection.executemany(
+                "DELETE FROM prices WHERE product = ?", [(product,) for product in to_delete]
+            )
             connection.executemany(
                 "INSERT OR REPLACE INTO prices"
                 " (product, price, unit, piece_weight_g, price_date, source)"

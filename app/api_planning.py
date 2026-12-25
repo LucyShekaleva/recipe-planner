@@ -78,7 +78,7 @@ def api_add_dish(data: CookedDishIn, user: CurrentUser):
     """Записать приготовленное блюдо. Дату и стоимость сервер ставит сам."""
     recipe = find_recipe_or_404(data.recipe_id)
     _, cost, _ = prices.with_costs(
-        scale_ingredients(recipe, data.servings), data.servings, prices.load_prices()
+        scale_ingredients(recipe, data.servings), data.servings, prices.load_prices(user["id"])
     )
     return spending.add_dish(user["id"], recipe, data.servings, cost)
 
@@ -131,7 +131,7 @@ def api_get_shopping_list(user: CurrentUser):
         "products": [
             {
                 **row,
-                "cost": round(row["cost"], 2),
+                "cost": None if row["cost"] is None else round(row["cost"], 2),
                 "amounts": [
                     {**part, "amount": round(part["amount"], 2)} for part in row["amounts"]
                 ],
@@ -141,6 +141,7 @@ def api_get_shopping_list(user: CurrentUser):
         "at_home": result["at_home"],
         "total_cost": round(result["total"], 2),
         "left_cost": round(result["left"], 2),
+        "unknown_prices": result["unknown_prices"],
     }
 
 

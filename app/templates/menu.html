@@ -74,7 +74,7 @@
                     нет блюда
                     {% endif %}
                 </td>
-                <td>{% if dish.recipe %}{{ dish.recipe.cost | rubles }}{% endif %}</td>
+                <td>{% if dish.recipe %}{% if dish.recipe.unknown_prices %}<span title="Нет цены: {{ dish.recipe.unknown_prices | join(', ') }}">от </span>{% endif %}{{ dish.recipe.cost | rubles }}{% endif %}</td>
                 <td>
                     {% if editable %}
                     <form method="post" action="/menu/replace">

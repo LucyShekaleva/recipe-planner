@@ -110,6 +110,9 @@
         <button type="submit">Сохранить</button>
     </form>
 
+    <h2>Мои цены</h2>
+    <p data-testid="prices-link">Цены продуктов, которых нет у Росстата, можно указать самим: <a href="/prices">Мои цены</a>.</p>
+
     <h2>Сменить логин</h2>
     {{ show_errors(errors.username) }}
     <form method="post" action="/profile/username" class="account-form" data-testid="username-form">

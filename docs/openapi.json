@@ -1123,14 +1123,234 @@
         }
       }
     },
+    "/api/me/prices": {
+      "get": {
+        "tags": [
+          "Свои цены"
+        ],
+        "summary": "Api List Prices",
+        "description": "Мои цены, по разделам, как в магазине.",
+        "operationId": "api_list_prices_api_me_prices_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnPriceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/prices/unknown": {
+      "get": {
+        "tags": [
+          "Свои цены"
+        ],
+        "summary": "Api Unknown Prices",
+        "description": "Продукты из рецептов, у которых нет ни общей цены, ни моей.",
+        "operationId": "api_unknown_prices_api_me_prices_unknown_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownPriceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/prices/{product}": {
+      "put": {
+        "tags": [
+          "Свои цены"
+        ],
+        "summary": "Api Save Price",
+        "description": "Указать свою цену. Уже была — заменяется. Повтор ничего не меняет.",
+        "operationId": "api_save_price_api_me_prices__product__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Продукт, например «чечевица»; регистр не важен",
+              "title": "Product"
+            },
+            "description": "Продукт, например «чечевица»; регистр не важен"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPriceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnPrice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Такого продукта нет в рецептах",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "У продукта есть цена Росстата",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Свои цены"
+        ],
+        "summary": "Api Delete Price",
+        "description": "Удалить свою цену: продукт снова без цены. Её нет — тоже 204.",
+        "operationId": "api_delete_price_api_me_prices__product__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Продукт, например «чечевица»; регистр не важен",
+              "title": "Product"
+            },
+            "description": "Продукт, например «чечевица»; регистр не важен"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes": {
       "get": {
         "tags": [
           "Рецепты"
         ],
         "summary": "Api List Recipes",
-        "description": "Список рецептов. Можно передать любые фильтры, они действуют вместе.",
+        "description": "Список рецептов. Можно передать любые фильтры, они действуют вместе.\n\nС токеном стоимость считается и по своим ценам пользователя.",
         "operationId": "api_list_recipes_api_recipes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "equipment",
@@ -1450,7 +1670,7 @@
           "Продукты"
         ],
         "summary": "Api List Products",
-        "description": "Все продукты из рецептов по алфавиту, с ценами и разделом. Воды нет: она бесплатная.",
+        "description": "Все продукты из рецептов по алфавиту, с общими ценами и разделом. Воды нет: она бесплатная.\n\nЦены нет — price, unit и price_date равны null, source — «неизвестна».\nСвои цены пользователя — в GET /api/me/prices.",
         "operationId": "api_list_products_api_products_get",
         "parameters": [
           {
@@ -1536,8 +1756,13 @@
           "Рецепты"
         ],
         "summary": "Api Get Recipe",
-        "description": "Один рецепт; ингредиенты пересчитаны на `servings` порций (ТЗ 5.6).",
+        "description": "Один рецепт; ингредиенты пересчитаны на `servings` порций (ТЗ 5.6).\n\nС токеном стоимость считается и по своим ценам пользователя.",
         "operationId": "api_get_recipe_api_recipes__recipe_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "recipe_id",
@@ -2671,9 +2896,16 @@
             "title": "Unit"
           },
           "cost": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Cost",
-            "description": "Стоимость этого количества, ₽",
+            "description": "Стоимость этого количества, ₽; null — цена неизвестна",
             "examples": [
               10.11
             ]
@@ -3071,6 +3303,15 @@
               220
             ]
           },
+          "unknown_prices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Prices",
+            "description": "Продукты без цены: стоимость блюда посчитана без них",
+            "default": []
+          },
           "fits_profile": {
             "anyOf": [
               {
@@ -3169,6 +3410,159 @@
         "title": "MenuSummary",
         "description": "Неделя в истории меню."
       },
+      "OwnPrice": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "чечевица"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "examples": [
+              "Крупы и макароны"
+            ]
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "₽ за unit",
+            "examples": [
+              120
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "кг",
+              "л",
+              "шт"
+            ],
+            "title": "Unit"
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "examples": [
+              null
+            ]
+          },
+          "price_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Price Date"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "введена",
+              "покупка"
+            ],
+            "title": "Source",
+            "description": "введена — вручную, покупка — из последней покупки",
+            "examples": [
+              "введена"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "section",
+          "price",
+          "unit",
+          "piece_weight_g",
+          "price_date",
+          "source"
+        ],
+        "title": "OwnPrice"
+      },
+      "OwnPriceIn": {
+        "properties": {
+          "price": {
+            "type": "number",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Price",
+            "description": "₽ за unit",
+            "examples": [
+              120
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "кг",
+              "л",
+              "шт"
+            ],
+            "title": "Unit",
+            "examples": [
+              "кг"
+            ]
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "description": "Сколько весит штука, г; только если unit — шт",
+            "examples": [
+              null
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price",
+          "unit"
+        ],
+        "title": "OwnPriceIn",
+        "description": "Тело PUT /api/me/prices/{product}."
+      },
+      "OwnPriceList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "examples": [
+              1
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnPrice"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "OwnPriceList",
+        "description": "Ответ GET /api/me/prices."
+      },
       "PhotoInfo": {
         "properties": {
           "recipe_id": {
@@ -3249,19 +3643,33 @@
             ]
           },
           "price": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Price",
-            "description": "Цена за unit, ₽",
+            "description": "Цена за unit, ₽; null — неизвестна",
             "examples": [
               52.02
             ]
           },
           "unit": {
-            "type": "string",
-            "enum": [
-              "кг",
-              "л",
-              "шт"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "кг",
+                  "л",
+                  "шт"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Unit"
           },
@@ -3281,14 +3689,24 @@
             ]
           },
           "price_date": {
-            "type": "string",
-            "format": "date",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Price Date"
           },
           "source": {
             "type": "string",
+            "enum": [
+              "Росстат",
+              "неизвестна"
+            ],
             "title": "Source",
-            "description": "Росстат, примерная или временная",
             "examples": [
               "Росстат"
             ]
@@ -3476,6 +3894,19 @@
               22.63
             ]
           },
+          "unknown_prices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Prices",
+            "description": "Продукты без цены: стоимость посчитана без них, на экране — «от N ₽»",
+            "examples": [
+              [
+                "чечевица"
+              ]
+            ]
+          },
           "missing": {
             "items": {
               "type": "string"
@@ -3507,6 +3938,7 @@
           "equipment",
           "diets",
           "cost_per_serving",
+          "unknown_prices",
           "missing",
           "missing_cost"
         ],
@@ -3594,6 +4026,19 @@
               22.63
             ]
           },
+          "unknown_prices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Prices",
+            "description": "Продукты без цены: стоимость посчитана без них, на экране — «от N ₽»",
+            "examples": [
+              [
+                "чечевица"
+              ]
+            ]
+          },
           "ingredients": {
             "items": {
               "$ref": "#/components/schemas/Ingredient"
@@ -3657,6 +4102,7 @@
           "calories_per_100g",
           "cost",
           "cost_per_serving",
+          "unknown_prices",
           "ingredients",
           "steps",
           "equipment",
@@ -4099,6 +4545,19 @@
             "examples": [
               10.11
             ]
+          },
+          "unknown_prices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Prices",
+            "description": "Продукты без цены: в суммы не входят",
+            "examples": [
+              [
+                "чечевица"
+              ]
+            ]
           }
         },
         "type": "object",
@@ -4107,7 +4566,8 @@
           "products",
           "at_home",
           "total_cost",
-          "left_cost"
+          "left_cost",
+          "unknown_prices"
         ],
         "title": "ShoppingList",
         "description": "Ответ GET /api/shopping-list."
@@ -4138,9 +4598,16 @@
             "description": "Обычно одно; несколько — если единицы в рецептах разные"
           },
           "cost": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Cost",
-            "description": "Стоимость этого количества, ₽",
+            "description": "Стоимость этого количества, ₽; null — цена неизвестна",
             "examples": [
               35.1
             ]
@@ -4237,6 +4704,69 @@
         ],
         "title": "Token",
         "description": "Ответ на успешный вход."
+      },
+      "UnknownPriceList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "examples": [
+              20
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UnknownPriceProduct"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "UnknownPriceList",
+        "description": "Ответ GET /api/me/prices/unknown."
+      },
+      "UnknownPriceProduct": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "чечевица"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "examples": [
+              "Крупы и макароны"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "кг",
+              "л",
+              "шт"
+            ],
+            "title": "Unit",
+            "description": "За что удобнее ввести цену: так продукт указан в рецептах",
+            "examples": [
+              "кг"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "section",
+          "unit"
+        ],
+        "title": "UnknownPriceProduct"
       },
       "User": {
         "properties": {
