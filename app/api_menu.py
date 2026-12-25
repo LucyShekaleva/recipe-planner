@@ -46,6 +46,14 @@ def rounded(result):
     return {**result, "total_cost": round(result["total_cost"], 2)}
 
 
+def cooked_or_409(user, week, day, meal):
+    """Приготовленное блюдо не меняем и не убираем: сначала «Отменить»."""
+    if menu.is_cooked(user["id"], week, day, meal):
+        raise HTTPException(
+            status_code=409, detail="Блюдо уже приготовлено: сначала отмените «Готово»"
+        )
+
+
 def menu_or_404(user, week):
     result = menu.get_menu(user["id"], week)
     if result is None:
@@ -123,6 +131,7 @@ def api_replace_dish(
     week = week_or_422(week)
     menu_or_404(user, week)
     editable_or_409(week)
+    cooked_or_409(user, week, day, meal)
     if not menu.replace_dish(user["id"], week, day, meal):
         raise HTTPException(status_code=409, detail="Других подходящих рецептов нет")
     return menu_or_404(user, week)
@@ -143,6 +152,7 @@ def api_remove_dish(
     week = week_or_422(week)
     menu_or_404(user, week)
     editable_or_409(week)
+    cooked_or_409(user, week, day, meal)
     menu.remove_dish(user["id"], week, day, meal)
     return Response(status_code=204)
 
@@ -159,3 +169,61 @@ def api_menu_to_shopping(user: CurrentUser, week: WeekQuery = None):
     editable_or_409(week)
     menu.send_to_shopping(user["id"], week)
     return Response(status_code=204)
+
+
+COOK_ERRORS = {
+    "нет блюда": (404, "Блюда на этом месте нет"),
+    "уже готово": (409, "Блюдо уже отмечено «Готово»"),
+    "день не наступил": (409, "Этот день ещё не наступил"),
+}
+
+
+@router.post(
+    "/api/menu/{day}/{meal}/cooked",
+    response_model=Menu,
+    responses={
+        **UNAUTHORIZED, **BAD_WEEK,
+        404: {"model": ErrorResponse, "description": "Меню не составлено или блюда на этом месте нет"},
+        409: {"model": ErrorResponse, "description": "Уже отмечено или день ещё не наступил"},
+    },
+)
+def api_cook_dish(
+    day: Annotated[int, Path(ge=1, le=menu.DAYS)],
+    meal: Literal[tuple(menu.PLACES)],
+    user: CurrentUser,
+    week: WeekQuery = None,
+):
+    """«Готово»: блюдо меню записывается в траты (GET /api/spending).
+
+    На столько человек, на сколько меню, по стоимости из меню; дата — день меню.
+    Можно и для прошлых недель, но не для дней, которые ещё не наступили.
+    """
+    week = week_or_422(week)
+    menu_or_404(user, week)
+    error = menu.cook_dish(user["id"], week, day, meal)
+    if error:
+        status, detail = COOK_ERRORS[error]
+        raise HTTPException(status_code=status, detail=detail)
+    return menu_or_404(user, week)
+
+
+@router.delete(
+    "/api/menu/{day}/{meal}/cooked",
+    response_model=Menu,
+    responses={
+        **UNAUTHORIZED, **BAD_WEEK,
+        404: {"model": ErrorResponse, "description": "Меню не составлено или блюдо не отмечено «Готово»"},
+    },
+)
+def api_uncook_dish(
+    day: Annotated[int, Path(ge=1, le=menu.DAYS)],
+    meal: Literal[tuple(menu.PLACES)],
+    user: CurrentUser,
+    week: WeekQuery = None,
+):
+    """Отменить «Готово»: запись удаляется из трат."""
+    week = week_or_422(week)
+    menu_or_404(user, week)
+    if not menu.uncook_dish(user["id"], week, day, meal):
+        raise HTTPException(status_code=404, detail="Блюдо не отмечено «Готово»")
+    return menu_or_404(user, week)

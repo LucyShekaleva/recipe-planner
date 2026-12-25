@@ -19,27 +19,35 @@ def period_start(period, today):
     return today.replace(day=1)
 
 
-def add_dish(user_id, recipe, servings, cost):
+def add_dish(user_id, recipe, servings, cost, cooked_on=None, connection=None):
     """Запоминает приготовленное блюдо.
 
     Название и стоимость копируем: рецепт потом могут изменить или удалить,
     цены поменяются, а потрачено было именно столько.
+    cooked_on — день готовки, по умолчанию сегодня. connection — чтобы записать
+    в одной транзакции с другими изменениями (кнопка «Готово» в меню).
     """
     dish = {
         "recipe_id": recipe["id"],
         "title": recipe["title"],
         "servings": servings,
         "cost": round(cost, 2),
-        "cooked_on": date.today(),
+        "cooked_on": cooked_on or date.today(),
     }
+    if connection is not None:
+        return {"id": insert_dish(connection, user_id, dish), **dish}
     with closing(db.connect()) as connection, connection:
-        cursor = connection.execute(
-            "INSERT INTO cooked_dishes (user_id, recipe_id, title, servings, cost, cooked_on)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (user_id, dish["recipe_id"], dish["title"], servings, dish["cost"],
-             dish["cooked_on"].isoformat()),
-        )
-    return {"id": cursor.lastrowid, **dish}
+        return {"id": insert_dish(connection, user_id, dish), **dish}
+
+
+def insert_dish(connection, user_id, dish):
+    cursor = connection.execute(
+        "INSERT INTO cooked_dishes (user_id, recipe_id, title, servings, cost, cooked_on)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, dish["recipe_id"], dish["title"], dish["servings"], dish["cost"],
+         dish["cooked_on"].isoformat()),
+    )
+    return cursor.lastrowid
 
 
 def remove_dish(user_id, dish_id):

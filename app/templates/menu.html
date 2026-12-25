@@ -61,13 +61,15 @@
     </form>
     {% endif %}
 
+    <p class="hint" data-testid="cook-hint">Приготовили блюдо — нажмите «✓ Готово» в его строке: оно запишется в <a href="/spending">траты</a> на {{ menu.servings }} чел. с датой этого дня. Ошиблись — «Отменить».</p>
+
     {% for day in menu.days %}
     <h2 id="day-{{ day.day }}">{{ day.date | weekday }}</h2>
     <table class="spending menu-day" data-testid="menu-day">
         <tbody>
             {% for dish in day.dishes %}
             {% set action = "Заменить" if dish.recipe else "Подобрать" %}
-            <tr data-testid="menu-dish">
+            <tr data-testid="menu-dish"{% if dish.cooked %} class="dish-cooked"{% endif %}>
                 <td>{{ dish.meal }}</td>
                 <td>
                     {% if dish.recipe and dish.recipe.id is not none %}
@@ -75,8 +77,9 @@
                     {% elif dish.recipe %}
                     {{ dish.recipe.title }} <span class="hint">(рецепт удалён)</span>
                     {% endif %}
+                    {% if dish.cooked %}<br><span class="cooked-mark" data-testid="dish-cooked">✓ приготовлено</span>{% endif %}
                     {% if dish.recipe %}
-                    {% if dish.recipe.fits_profile == false %}
+                    {% if dish.recipe.fits_profile == false and not dish.cooked %}
                     <br><span class="over-budget">Не подходит под ваш профиль, замените</span>
                     {% endif %}
                     {% else %}
@@ -85,7 +88,20 @@
                 </td>
                 <td>{% if dish.recipe %}{% if dish.recipe.unknown_prices %}<span title="Нет цены: {{ dish.recipe.unknown_prices | join(', ') }}">от </span>{% endif %}{{ dish.recipe.cost | rubles }}{% endif %}</td>
                 <td>
-                    {% if editable %}
+                    {% if dish.can_cook or dish.cooked %}
+                    <form method="post" action="/menu/cooked">
+                        <input type="hidden" name="week" value="{{ week.isoformat() }}">
+                        <input type="hidden" name="day" value="{{ day.day }}">
+                        <input type="hidden" name="meal" value="{{ dish.meal }}">
+                        {% if dish.cooked %}
+                        <input type="hidden" name="undo" value="true">
+                        <button type="submit" class="link-button" aria-label="Отменить «Готово»: {{ day.date | weekday }}, {{ dish.meal }}">Отменить</button>
+                        {% else %}
+                        <button type="submit" class="cook-button" aria-label="Готово: {{ day.date | weekday }}, {{ dish.meal }}" title="Записать в траты: {{ menu.servings | servings_phrase }}, {{ dish.recipe.cost | rubles }}">✓ Готово</button>
+                        {% endif %}
+                    </form>
+                    {% endif %}
+                    {% if editable and not dish.cooked %}
                     <form method="post" action="/menu/replace">
                         <input type="hidden" name="week" value="{{ week.isoformat() }}">
                         <input type="hidden" name="day" value="{{ day.day }}">
