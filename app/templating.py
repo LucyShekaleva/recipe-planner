@@ -6,6 +6,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app import auth
+from app import sections
 from app.formatting import (
     format_amount,
     format_rubles,
@@ -23,6 +24,11 @@ def site_user(request: Request):
     return None if token is None else auth.get_user_by_token(token)
 
 
+def by_section(items, attribute=None):
+    """Для шаблонов: {% for group in products | by_section("product") %}."""
+    return sections.group(items, (lambda item: item[attribute]) if attribute else (lambda item: item))
+
+
 def common_context(request: Request):
     """Переменные, которые есть в каждом шаблоне. По site_user строится меню вверху."""
     return {"site_user": site_user(request)}
@@ -36,4 +42,5 @@ templates.env.filters["amount"] = format_amount
 templates.env.filters["rubles"] = format_rubles
 templates.env.filters["servings_phrase"] = servings_phrase
 templates.env.filters["weekday"] = format_weekday
+templates.env.filters["by_section"] = by_section
 templates.env.filters["week"] = format_week
