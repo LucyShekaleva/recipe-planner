@@ -2548,7 +2548,7 @@
               1010
             ]
           },
-          "calorie_goal": {
+          "calories_min": {
             "anyOf": [
               {
                 "type": "integer"
@@ -2557,10 +2557,25 @@
                 "type": "null"
               }
             ],
-            "title": "Calorie Goal",
-            "description": "Норма калорий на день; null — не задана",
+            "title": "Calories Min",
+            "description": "Калорий на день не меньше; null — не задано",
             "examples": [
-              2000
+              1500
+            ]
+          },
+          "calories_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories Max",
+            "description": "Калорий на день не больше; null — не задано",
+            "examples": [
+              1800
             ]
           }
         },
@@ -2571,7 +2586,8 @@
           "total_cost",
           "week_budget",
           "left",
-          "calorie_goal"
+          "calories_min",
+          "calories_max"
         ],
         "title": "Menu",
         "description": "Меню на неделю."
@@ -2607,6 +2623,26 @@
             "examples": [
               900
             ]
+          },
+          "calories_check": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ниже",
+                  "в рамках",
+                  "выше"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories Check",
+            "description": "Где калории дня относительно рамок из профиля; null — рамки не заданы",
+            "examples": [
+              "в рамках"
+            ]
           }
         },
         "type": "object",
@@ -2614,7 +2650,8 @@
           "day",
           "dishes",
           "cost",
-          "calories_per_person"
+          "calories_per_person",
+          "calories_check"
         ],
         "title": "MenuDay"
       },
@@ -3472,7 +3509,27 @@
               "неделя"
             ]
           },
-          "calorie_goal": {
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "худею",
+                  "держу вес",
+                  "набираю"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal",
+            "description": "Цель; null — не выбрана",
+            "examples": [
+              "худею"
+            ]
+          },
+          "calories_min": {
             "anyOf": [
               {
                 "type": "integer",
@@ -3483,10 +3540,27 @@
                 "type": "null"
               }
             ],
-            "title": "Calorie Goal",
-            "description": "Норма калорий на день; null — не задана",
+            "title": "Calories Min",
+            "description": "Калорий на день не меньше; null — не задано",
             "examples": [
-              2000
+              1500
+            ]
+          },
+          "calories_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories Max",
+            "description": "Калорий на день не больше; null — не задано",
+            "examples": [
+              1800
             ]
           }
         },
@@ -3498,7 +3572,9 @@
           "products",
           "budget_amount",
           "budget_period",
-          "calorie_goal"
+          "goal",
+          "calories_min",
+          "calories_max"
         ],
         "title": "Settings",
         "description": "Настройки: ответ GET и тело PUT /api/me/settings. В PUT нужны все поля."

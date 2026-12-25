@@ -39,7 +39,7 @@
 | `cooked_dishes` | что и когда приготовлено, сколько стоило | одно приготовленное блюдо |
 | `prices` | цена продукта, за что она, вес штуки, дата и источник | цена одного продукта |
 | `profiles` | тип питания и бюджет на еду | настройки одного пользователя |
-| `calorie_goals` | норма калорий на день | норма одного пользователя |
+| `calorie_targets` | цель и рамки калорий на день; старая таблица `calorie_goals` переносится сюда сама | настройки одного пользователя |
 | `profile_allergies` | аллергии | одна аллергия пользователя |
 | `profile_products` | продукты, которые есть всегда | один продукт пользователя |
 | `shopping_recipes` | рецепты в списке покупок и число порций | один рецепт в списке пользователя |
@@ -68,7 +68,7 @@ users (id) ────┬── recipes                (owner_id)
                ├── favorites              (user_id)
                ├── cooked_dishes          (user_id)
                ├── profiles               (user_id)
-               ├── calorie_goals          (user_id)
+               ├── calorie_targets        (user_id)
                ├── profile_allergies      (user_id)
                ├── profile_products       (user_id)
                ├── shopping_recipes       (user_id)

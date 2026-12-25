@@ -162,10 +162,14 @@ CREATE TABLE IF NOT EXISTS profiles (
     budget_period TEXT NOT NULL     -- день, неделя или месяц
 );
 
--- Норма калорий на день. Нет строки — норма не задана.
-CREATE TABLE IF NOT EXISTS calorie_goals (
-    user_id  INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    calories INTEGER NOT NULL
+-- Цель и рамки калорий на день. Нет строки — ничего не задано.
+-- Любое поле может быть пустым: например, задано только «от».
+CREATE TABLE IF NOT EXISTS calorie_targets (
+    user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    goal         TEXT CHECK (goal IN ('худею', 'держу вес', 'набираю')),
+    calories_min INTEGER,
+    calories_max INTEGER,
+    CHECK (calories_min IS NULL OR calories_max IS NULL OR calories_min <= calories_max)
 );
 
 CREATE TABLE IF NOT EXISTS profile_allergies (
@@ -199,6 +203,7 @@ def connect():
     connection.row_factory = sqlite3.Row  # строки можно читать по имени: row["title"]
     connection.execute("PRAGMA foreign_keys = ON")  # без этого CASCADE не работает
     connection.executescript(SCHEMA)
+    migrate_calorie_goals(connection)
     # Сначала пользователи: у каждого рецепта должен быть хозяин.
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
@@ -206,6 +211,20 @@ def connect():
     sync_meals(connection)
     sync_prices(connection)
     return connection
+
+
+def migrate_calorie_goals(connection):
+    """Старая норма калорий (таблица calorie_goals) становится нижней границей рамок."""
+    exists = connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'calorie_goals'"
+    ).fetchone()
+    if exists:
+        with connection:
+            connection.execute(
+                "INSERT OR IGNORE INTO calorie_targets (user_id, calories_min)"
+                " SELECT user_id, calories FROM calorie_goals"
+            )
+            connection.execute("DROP TABLE calorie_goals")
 
 
 def product_key(name):

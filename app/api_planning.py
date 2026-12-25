@@ -49,7 +49,8 @@ def api_save_settings(data: Settings, user: CurrentUser):
     allergies = [item for item in profiles.ALLERGIES if item in data.allergies]
     profiles.save_profile(
         user["id"], data.diet, allergies, products,
-        data.budget_amount, data.budget_period, data.calorie_goal,
+        data.budget_amount, data.budget_period,
+        data.goal, data.calories_min, data.calories_max,
     )
     return profiles.get_profile(user["id"])
 

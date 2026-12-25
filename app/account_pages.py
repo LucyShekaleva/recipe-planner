@@ -154,6 +154,7 @@ def show_profile(request, user, errors=None, entered=None, saved=None, status=20
             "max_budget": profiles.MAX_BUDGET,
             "min_calories": profiles.MIN_CALORIES,
             "max_calories": profiles.MAX_CALORIES,
+            "goals": profiles.GOALS,
             "errors": errors or {},
             "saved": SAVED_MESSAGES.get(saved),
         },
@@ -170,6 +171,18 @@ def profile_page(request: Request, saved: str | None = None):
     return show_profile(request, user, saved=saved)
 
 
+def parse_calories(text):
+    """Поле калорий: (число или None, всё ли в порядке). Пустое поле — граница не задана."""
+    text = text.strip()
+    if not text:
+        return None, True
+    if text.isascii() and text.isdigit() and len(text) <= 4:
+        value = int(text)
+        if profiles.MIN_CALORIES <= value <= profiles.MAX_CALORIES:
+            return value, True
+    return None, False
+
+
 @router.post("/profile/settings")
 def save_settings(
     request: Request,
@@ -178,7 +191,9 @@ def save_settings(
     products: Annotated[list[str] | None, Form()] = None,
     budget_amount: FormText = "",
     budget_period: FormText = "неделя",
-    calorie_goal: FormText = "",
+    goal: FormText = "",
+    calories_min: FormText = "",
+    calories_max: FormText = "",
 ):
     user = site_user(request)
     if user is None:
@@ -202,27 +217,30 @@ def save_settings(
             amount = int(budget_text)
         if amount is None or not 1 <= amount <= profiles.MAX_BUDGET:
             errors.append("Бюджет: целое число рублей от 1 до 1 000 000")
-    goal_text, goal = calorie_goal.strip(), None
-    if goal_text:  # пустое поле — норма не задана
-        if goal_text.isascii() and goal_text.isdigit() and len(goal_text) <= 4:
-            goal = int(goal_text)
-        if goal is None or not profiles.MIN_CALORIES <= goal <= profiles.MAX_CALORIES:
-            errors.append(
-                f"Калории: целое число от {profiles.MIN_CALORIES} до {profiles.MAX_CALORIES}"
-            )
+    if goal and goal not in profiles.GOALS:
+        errors.append("Выберите цель из списка")
+    low, low_ok = parse_calories(calories_min)
+    high, high_ok = parse_calories(calories_max)
+    if not (low_ok and high_ok):
+        errors.append(
+            f"Калории: целое число от {profiles.MIN_CALORIES} до {profiles.MAX_CALORIES}"
+        )
+    elif profiles.calories_error(low, high):
+        errors.append(profiles.calories_error(low, high))
 
     if errors:
         entered = {
             "diet": diet, "allergies": chosen, "products": chosen_products,
             "budget_amount": budget_amount, "budget_period": budget_period,
-            "calorie_goal": calorie_goal,
+            "goal": goal, "calories_min": calories_min, "calories_max": calories_max,
         }
         return show_profile(request, user, {"settings": errors}, entered, status=422)
 
     # Порядок — как в списке, а не как прислал браузер
     ordered = [item for item in profiles.ALLERGIES if item in chosen]
     profiles.save_profile(
-        user["id"], diet, ordered, chosen_products, amount, budget_period, goal
+        user["id"], diet, ordered, chosen_products, amount, budget_period,
+        goal or None, low, high,
     )
     return redirect("/profile?saved=settings")
 
