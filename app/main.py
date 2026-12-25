@@ -14,6 +14,9 @@ from app import (
     api_purchases,
     auth,
     favorites,
+    price_history,
+    price_history_pages,
+    api_price_history,
     filters,
     menu_pages,
     photos,
@@ -103,6 +106,8 @@ app.include_router(purchase_pages.router)  # «Мои покупки» на са
 app.include_router(api_purchases.router)  # API: фактические покупки
 app.include_router(analytics_pages.router)  # «Аналитика» на сайте
 app.include_router(api_analytics.router)  # API: аналитика бюджета
+app.include_router(price_history_pages.router)  # «Цены продуктов» и страница продукта
+app.include_router(api_price_history.router)  # API: история цен
 
 
 # ---------- HTML-страницы (для человека) ----------
@@ -330,16 +335,27 @@ def api_list_products(
         Literal[tuple(sections.section_names())] | None,
         Query(description="Только продукты этого раздела; список разделов — GET /api/product-sections"),
     ] = None,
+    sort: Annotated[
+        Literal["name", "change_year", "change_month"],
+        Query(description="name — по алфавиту; change_year, change_month — сильнее подорожавшие сверху"),
+    ] = "name",
 ):
-    """Все продукты из рецептов по алфавиту, с общими ценами и разделом. Воды нет: она бесплатная.
+    """Все продукты из рецептов с общими ценами, разделом и изменением цены. Воды нет: она бесплатная.
 
     Цены нет — price, unit и price_date равны null, source — «неизвестна».
-    Свои цены пользователя — в GET /api/me/prices.
+    Свои цены пользователя — в GET /api/me/prices. История цены — GET /api/products/{product}/prices.
+    При сортировке по изменению продукты без истории — в конце.
     """
     price_list = prices.load_prices()
+    changes = {item["product"]: item for item in price_history.product_list(sort)}
     items = [
-        {**price_list.get(product, unknown_price(product)), "section": sections.section_of(product)}
-        for product in list_products()
+        {
+            **price_list.get(product, unknown_price(product)),
+            "section": sections.section_of(product),
+            "change_month_percent": changes[product]["change_month_percent"],
+            "change_year_percent": changes[product]["change_year_percent"],
+        }
+        for product in changes  # уже в нужном порядке
     ]
     if section is not None:
         items = [item for item in items if item["section"] == section]

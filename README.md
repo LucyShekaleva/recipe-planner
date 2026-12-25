@@ -72,6 +72,9 @@ recipe-planner/
 │   ├── analytics.py      аналитика бюджета: план, приготовлено, куплено, подсказки, график
 │   ├── analytics_pages.py страница «Аналитика»
 │   ├── api_analytics.py  ручка API: аналитика
+│   ├── price_history.py  динамика цен: история, изменение за месяц и год, график
+│   ├── price_history_pages.py страницы «Цены продуктов» и продукта
+│   ├── api_price_history.py  ручка API: история цен продукта
 │   ├── sections.py       разделы продуктов, как в магазине
 │   ├── filters.py        фильтры и сортировка рецептов
 │   ├── allergens.py      какие аллергены в продуктах
@@ -96,9 +99,12 @@ recipe-planner/
 ├── data/
 │   ├── recipes.json      начальные рецепты
 │   ├── prices.json       цены продуктов Росстата; чего нет — цена неизвестна
+│   ├── price_history.json  история цен Росстата по неделям с 2022 года
 │   ├── product_sections.json  какой продукт в каком разделе магазина
 │   └── recipes.db        база; создаётся сама, в git не хранится
 ├── docs/                 документация
+├── scripts/
+│   └── load_price_history.py  скачать историю цен заново
 ├── pytest.ini            настройки pytest
 └── requirements.txt      список библиотек с версиями
 ```

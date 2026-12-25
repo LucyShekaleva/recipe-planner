@@ -223,6 +223,12 @@ class Product(BaseModel):
     )
     price_date: date | None
     source: Literal["Росстат", "неизвестна"] = Field(examples=["Росстат"])
+    change_month_percent: float | None = Field(
+        description="На сколько процентов цена выше, чем месяц назад; null — истории нет", examples=[3.3]
+    )
+    change_year_percent: float | None = Field(
+        description="На сколько процентов цена выше, чем год назад; null — истории нет", examples=[21.7]
+    )
 
 
 class ProductList(BaseModel):
@@ -593,7 +599,7 @@ class AnalyticsHint(BaseModel):
 class PricierProduct(BaseModel):
     product: str = Field(examples=["картофель"])
     unit_price: float = Field(description="Цена в покупке за price_unit", examples=[65])
-    common_price: float = Field(description="Обычная цена: Росстат или своя", examples=[52.02])
+    common_price: float = Field(description="Цена Росстата в той же единице", examples=[52.02])
     price_unit: Literal["кг", "л", "шт"] = Field(examples=["кг"])
     difference_percent: int = Field(examples=[25])
 
@@ -631,3 +637,43 @@ class Analytics(BaseModel):
     )
     top_products: list[TopProduct] = Field(description="До 10 продуктов, на которые ушло больше всего денег")
     calories: CalorieDays | None = Field(description="null — рамки калорий не заданы")
+
+
+# ---------- Динамика цен (ТЗ 4.14) ----------
+
+class PricePoint(BaseModel):
+    date: datetime.date = Field(examples=["2026-12-14"])
+    price: float = Field(description="Рублей за unit", examples=[52.02])
+
+
+class OwnPriceShort(BaseModel):
+    price: float = Field(examples=[150])
+    unit: Literal["кг", "л", "шт"] = Field(examples=["кг"])
+    price_date: datetime.date = Field(examples=["2026-12-25"])
+    source: Literal["введена", "покупка"] = Field(examples=["введена"])
+
+
+class ProductPrices(BaseModel):
+    """Ответ GET /api/products/{product}/prices."""
+
+    product: str = Field(examples=["картофель"])
+    section: str = Field(examples=["Овощи и грибы"])
+    source: Literal["Росстат", "неизвестна"] = Field(examples=["Росстат"])
+    price: float | None = Field(description="Цена сейчас; null — у Росстата цены нет", examples=[52.02])
+    unit: Literal["кг", "л", "шт"] | None = Field(
+        description="За что цены в prices и my_purchases", examples=["кг"]
+    )
+    price_date: datetime.date | None = Field(examples=["2026-12-14"])
+    change_month_percent: float | None = Field(examples=[3.3])
+    change_year_percent: float | None = Field(examples=[21.7])
+    history_from: datetime.date | None = Field(description="С какой даты есть история", examples=["2022-01-10"])
+    period: Literal["год", "всё"] = Field(examples=["год"])
+    prices: list[PricePoint] = Field(description="Цена Росстата по неделям за period, старые сначала")
+    own_price: OwnPriceShort | None = Field(description="Своя цена; только с токеном и для продукта без цены Росстата")
+    my_purchases: list[PricePoint] = Field(
+        description="Мои покупки этого продукта, цена переведена в unit; только с токеном"
+    )
+    purchases_skipped: int = Field(
+        description="Сколько покупок не перевести в unit (купили штуками, а вес штуки неизвестен)",
+        examples=[0],
+    )

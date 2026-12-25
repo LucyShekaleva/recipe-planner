@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.product | capitalize }}: цена — Вкусно и экономно{% endblock %}
+
+{% macro change(value) %}<span class="{{ 'price-up' if value and value > 0 else ('price-down' if value and value < 0 else '') }}">{{ value | percent }}</span>{% endmacro %}
+
+{% block content %}
+    <p><a href="/products">← Все цены</a></p>
+    <h1>{{ page.product | capitalize }}</h1>
+    <p class="hint">{{ page.section }}</p>
+
+    {% if page.price is none %}
+    <p data-testid="no-history">У Росстата цены на этот продукт нет, поэтому графика нет.</p>
+    {% if page.own_price %}
+    <p data-testid="own-price">Ваша цена: <strong>{{ page.own_price.price | price }}</strong> за {{ page.own_price.unit }}
+        ({{ page.own_price.source }} {{ page.own_price.price_date.strftime("%d.%m.%Y") }}). <a href="/prices#{{ page.product | price_anchor }}">Изменить</a></p>
+    {% elif site_user %}
+    <p>Укажите свою цену в разделе <a href="/prices#{{ page.product | price_anchor }}">Мои цены</a> — она будет учитываться в расчётах.</p>
+    {% else %}
+    <p><a href="/login">Войдите</a>, чтобы указать свою цену.</p>
+    {% endif %}
+    {% if page.my_purchases %}
+    <h2>Мои покупки</h2>
+    <ul>{% for item in page.my_purchases | reverse %}<li>{{ item.date.strftime("%d.%m.%Y") }} — {{ item.price | price }} за {{ page.unit }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% else %}
+
+    <div class="price-stats" data-testid="price-stats">
+        <div><span class="hint">Сейчас</span><strong>{{ page.price | price }}</strong><span class="hint">за {{ page.unit }}, {{ page.price_date.strftime("%d.%m.%Y") }}</span></div>
+        <div><span class="hint">За месяц</span><strong>{{ change(page.change_month_percent) }}</strong></div>
+        <div><span class="hint">За год</span><strong>{{ change(page.change_year_percent) }}</strong></div>
+        {% if page.low and page.high %}
+        <div><span class="hint">Мин. и макс. {{ "за год" if page.period == "год" else "за всё время" }}</span>
+            <strong class="price-range">{{ page.low[1] | price }} – {{ page.high[1] | price }}</strong>
+            <span class="hint">мин. {{ page.low[0].strftime("%d.%m.%y") }}, макс. {{ page.high[0].strftime("%d.%m.%y") }}</span></div>
+        {% endif %}
+    </div>
+
+    <nav class="meal-tabs" aria-label="Период графика">
+        {% for value, title in [("год", "Год"), ("всё", "Всё время, с " ~ page.history_from.year)] %}
+        {% if page.period == value %}<strong aria-current="page">{{ title }}</strong>
+        {% else %}<a href="/products/{{ page.product }}?period={{ value }}">{{ title }}</a>{% endif %}
+        {% endfor %}
+    </nav>
+
+    {% if chart %}
+    <figure class="analytics-chart viz-root" data-testid="price-chart">
+        <ul class="chart-legend">
+            <li><span class="swatch-line"></span>Цена Росстата за {{ page.unit }}</li>
+            {% if chart.purchases %}<li><span class="swatch-dot"></span>Мои покупки</li>{% endif %}
+        </ul>
+        <div class="chart-scroll">
+            <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
+                 aria-label="Цена: {{ page.product }} по неделям, от {{ page.low[1] | price }} до {{ page.high[1] | price }}. Цены по месяцам — в таблице ниже.">
+                {% for tick in chart.ticks %}
+                <line class="grid" x1="{{ chart.left }}" x2="{{ chart.width - chart.right }}" y1="{{ tick.y }}" y2="{{ tick.y }}"></line>
+                <text class="axis" x="{{ chart.left - 6 }}" y="{{ tick.y + 4 }}" text-anchor="end">{{ tick.value | price }}</text>
+                {% endfor %}
+                {% for label in chart.x_labels %}
+                <text class="axis" x="{{ label.x }}" y="{{ chart.base + 18 }}" text-anchor="middle">{{ label.label }}</text>
+                {% endfor %}
+                <polygon class="price-area" points="{{ chart.area }}"></polygon>
+                <polyline class="price-line" points="{{ chart.line }}"></polyline>
+                <circle class="price-last" cx="{{ chart.last.x }}" cy="{{ chart.last.y }}" r="4"></circle>
+                {% for week in chart.hover %}
+                <g class="hover-week">
+                    <rect class="hit" x="{{ week.x }}" y="{{ chart.top }}" width="{{ week.width }}" height="{{ chart.base - chart.top }}"></rect>
+                    <line class="hover-rule" x1="{{ week.dot_x }}" x2="{{ week.dot_x }}" y1="{{ chart.top }}" y2="{{ chart.base }}"></line>
+                    <circle class="hover-dot" cx="{{ week.dot_x }}" cy="{{ week.dot_y }}" r="4"></circle>
+                    <title>{{ week.day.strftime("%d.%m.%Y") }}: {{ week.price | price }} за {{ page.unit }}</title>
+                </g>
+                {% endfor %}
+                {% for dot in chart.purchases %}
+                <circle class="purchase-dot" cx="{{ dot.x }}" cy="{{ dot.y }}" r="5"><title>Моя покупка {{ dot.date.strftime("%d.%m.%Y") }}: {{ dot.price | price }} за {{ page.unit }}</title></circle>
+                {% endfor %}
+                <line class="baseline" x1="{{ chart.left }}" x2="{{ chart.width - chart.right }}" y1="{{ chart.base }}" y2="{{ chart.base }}"></line>
+            </svg>
+        </div>
+    </figure>
+    <script>
+        document.querySelectorAll(".chart-scroll").forEach((box) => { box.scrollLeft = box.scrollWidth; });
+    </script>
+    {% endif %}
+
+    {% if page.purchases_skipped %}
+    <p class="hint">Покупок не на графике: {{ page.purchases_skipped }} — они в штуках, а вес штуки неизвестен.</p>
+    {% endif %}
+    {% if site_user and not page.my_purchases and not page.purchases_skipped %}
+    <p class="hint">Запишите покупку в разделе <a href="/purchases">Мои покупки</a> — она появится на графике точкой, и будет видно, дороже или дешевле среднего вы покупаете.</p>
+    {% endif %}
+
+    <details class="price-table">
+        <summary>Цены по месяцам</summary>
+        <table class="spending" data-testid="price-table">
+            <thead><tr><th>Неделя</th><th>Цена за {{ page.unit }}</th></tr></thead>
+            <tbody>
+                {% for row in table %}<tr><td>{{ row.date.strftime("%d.%m.%Y") }}</td><td>{{ row.price | price }}</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </details>
+    <p class="hint">Росстат, средние цены по России, первая неделя каждого месяца.</p>
+    {% endif %}
+{% endblock %}

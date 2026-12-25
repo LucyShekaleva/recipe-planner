@@ -15,6 +15,7 @@ DATA_DIR = Path(__file__).parent.parent / "data"
 DB_FILE = DATA_DIR / "recipes.db"
 SEED_FILE = DATA_DIR / "recipes.json"  # начальные данные
 PRICES_FILE = DATA_DIR / "prices.json"  # цены продуктов
+HISTORY_FILE = DATA_DIR / "price_history.json"  # история цен Росстата по неделям
 
 # Продукт есть в рецепте, а цены в файле нет — цена неизвестна (ТЗ 3.2):
 # пользователь может указать свою, она в таблице user_prices.
@@ -162,6 +163,15 @@ CREATE TABLE IF NOT EXISTS prices (
     source         TEXT    NOT NULL
 );
 
+-- История общих цен (ТЗ 3.3): цена Росстата на каждую неделю. Текущая — последняя по дате,
+-- она же в prices. Заполняется из data/price_history.json; покупок пользователей здесь нет.
+CREATE TABLE IF NOT EXISTS price_history (
+    product    TEXT    NOT NULL,  -- маленькими буквами, как в prices
+    price_date TEXT    NOT NULL,  -- 2026-12-14
+    price      NUMERIC NOT NULL CHECK (price >= 0),  -- рублей за unit из prices
+    PRIMARY KEY (product, price_date)
+);
+
 -- Свои цены пользователя для продуктов, у которых общей цены нет (ТЗ 4.12).
 -- source: «введена» — вручную, «покупка» — из последней покупки.
 CREATE TABLE IF NOT EXISTS user_prices (
@@ -243,7 +253,35 @@ def connect():
     sync_recipes(connection)
     sync_meals(connection)
     sync_prices(connection)
+    if DB_FILE not in _history_synced:
+        sync_price_history(connection)
+        _history_synced.add(DB_FILE)
     return connection
+
+
+_history_synced = set()  # в какие базы история уже перенесена за этот запуск сервера
+
+
+def sync_price_history(connection):
+    """Делает таблицу истории цен такой же, как data/price_history.json.
+
+    Строк тысячи, поэтому сравниваем один раз за запуск: сколько строк и последняя дата.
+    """
+    products = read_json(HISTORY_FILE)["products"]
+    rows = [
+        (product, day, price)
+        for product, data in products.items()
+        for day, price in data["prices"]
+    ]
+    saved = connection.execute(
+        "SELECT COUNT(*), MAX(price_date), ROUND(SUM(price), 3) FROM price_history"
+    ).fetchone()
+    expected = (len(rows), max((row[1] for row in rows), default=None),
+                round(sum(row[2] for row in rows), 3) if rows else None)
+    if tuple(saved) != expected:
+        with connection:
+            connection.execute("DELETE FROM price_history")
+            connection.executemany("INSERT INTO price_history VALUES (?, ?, ?)", rows)
 
 
 def migrate_calorie_goals(connection):

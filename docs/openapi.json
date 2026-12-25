@@ -1698,6 +1698,80 @@
         }
       }
     },
+    "/api/products/{product}/prices": {
+      "get": {
+        "tags": [
+          "Продукты"
+        ],
+        "summary": "Api Product Prices",
+        "description": "Цена Росстата по неделям, изменение за месяц и за год.\n\nС токеном — ещё мои покупки этого продукта (my_purchases) и своя цена (own_price).\nУ продукта без цены Росстата prices пустой: истории нет.",
+        "operationId": "api_product_prices_api_products__product__prices_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "год",
+                "всё"
+              ],
+              "type": "string",
+              "description": "год — последние 365 дней; всё — вся история с 2022 года",
+              "default": "год",
+              "title": "Period"
+            },
+            "description": "год — последние 365 дней; всё — вся история с 2022 года"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPrices"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Такого продукта нет в рецептах",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes": {
       "get": {
         "tags": [
@@ -2030,7 +2104,7 @@
           "Продукты"
         ],
         "summary": "Api List Products",
-        "description": "Все продукты из рецептов по алфавиту, с общими ценами и разделом. Воды нет: она бесплатная.\n\nЦены нет — price, unit и price_date равны null, source — «неизвестна».\nСвои цены пользователя — в GET /api/me/prices.",
+        "description": "Все продукты из рецептов с общими ценами, разделом и изменением цены. Воды нет: она бесплатная.\n\nЦены нет — price, unit и price_date равны null, source — «неизвестна».\nСвои цены пользователя — в GET /api/me/prices. История цены — GET /api/products/{product}/prices.\nПри сортировке по изменению продукты без истории — в конце.",
         "operationId": "api_list_products_api_products_get",
         "parameters": [
           {
@@ -2062,6 +2136,23 @@
               "title": "Section"
             },
             "description": "Только продукты этого раздела; список разделов — GET /api/product-sections"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "change_year",
+                "change_month"
+              ],
+              "type": "string",
+              "description": "name — по алфавиту; change_year, change_month — сильнее подорожавшие сверху",
+              "default": "name",
+              "title": "Sort"
+            },
+            "description": "name — по алфавиту; change_year, change_month — сильнее подорожавшие сверху"
           }
         ],
         "responses": {
@@ -4324,6 +4415,56 @@
         "title": "OwnPriceList",
         "description": "Ответ GET /api/me/prices."
       },
+      "OwnPriceShort": {
+        "properties": {
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "examples": [
+              150
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "кг",
+              "л",
+              "шт"
+            ],
+            "title": "Unit",
+            "examples": [
+              "кг"
+            ]
+          },
+          "price_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Price Date",
+            "examples": [
+              "2026-12-25"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "введена",
+              "покупка"
+            ],
+            "title": "Source",
+            "examples": [
+              "введена"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "unit",
+          "price_date",
+          "source"
+        ],
+        "title": "OwnPriceShort"
+      },
       "PhotoInfo": {
         "properties": {
           "recipe_id": {
@@ -4386,6 +4527,32 @@
         "title": "PhotoInfo",
         "description": "Ответ на загрузку фото."
       },
+      "PricePoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "examples": [
+              "2026-12-14"
+            ]
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Рублей за unit",
+            "examples": [
+              52.02
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "price"
+        ],
+        "title": "PricePoint"
+      },
       "PricierProduct": {
         "properties": {
           "product": {
@@ -4406,7 +4573,7 @@
           "common_price": {
             "type": "number",
             "title": "Common Price",
-            "description": "Обычная цена: Росстат или своя",
+            "description": "Цена Росстата в той же единице",
             "examples": [
               52.02
             ]
@@ -4526,6 +4693,36 @@
             "examples": [
               "Росстат"
             ]
+          },
+          "change_month_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Month Percent",
+            "description": "На сколько процентов цена выше, чем месяц назад; null — истории нет",
+            "examples": [
+              3.3
+            ]
+          },
+          "change_year_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Year Percent",
+            "description": "На сколько процентов цена выше, чем год назад; null — истории нет",
+            "examples": [
+              21.7
+            ]
           }
         },
         "type": "object",
@@ -4536,7 +4733,9 @@
           "unit",
           "piece_weight_g",
           "price_date",
-          "source"
+          "source",
+          "change_month_percent",
+          "change_year_percent"
         ],
         "title": "Product",
         "description": "Продукт и его цена."
@@ -4595,6 +4794,194 @@
         ],
         "title": "ProductList",
         "description": "Ответ GET /api/products."
+      },
+      "ProductPrices": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "картофель"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "examples": [
+              "Овощи и грибы"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Росстат",
+              "неизвестна"
+            ],
+            "title": "Source",
+            "examples": [
+              "Росстат"
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Цена сейчас; null — у Росстата цены нет",
+            "examples": [
+              52.02
+            ]
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "кг",
+                  "л",
+                  "шт"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit",
+            "description": "За что цены в prices и my_purchases",
+            "examples": [
+              "кг"
+            ]
+          },
+          "price_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Date",
+            "examples": [
+              "2026-12-14"
+            ]
+          },
+          "change_month_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Month Percent",
+            "examples": [
+              3.3
+            ]
+          },
+          "change_year_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Year Percent",
+            "examples": [
+              21.7
+            ]
+          },
+          "history_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History From",
+            "description": "С какой даты есть история",
+            "examples": [
+              "2022-01-10"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "год",
+              "всё"
+            ],
+            "title": "Period",
+            "examples": [
+              "год"
+            ]
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            },
+            "type": "array",
+            "title": "Prices",
+            "description": "Цена Росстата по неделям за period, старые сначала"
+          },
+          "own_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnPriceShort"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Своя цена; только с токеном и для продукта без цены Росстата"
+          },
+          "my_purchases": {
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            },
+            "type": "array",
+            "title": "My Purchases",
+            "description": "Мои покупки этого продукта, цена переведена в unit; только с токеном"
+          },
+          "purchases_skipped": {
+            "type": "integer",
+            "title": "Purchases Skipped",
+            "description": "Сколько покупок не перевести в unit (купили штуками, а вес штуки неизвестен)",
+            "examples": [
+              0
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "section",
+          "source",
+          "price",
+          "unit",
+          "price_date",
+          "change_month_percent",
+          "change_year_percent",
+          "history_from",
+          "period",
+          "prices",
+          "own_price",
+          "my_purchases",
+          "purchases_skipped"
+        ],
+        "title": "ProductPrices",
+        "description": "Ответ GET /api/products/{product}/prices."
       },
       "ProductSection": {
         "properties": {
