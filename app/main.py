@@ -6,6 +6,8 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response
 
 from app import (
     account_pages,
+    analytics_pages,
+    api_analytics,
     api_menu,
     api_planning,
     api_prices,
@@ -99,6 +101,8 @@ app.include_router(price_pages.router)  # «Мои цены» на сайте
 app.include_router(api_prices.router)  # API: свои цены
 app.include_router(purchase_pages.router)  # «Мои покупки» на сайте
 app.include_router(api_purchases.router)  # API: фактические покупки
+app.include_router(analytics_pages.router)  # «Аналитика» на сайте
+app.include_router(api_analytics.router)  # API: аналитика бюджета
 
 
 # ---------- HTML-страницы (для человека) ----------

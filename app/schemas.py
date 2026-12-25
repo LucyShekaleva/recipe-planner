@@ -560,3 +560,74 @@ class PurchaseList(BaseModel):
 
     total: int = Field(examples=[1])
     items: list[Purchase]
+
+
+# ---------- Аналитика бюджета (ТЗ 4.13) ----------
+
+class AnalyticsPeriod(BaseModel):
+    """Одна неделя или один месяц. Суммы — в целых рублях."""
+
+    start: date = Field(description="Первый день: понедельник или 1-е число", examples=["2026-12-21"])
+    end: date = Field(description="Последний день", examples=["2026-12-27"])
+    label: str = Field(description="Короткая подпись для графика", examples=["21.12"])
+    title: str = Field(description="Название для таблицы", examples=["21–27 декабря"])
+    current: bool = Field(description="Период ещё идёт", examples=[True])
+    plan: int = Field(description="Стоимость меню на эти дни", examples=[1450])
+    cooked: int = Field(description="Приготовлено (кнопка «Приготовила»)", examples=[980])
+    bought: int = Field(description="Куплено (Мои покупки)", examples=[1630])
+    budget: int | None = Field(
+        description="Бюджет; у прошлой недели — тот, с которым составляли её меню. null — не задан",
+        examples=[1500],
+    )
+    fact: int | None = Field(description="С чем сравниваем бюджет: куплено, а без покупок — приготовлено", examples=[1630])
+    fact_source: Literal["куплено", "приготовлено"] | None = Field(examples=["куплено"])
+    deviation: int | None = Field(description="fact − budget; больше нуля — бюджет превышен", examples=[130])
+    deviation_percent: int | None = Field(description="Отклонение в процентах от бюджета", examples=[9])
+
+
+class AnalyticsHint(BaseModel):
+    kind: Literal["бюджет мал", "бюджет велик", "дороже обычного", "калорий много", "калорий мало"]
+    text: str = Field(examples=["Последний месяц вы тратите в среднем на 250 ₽ в неделю больше бюджета. Увеличьте бюджет или выбирайте блюда подешевле."])
+
+
+class PricierProduct(BaseModel):
+    product: str = Field(examples=["картофель"])
+    unit_price: float = Field(description="Цена в покупке за price_unit", examples=[65])
+    common_price: float = Field(description="Обычная цена: Росстат или своя", examples=[52.02])
+    price_unit: Literal["кг", "л", "шт"] = Field(examples=["кг"])
+    difference_percent: int = Field(examples=[25])
+
+
+class TopProduct(BaseModel):
+    product: str = Field(examples=["говядина"])
+    paid: int = Field(description="Потрачено за период, ₽", examples=[1200])
+    purchases: int = Field(description="Сколько раз покупали", examples=[2])
+    share_percent: int = Field(description="Доля от всех покупок за период", examples=[31])
+
+
+class CalorieDays(BaseModel):
+    """Дни меню относительно рамок калорий из профиля."""
+
+    goal: Literal["худею", "держу вес", "набираю"] | None = Field(examples=["худею"])
+    calories_min: int | None = Field(examples=[1500])
+    calories_max: int | None = Field(examples=[1900])
+    days: int = Field(description="Дней с меню", examples=[14])
+    in_range: int = Field(examples=[11])
+    below: int = Field(examples=[1])
+    above: int = Field(examples=[2])
+
+
+class Analytics(BaseModel):
+    """Ответ GET /api/analytics."""
+
+    period: Literal["неделя", "месяц"]
+    first_day: date = Field(examples=["2026-10-05"])
+    last_day: date = Field(examples=["2026-12-27"])
+    budget_set: bool = Field(description="Задан ли бюджет в профиле", examples=[True])
+    periods: list[AnalyticsPeriod] = Field(description="Старые сначала; последний — текущий")
+    hints: list[AnalyticsHint]
+    pricier_products: list[PricierProduct] = Field(
+        description="Покупки дороже обычной цены больше чем на 15 %, до 5 продуктов"
+    )
+    top_products: list[TopProduct] = Field(description="До 10 продуктов, на которые ушло больше всего денег")
+    calories: CalorieDays | None = Field(description="null — рамки калорий не заданы")

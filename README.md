@@ -69,6 +69,9 @@ recipe-planner/
 │   ├── purchases.py      фактические покупки и цена из них
 │   ├── purchase_pages.py страница «Мои покупки»
 │   ├── api_purchases.py  ручки API: покупки
+│   ├── analytics.py      аналитика бюджета: план, приготовлено, куплено, подсказки, график
+│   ├── analytics_pages.py страница «Аналитика»
+│   ├── api_analytics.py  ручка API: аналитика
 │   ├── sections.py       разделы продуктов, как в магазине
 │   ├── filters.py        фильтры и сортировка рецептов
 │   ├── allergens.py      какие аллергены в продуктах
