@@ -66,6 +66,9 @@ recipe-planner/
 │   ├── own_prices.py     свои цены для продуктов без цены Росстата
 │   ├── price_pages.py    страница «Мои цены»
 │   ├── api_prices.py     ручки API: свои цены
+│   ├── purchases.py      фактические покупки и цена из них
+│   ├── purchase_pages.py страница «Мои покупки»
+│   ├── api_purchases.py  ручки API: покупки
 │   ├── sections.py       разделы продуктов, как в магазине
 │   ├── filters.py        фильтры и сортировка рецептов
 │   ├── allergens.py      какие аллергены в продуктах

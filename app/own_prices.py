@@ -93,14 +93,20 @@ def check(product, price, unit, piece_weight_g):
     return None
 
 
-def save_price(user_id, product, price, unit, piece_weight_g=None, source="введена"):
-    """Сохраняет свою цену, прежняя заменяется. Проверять заранее — через check()."""
+def save_price(
+    user_id, product, price, unit, piece_weight_g=None, source="введена", price_date=None
+):
+    """Сохраняет свою цену, прежняя заменяется. Проверять заранее — через check().
+
+    price_date — на какую дату цена; не указана — сегодня.
+    """
     with closing(db.connect()) as connection, connection:
         connection.execute(
             "INSERT OR REPLACE INTO user_prices"
             " (user_id, product, price, unit, piece_weight_g, price_date, source)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (user_id, product, price, unit, piece_weight_g, date.today().isoformat(), source),
+            (user_id, product, price, unit, piece_weight_g,
+             (price_date or date.today()).isoformat(), source),
         )
 
 

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_icons.html" import trash_icon %}
+
+{% block title %}Мои покупки — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>Мои покупки</h1>
+    <p class="hint">Записывать покупки необязательно. Из каждой сайт посчитает цену за кг, л или штуку и сравнит её с ценой Росстата. Если у продукта цены Росстата нет, цена из последней покупки станет вашей ценой и будет учитываться в расчётах (<a href="/prices">Мои цены</a>).</p>
+
+    <h2>{{ "Изменить покупку" if form.id else "Записать покупку" }}</h2>
+    {% if error %}
+    <p class="over-budget" role="alert" data-testid="purchase-error">{{ error }}</p>
+    {% endif %}
+    <form method="post" action="/purchases" class="purchase-form" data-testid="purchase-form">
+        {% if form.id %}<input type="hidden" name="purchase_id" value="{{ form.id }}">{% endif %}
+        <div class="form-row">
+            <label class="field">
+                <span>Дата</span>
+                <input type="date" name="bought_on" value="{{ form.bought_on }}" max="{{ today }}" required>
+            </label>
+            <label class="field field-wide">
+                <span>Продукт</span>
+                <input type="text" name="product" value="{{ form.product or '' }}" list="all-products" required maxlength="100" autocomplete="off">
+            </label>
+        </div>
+        <datalist id="all-products">
+            {% for item in all_products %}<option value="{{ item }}">{% endfor %}
+        </datalist>
+        <div class="form-row">
+            <div class="field">
+                <label for="purchase-amount">Сколько</label>
+                <div class="amount-unit">
+                    <input type="text" id="purchase-amount" name="amount" inputmode="decimal" value="{{ form.amount or '' }}" required>
+                    <select name="unit" aria-label="Единица">
+                        {% for item in units %}
+                        <option value="{{ item }}"{% if item == form.unit %} selected{% endif %}>{{ item }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <label class="field">
+                <span>Заплатили, ₽</span>
+                <input type="text" name="paid" inputmode="decimal" value="{{ form.paid or '' }}" required>
+            </label>
+            <div class="field field-actions">
+                <button type="submit">{{ "Сохранить" if form.id else "Записать" }}</button>
+                {% if form.id %}<a href="/purchases">Отмена</a>{% endif %}
+            </div>
+        </div>
+    </form>
+
+    <h2>Последние покупки</h2>
+    {% if purchases %}
+    <table class="spending" data-testid="purchases">
+        <thead>
+            <tr><th>Дата</th><th>Продукт</th><th>Сколько</th><th>Заплатили</th><th>Цена</th><th>Росстат</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for item in purchases %}
+            <tr data-testid="purchase">
+                <td>{{ item.bought_on.strftime("%d.%m.%Y") }}</td>
+                <td>{{ item.product }}</td>
+                <td>{{ ("%g" | format(item.amount)).replace(".", ",") }} {{ item.unit }}</td>
+                <td>{{ item.paid | rubles }}</td>
+                <td>{{ item.unit_price | rubles }} за {{ item.price_unit }}</td>
+                <td>
+                    {% if item.common_price is not none %}
+                    {{ item.common_price | rubles }}
+                    <span{% if item.difference_percent > 0 %} class="over-budget"{% endif %} data-testid="difference">{{ "%+d" | format(item.difference_percent) }}%</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    <div class="row-actions">
+                        <a href="/purchases?edit={{ item.id }}" aria-label="Изменить: {{ item.product }}, {{ item.bought_on.strftime('%d.%m.%Y') }}">Изменить</a>
+                        <form method="post" action="/purchases/{{ item.id }}/delete" onsubmit="return confirm('Удалить покупку?')">
+                            <button type="submit" class="icon-button" aria-label="Удалить: {{ item.product }}, {{ item.bought_on.strftime('%d.%m.%Y') }}" title="Удалить">{{ trash_icon() }}</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p data-testid="no-purchases">Покупок пока нет.</p>
+    {% endif %}
+{% endblock %}

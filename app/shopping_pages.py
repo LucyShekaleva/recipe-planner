@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, HTTPException, Request
 
-from app import shopping
+from app import purchases, shopping
 from app.account_pages import redirect
 from app.profiles import BUDGET_PERIODS, get_profile
 from app.recipes import MAX_SERVINGS, MIN_SERVINGS, get_recipe
@@ -45,7 +45,10 @@ def shopping_page(request: Request):
     if user is None:
         return redirect("/login")
     return templates.TemplateResponse(
-        request, "shopping.html", user_list(user), headers={"Cache-Control": "no-store"}
+        request,
+        "shopping.html",
+        {**user_list(user), "purchase_units": purchases.UNITS},
+        headers={"Cache-Control": "no-store"},
     )
 
 

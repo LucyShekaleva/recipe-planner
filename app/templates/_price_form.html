@@ -1,18 +1,20 @@
 {# Форма своей цены. next — куда вернуться после сохранения. #}
-{% macro price_form(product, unit, units, next="/prices", price="", piece_weight_g="", button="Сохранить") %}
+{% macro price_form(product, unit, units, next="/prices", price="", piece_weight_g="", button="Сохранить", error=none) %}
 <form method="post" action="/prices" class="price-form" data-testid="price-form">
+    {% if error %}<p class="over-budget" role="alert" data-testid="price-form-error">{{ error }}</p>{% endif %}
     <input type="hidden" name="product" value="{{ product }}">
     <input type="hidden" name="next" value="{{ next }}">
-    <input type="text" name="price" inputmode="decimal" required size="7" value="{{ price }}" placeholder="цена" aria-label="Цена: {{ product }}">
-    ₽ за
+    <input type="text" name="price" class="price-input" inputmode="decimal" required value="{{ price }}"{% if error %} autofocus{% endif %} placeholder="цена" aria-label="Цена: {{ product }}">
+    <span>₽ за</span>
     <select name="unit" aria-label="За что цена: {{ product }}">
         {% for item in units %}
-        <option value="{{ item }}"{% if item == unit %} selected{% endif %}>{{ "1 " ~ item }}</option>
+        <option value="{{ item }}"{% if item == unit %} selected{% endif %}>{{ "1 шт или упаковку" if item == "шт" else "1 " ~ item }}</option>
         {% endfor %}
     </select>
+    {# Указан вес — цена за эту штуку или упаковку. Скрипт в base.html стирает вес, когда выбирают кг или л #}
     <label class="piece-weight">
-        штука весит
-        <input type="text" name="piece_weight_g" inputmode="decimal" size="5" value="{{ piece_weight_g }}" aria-label="Вес штуки, г: {{ product }}"> г
+        или вес штуки/упаковки
+        <input type="text" name="piece_weight_g" class="weight-input" inputmode="decimal" value="{{ piece_weight_g }}" aria-label="Вес штуки/упаковки, г: {{ product }}"> г
     </label>
     <button type="submit">{{ button }}</button>
 </form>

@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% from "_price_form.html" import price_form, unknown_note %}
+{% from "_icons.html" import trash_icon %}
 
 {% block title %}Мои цены — Вкусно и экономно{% endblock %}
 
 {% block content %}
     <h1>Мои цены</h1>
-    <p class="hint">Здесь цены продуктов, которых нет у Росстата. Ваша цена видна только вам и учитывается во всех расчётах: стоимость рецептов, фильтр по бюджету, меню, список покупок. Вес штуки нужен, если цена за штуку, а в рецептах продукт в граммах.</p>
+    <p class="hint">Здесь цены продуктов, которых нет у Росстата. Ваша цена видна только вам и учитывается во всех расчётах: стоимость рецептов, фильтр по бюджету, меню, список покупок. Знаете цену упаковки и её вес — так и введите: «150 ₽, вес упаковки 120 г». Пересчитывать в цену за кг не нужно: если вес указан, цена считается за эту упаковку или штуку.</p>
 
     {% if error %}
-    <p class="over-budget" role="alert" data-testid="price-error">{{ error }}</p>
+    <p class="over-budget" role="alert" data-testid="price-error">{{ entered.product }}: {{ error }}. <a href="#{{ entered.product | price_anchor }}">К форме</a></p>
     {% endif %}
 
     <h2>Цена неизвестна</h2>
@@ -16,13 +17,14 @@
     <p>{{ unknown_note() }}</p>
     {% for group in without_price | by_section("product") %}
     <p class="product-section-title">{{ group.section }}</p>
-    <ul class="shopping-list" data-testid="without-price">
+    <ul class="price-list" data-testid="without-price">
         {% for item in group["items"] %}
         {% set again = entered.product == item.product %}
-        <li id="price-{{ item.product }}">
-            <span>{{ item.product }}</span>
+        <li class="price-item" id="{{ item.product | price_anchor }}">
+            <div class="price-item-head"><span class="price-item-name">{{ item.product }}</span></div>
             {{ price_form(item.product, entered.unit if again else item.unit, units,
-                          price=entered.price if again else "", piece_weight_g=entered.piece_weight_g if again else "") }}
+                          price=entered.price if again else "", piece_weight_g=entered.piece_weight_g if again else "",
+                          error=error if again else none) }}
         </li>
         {% endfor %}
     </ul>
@@ -33,32 +35,25 @@
 
     <h2>Мои цены</h2>
     {% if own %}
-    <table class="spending" data-testid="own-prices">
-        <thead>
-            <tr><th>Продукт</th><th>Цена</th><th>Откуда</th><th></th></tr>
-        </thead>
-        <tbody>
-            {% for item in own %}
-            {% set again = entered.product == item.product %}
-            <tr id="price-{{ item.product }}">
-                <td>{{ item.product }}<br><span class="hint">{{ item.section }}</span></td>
-                <td>
-                    {{ price_form(item.product, entered.unit if again else item.unit, units,
-                                  price=entered.price if again else (item.price | string).replace(".", ","),
-                                  piece_weight_g=entered.piece_weight_g if again else ((item.piece_weight_g | string).replace(".", ",") if item.piece_weight_g else ""),
-                                  button="Изменить") }}
-                </td>
-                <td>{{ item.source }}, {{ item.price_date.strftime("%d.%m.%Y") }}</td>
-                <td>
-                    <form method="post" action="/prices/delete">
-                        <input type="hidden" name="product" value="{{ item.product }}">
-                        <button type="submit" aria-label="Удалить цену: {{ item.product }}">Удалить</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <ul class="price-list" data-testid="own-prices">
+        {% for item in own %}
+        {% set again = entered.product == item.product %}
+        <li class="price-item" id="{{ item.product | price_anchor }}">
+            <div class="price-item-head">
+                <span class="price-item-name">{{ item.product }}</span>
+                <span class="hint">{{ item.section }} · {{ item.source }} {{ item.price_date.strftime("%d.%m.%Y") }}</span>
+                <form method="post" action="/prices/delete" class="price-item-delete">
+                    <input type="hidden" name="product" value="{{ item.product }}">
+                    <button type="submit" class="icon-button" aria-label="Удалить цену: {{ item.product }}" title="Удалить">{{ trash_icon() }}</button>
+                </form>
+            </div>
+            {{ price_form(item.product, entered.unit if again else item.unit, units,
+                          price=entered.price if again else (item.price | string).replace(".", ","),
+                          piece_weight_g=entered.piece_weight_g if again else ((item.piece_weight_g | string).replace(".", ",") if item.piece_weight_g else ""),
+                          button="Изменить", error=error if again else none) }}
+        </li>
+        {% endfor %}
+    </ul>
     {% else %}
     <p data-testid="no-own-prices">Своих цен пока нет.</p>
     {% endif %}

@@ -33,6 +33,11 @@ def format_rubles(value):
     return f"{round_half_up(value)} ₽"
 
 
+def price_anchor(product):
+    """Якорь продукта на странице «Мои цены»: «фарш говяжий» -> «price-фарш-говяжий»."""
+    return "price-" + product.strip().replace(" ", "-")
+
+
 MONTHS = [
     "января", "февраля", "марта", "апреля", "мая", "июня",
     "июля", "августа", "сентября", "октября", "ноября", "декабря",

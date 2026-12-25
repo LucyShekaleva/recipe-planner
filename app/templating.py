@@ -12,6 +12,7 @@ from app.formatting import (
     format_rubles,
     format_week,
     format_weekday,
+    price_anchor,
     servings_phrase,
 )
 
@@ -43,4 +44,5 @@ templates.env.filters["rubles"] = format_rubles
 templates.env.filters["servings_phrase"] = servings_phrase
 templates.env.filters["weekday"] = format_weekday
 templates.env.filters["by_section"] = by_section
+templates.env.filters["price_anchor"] = price_anchor
 templates.env.filters["week"] = format_week

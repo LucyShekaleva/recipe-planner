@@ -9,6 +9,7 @@ from app import (
     api_menu,
     api_planning,
     api_prices,
+    api_purchases,
     auth,
     favorites,
     filters,
@@ -17,6 +18,7 @@ from app import (
     price_pages,
     prices,
     profiles,
+    purchase_pages,
     own_prices,
     recipe_form_pages,
     sections,
@@ -95,6 +97,8 @@ app.include_router(api_planning.router)  # API: настройки, траты, 
 app.include_router(api_menu.router)  # API: меню на неделю
 app.include_router(price_pages.router)  # «Мои цены» на сайте
 app.include_router(api_prices.router)  # API: свои цены
+app.include_router(purchase_pages.router)  # «Мои покупки» на сайте
+app.include_router(api_purchases.router)  # API: фактические покупки
 
 
 # ---------- HTML-страницы (для человека) ----------

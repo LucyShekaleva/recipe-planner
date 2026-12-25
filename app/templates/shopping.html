@@ -17,18 +17,41 @@
                     <span>{{ item.product }} — {% for part in item.amounts %}{{ part.amount | amount(part.unit) }}{% if not loop.last %} и {% endif %}{% endfor %}</span>
                 </label>
                 {% if item.cost is none %}
-                <a class="ingredient-cost over-budget" href="/prices#price-{{ item.product }}">цена неизвестна</a>
+                <a class="ingredient-cost over-budget" href="/prices#{{ item.product | price_anchor }}">цена неизвестна</a>
                 {% else %}
                 <span class="ingredient-cost">{{ item.cost | rubles }}</span>
                 {% endif %}
+                {# Поля принадлежат отдельной форме ниже (атрибут form): формы нельзя вкладывать друг в друга #}
+                {% set buy = "buy-" ~ item.product.replace(" ", "-") %}
+                {% set part = item.amounts[0] %}
+                <details class="record-purchase" data-testid="record-purchase">
+                    <summary>Записать покупку</summary>
+                    <input form="{{ buy }}" type="text" name="amount" inputmode="decimal" size="5" required
+                           value="{{ ('%g' | format(part.amount | round(1))).replace('.', ',') }}" aria-label="Сколько купили: {{ item.product }}">
+                    <select form="{{ buy }}" name="unit" aria-label="Единица: {{ item.product }}">
+                        {% for unit in purchase_units %}
+                        <option value="{{ unit }}"{% if unit == part.unit %} selected{% endif %}>{{ unit }}</option>
+                        {% endfor %}
+                    </select>
+                    за <input form="{{ buy }}" type="text" name="paid" inputmode="decimal" size="6" required aria-label="Сколько заплатили: {{ item.product }}"> ₽
+                    <button form="{{ buy }}" type="submit">Записать</button>
+                </details>
             </li>
             {% endfor %}
         </ul>
         {% endfor %}
         <noscript><button type="submit">Сохранить отметки</button></noscript>
     </form>
+    {% for item in products %}
+    <form method="post" action="/purchases" id="buy-{{ item.product.replace(' ', '-') }}" hidden>
+        <input type="hidden" name="product" value="{{ item.product }}">
+        <input type="hidden" name="mark_bought" value="1">
+        <input type="hidden" name="next" value="/shopping">
+    </form>
+    {% endfor %}
+    <p class="hint">«Записать покупку» сохранит её в <a href="/purchases">Мои покупки</a> и отметит продукт купленным.</p>
     {% set from = "от " if unknown_prices else "" %}
-    <p class="cost" id="shopping-total" data-testid="shopping-total">Всего: {{ from }}{{ total | rubles }}, осталось купить на {{ from }}{{ left | rubles }}</p>
+    <p class="cost" id="shopping-total" data-testid="shopping-total">Всего: {{ from }}{{ total | rubles }}, осталось купить: {{ from }}{{ left | rubles }}</p>
     {% if unknown_prices %}
     <p class="hint" data-testid="unknown-prices">Нет цены: {{ unknown_prices | join(", ") }}. Укажите свою в разделе <a href="/prices">Мои цены</a>.</p>
     {% endif %}
@@ -72,7 +95,8 @@
         // Запросы идут по очереди, чтобы последняя отметка сохранилась последней.
         const form = document.getElementById("shopping-form");
         let queue = Promise.resolve();
-        form?.addEventListener("change", () => {
+        form?.addEventListener("change", (event) => {
+            if (event.target.form !== form) return;  // поля «Записать покупку» — из другой формы
             const body = new URLSearchParams(new FormData(form));
             queue = queue.then(async () => {
                 const response = await fetch(form.action, { method: "POST", body });

@@ -175,6 +175,17 @@ CREATE TABLE IF NOT EXISTS user_prices (
     PRIMARY KEY (user_id, product)
 );
 
+-- Фактические покупки (ТЗ 4.12): что купили, сколько и сколько заплатили.
+CREATE TABLE IF NOT EXISTS purchases (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    bought_on TEXT    NOT NULL,  -- дата: 2026-12-25
+    product   TEXT    NOT NULL,  -- маленькими буквами; может быть и не из рецептов
+    amount    NUMERIC NOT NULL CHECK (amount > 0),
+    unit      TEXT    NOT NULL CHECK (unit IN ('г', 'кг', 'мл', 'л', 'шт')),
+    paid      NUMERIC NOT NULL CHECK (paid > 0)  -- рублей за всю покупку
+);
+
 -- Настройки профиля. Строка появляется, когда пользователь впервые их сохранит.
 CREATE TABLE IF NOT EXISTS profiles (
     user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

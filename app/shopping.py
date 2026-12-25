@@ -54,6 +54,15 @@ def save_bought(user_id, products):
         )
 
 
+def mark_bought(user_id, product):
+    """Отмечает один продукт купленным, остальные отметки не трогает."""
+    with closing(db.connect()) as connection, connection:
+        connection.execute(
+            "INSERT OR IGNORE INTO shopping_bought (user_id, product) VALUES (?, ?)",
+            (user_id, product),
+        )
+
+
 def servings_in_list(user_id, recipe_id):
     """На сколько порций рецепт лежит в списке. Нет в списке — None."""
     with closing(db.connect()) as connection:

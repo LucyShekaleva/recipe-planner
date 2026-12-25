@@ -1338,6 +1338,301 @@
         }
       }
     },
+    "/api/purchases": {
+      "get": {
+        "tags": [
+          "Фактические покупки"
+        ],
+        "summary": "Api List Purchases",
+        "description": "Мои последние 100 покупок, новые сверху.",
+        "operationId": "api_list_purchases_api_purchases_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Фактические покупки"
+        ],
+        "summary": "Api Add Purchase",
+        "description": "Записать покупку. Если у продукта нет цены Росстата, его своя цена станет ценой из покупки.",
+        "operationId": "api_add_purchase_api_purchases_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Purchase"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/purchases/{purchase_id}": {
+      "get": {
+        "tags": [
+          "Фактические покупки"
+        ],
+        "summary": "Api Get Purchase",
+        "description": "Одна покупка.",
+        "operationId": "api_get_purchase_api_purchases__purchase_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purchase_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Purchase Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Purchase"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Покупки нет или она чужая",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Фактические покупки"
+        ],
+        "summary": "Api Update Purchase",
+        "description": "Изменить покупку целиком: нужны все поля, как в POST.",
+        "operationId": "api_update_purchase_api_purchases__purchase_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purchase_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Purchase Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Purchase"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Покупки нет или она чужая",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Фактические покупки"
+        ],
+        "summary": "Api Delete Purchase",
+        "description": "Удалить покупку. Своя цена, посчитанная из неё, остаётся.",
+        "operationId": "api_delete_purchase_api_purchases__purchase_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purchase_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Purchase Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Покупки нет или она чужая",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes": {
       "get": {
         "tags": [
@@ -3056,6 +3351,27 @@
               1010
             ]
           },
+          "unknown_prices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Prices",
+            "description": "Продукты без цены во всём меню: total_cost и left посчитаны без них",
+            "examples": [
+              [
+                "чечевица"
+              ]
+            ]
+          },
+          "unknown_price_dishes": {
+            "type": "integer",
+            "title": "Unknown Price Dishes",
+            "description": "Сколько блюд в меню с неполной стоимостью",
+            "examples": [
+              3
+            ]
+          },
           "calories_min": {
             "anyOf": [
               {
@@ -3096,6 +3412,8 @@
           "total_cost",
           "week_budget",
           "left",
+          "unknown_prices",
+          "unknown_price_dishes",
           "calories_min",
           "calories_max"
         ],
@@ -3829,6 +4147,229 @@
         ],
         "title": "ProductSectionList",
         "description": "Ответ GET /api/product-sections: разделы в том порядке, как идёшь по магазину."
+      },
+      "Purchase": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "bought_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Bought On",
+            "examples": [
+              "2026-12-25"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "картофель"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "examples": [
+              "Овощи и грибы"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "examples": [
+              2
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "г",
+              "кг",
+              "мл",
+              "л",
+              "шт"
+            ],
+            "title": "Unit"
+          },
+          "paid": {
+            "type": "number",
+            "title": "Paid",
+            "description": "₽ за всю покупку",
+            "examples": [
+              130
+            ]
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Unit Price",
+            "description": "Цена за price_unit, ₽",
+            "examples": [
+              65
+            ]
+          },
+          "price_unit": {
+            "type": "string",
+            "enum": [
+              "кг",
+              "л",
+              "шт"
+            ],
+            "title": "Price Unit",
+            "examples": [
+              "кг"
+            ]
+          },
+          "common_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Common Price",
+            "description": "Цена Росстата за price_unit; null — её нет или не перевести в эту единицу",
+            "examples": [
+              60
+            ]
+          },
+          "difference_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Percent",
+            "description": "На сколько процентов дороже общей цены; меньше нуля — дешевле",
+            "examples": [
+              8
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bought_on",
+          "product",
+          "section",
+          "amount",
+          "unit",
+          "paid",
+          "unit_price",
+          "price_unit",
+          "common_price",
+          "difference_percent"
+        ],
+        "title": "Purchase"
+      },
+      "PurchaseIn": {
+        "properties": {
+          "bought_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought On",
+            "description": "Дата покупки; не указана — сегодня. Будущая — 422",
+            "examples": [
+              "2026-12-25"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Product",
+            "description": "Продукт; можно и не из рецептов. Регистр не важен",
+            "examples": [
+              "картофель"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Сколько купили",
+            "examples": [
+              2
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "г",
+              "кг",
+              "мл",
+              "л",
+              "шт"
+            ],
+            "title": "Unit",
+            "examples": [
+              "кг"
+            ]
+          },
+          "paid": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Paid",
+            "description": "Сколько заплатили за всё, ₽",
+            "examples": [
+              130
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product",
+          "amount",
+          "unit",
+          "paid"
+        ],
+        "title": "PurchaseIn",
+        "description": "Тело POST /api/purchases и PUT /api/purchases/{id}."
+      },
+      "PurchaseList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "examples": [
+              1
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Purchase"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "PurchaseList",
+        "description": "Ответ GET /api/purchases."
       },
       "RecipeCard": {
         "properties": {
