@@ -17,8 +17,9 @@ ALLERGIES = [
 # Период бюджета -> сколько в нём дней
 BUDGET_PERIODS = {"день": 1, "неделя": 7, "месяц": 30}
 MAX_BUDGET = 1_000_000
-MIN_CALORIES = 1000  # норма калорий на день
+MIN_CALORIES = 1000  # рамки калорий на день
 MAX_CALORIES = 5000
+GOALS = ["худею", "держу вес", "набираю"]  # цель: только для текстов подсказок
 
 
 def get_profile(user_id):
@@ -34,8 +35,9 @@ def get_profile(user_id):
         products = connection.execute(
             "SELECT product FROM profile_products WHERE user_id = ? ORDER BY product", (user_id,)
         ).fetchall()
-        goal = connection.execute(
-            "SELECT calories FROM calorie_goals WHERE user_id = ?", (user_id,)
+        target = connection.execute(
+            "SELECT goal, calories_min, calories_max FROM calorie_targets WHERE user_id = ?",
+            (user_id,),
         ).fetchone()
     profile = (
         dict(row) if row
@@ -45,12 +47,23 @@ def get_profile(user_id):
         **profile,
         "allergies": [item["value"] for item in allergies],
         "products": [item["product"] for item in products],
-        "calorie_goal": goal["calories"] if goal else None,
+        **(dict(target) if target else NO_TARGET),
     }
 
 
+NO_TARGET = {"goal": None, "calories_min": None, "calories_max": None}
+
+
+def calories_error(calories_min, calories_max):
+    """Текст ошибки, если «от» больше «до», иначе None."""
+    if calories_min is not None and calories_max is not None and calories_min > calories_max:
+        return "Калории: «от» не может быть больше «до»"
+    return None
+
+
 def save_profile(
-    user_id, diet, allergies, products, budget_amount, budget_period, calorie_goal=None
+    user_id, diet, allergies, products, budget_amount, budget_period,
+    goal=None, calories_min=None, calories_max=None,
 ):
     """Сохраняет настройки целиком, прежние заменяются."""
     with closing(db.connect()) as connection, connection:
@@ -69,11 +82,12 @@ def save_profile(
             "INSERT INTO profile_products (user_id, product) VALUES (?, ?)",
             [(user_id, product) for product in products],
         )
-        connection.execute("DELETE FROM calorie_goals WHERE user_id = ?", (user_id,))
-        if calorie_goal is not None:
+        connection.execute("DELETE FROM calorie_targets WHERE user_id = ?", (user_id,))
+        if (goal, calories_min, calories_max) != (None, None, None):
             connection.execute(
-                "INSERT INTO calorie_goals (user_id, calories) VALUES (?, ?)",
-                (user_id, calorie_goal),
+                "INSERT INTO calorie_targets (user_id, goal, calories_min, calories_max)"
+                " VALUES (?, ?, ?, ?)",
+                (user_id, goal, calories_min, calories_max),
             )
 
 

@@ -79,12 +79,28 @@
             {% endif %}
         </fieldset>
         <fieldset>
-            <legend>Норма калорий на день</legend>
+            <legend>Калории на день</legend>
             <label>
-                <input type="number" name="calorie_goal" min="{{ min_calories }}" max="{{ max_calories }}" step="1"
-                       value="{{ profile.calorie_goal if profile.calorie_goal is not none else '' }}"> ккал
+                Цель
+                <select name="goal" data-testid="goal">
+                    <option value="">не выбрана</option>
+                    {% for item in goals %}
+                    <option value="{{ item }}"{% if item == profile.goal %} selected{% endif %}>{{ item }}</option>
+                    {% endfor %}
+                </select>
             </label>
-            <p class="hint">Если указать, в меню на неделю добавятся перекусы.</p>
+            <label>
+                от
+                <input type="number" name="calories_min" min="{{ min_calories }}" max="{{ max_calories }}" step="1"
+                       value="{{ profile.calories_min if profile.calories_min is not none else '' }}" data-testid="calories-min">
+            </label>
+            <label>
+                до
+                <input type="number" name="calories_max" min="{{ min_calories }}" max="{{ max_calories }}" step="1"
+                       value="{{ profile.calories_max if profile.calories_max is not none else '' }}" data-testid="calories-max"> ккал
+            </label>
+            <p class="hint">Можно указать одну границу. Если указано «от», в меню добавятся перекусы; если «до», меню не выйдет за эту границу.</p>
+            <p class="hint">Сайт не рассчитывает рамки сам: подходящие для вас лучше обсудить с врачом или диетологом.</p>
         </fieldset>
         <button type="submit">Сохранить</button>
     </form>

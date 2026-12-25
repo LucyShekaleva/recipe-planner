@@ -28,8 +28,8 @@
         <p class="over-budget">Бюджет на неделю {{ menu.week_budget }} ₽, не хватает <strong>{{ -menu.left }} ₽</strong></p>
         {% endif %}
     </div>
-    {% if not menu.calorie_goal %}
-    <p class="hint">Укажите в <a href="/profile">профиле</a> норму калорий, и сайт сам добавит перекусы.</p>
+    {% if menu.calories_min is none and menu.calories_max is none %}
+    <p class="hint">Укажите в <a href="/profile">профиле</a> рамки калорий на день: сайт добавит перекусы до нижней границы и не выйдет за верхнюю.</p>
     {% endif %}
     <form method="post" action="/menu/shopping" class="cook-form">
         <button type="submit">Добавить всё в список покупок</button>
@@ -72,7 +72,8 @@
             {% endfor %}
         </tbody>
     </table>
-    <p class="recipe-meta">За день: {{ day.cost | rubles }}, {{ day.calories_per_person }}{% if menu.calorie_goal %} из {{ menu.calorie_goal }}{% endif %} ккал на человека</p>
+    <p class="recipe-meta" data-testid="day-total">За день: {{ day.cost | rubles }}, {{ day.calories_per_person }} ккал на человека
+        {%- if day.calories_check == "в рамках" %} — в рамках{% elif day.calories_check == "ниже" %} — <span class="over-budget">меньше {{ menu.calories_min }} ккал</span>{% elif day.calories_check == "выше" %} — <span class="over-budget">больше {{ menu.calories_max }} ккал</span>{% endif %}</p>
     {% if day.free_snack %}
     <form method="post" action="/menu/replace">
         <input type="hidden" name="day" value="{{ day.day }}">

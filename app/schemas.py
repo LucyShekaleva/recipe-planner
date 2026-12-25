@@ -11,10 +11,12 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from app.profiles import (
     ALLERGIES,
     BUDGET_PERIODS,
+    GOALS,
     MAX_BUDGET,
     MAX_CALORIES,
     MIN_CALORIES,
     PROFILE_DIETS,
+    calories_error,
 )
 from app.recipes import COOKING_METHODS, DIETS, EQUIPMENT, MEALS
 
@@ -221,6 +223,9 @@ class ProductList(BaseModel):
 # ---------- Настройки ----------
 
 
+Calories = Annotated[int, Field(ge=MIN_CALORIES, le=MAX_CALORIES)]
+
+
 class Settings(BaseModel):
     """Настройки: ответ GET и тело PUT /api/me/settings. В PUT нужны все поля."""
 
@@ -233,9 +238,22 @@ class Settings(BaseModel):
         description="Бюджет на еду, ₽; null — не задан", examples=[7000]
     )
     budget_period: Literal[tuple(BUDGET_PERIODS)] = Field(examples=["неделя"])
-    calorie_goal: Annotated[int, Field(ge=MIN_CALORIES, le=MAX_CALORIES)] | None = Field(
-        description="Норма калорий на день; null — не задана", examples=[2000]
+    goal: Literal[tuple(GOALS)] | None = Field(
+        description="Цель; null — не выбрана", examples=["худею"]
     )
+    calories_min: Calories | None = Field(
+        description="Калорий на день не меньше; null — не задано", examples=[1500]
+    )
+    calories_max: Calories | None = Field(
+        description="Калорий на день не больше; null — не задано", examples=[1800]
+    )
+
+    @model_validator(mode="after")
+    def check_calories(self):
+        error = calories_error(self.calories_min, self.calories_max)
+        if error:
+            raise ValueError(error)
+        return self
 
 
 # ---------- Траты и бюджет ----------
@@ -361,6 +379,10 @@ class MenuDay(BaseModel):
     dishes: list[MenuDish]
     cost: float = Field(description="Стоимость всех блюд за день, ₽", examples=[280.5])
     calories_per_person: int = Field(examples=[900])
+    calories_check: Literal["ниже", "в рамках", "выше"] | None = Field(
+        description="Где калории дня относительно рамок из профиля; null — рамки не заданы",
+        examples=["в рамках"],
+    )
 
 
 class Menu(BaseModel):
@@ -373,4 +395,5 @@ class Menu(BaseModel):
         description="Бюджет на неделю, ₽; null — не задан", examples=[3000]
     )
     left: int | None = Field(description="Останется; меньше нуля — не хватает", examples=[1010])
-    calorie_goal: int | None = Field(description="Норма калорий на день; null — не задана", examples=[2000])
+    calories_min: int | None = Field(description="Калорий на день не меньше; null — не задано", examples=[1500])
+    calories_max: int | None = Field(description="Калорий на день не больше; null — не задано", examples=[1800])
