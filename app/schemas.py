@@ -417,6 +417,11 @@ class MenuRecipe(BaseModel):
 class MenuDish(BaseModel):
     meal: str = Field(description="завтрак, обед, ужин или перекус 1…3", examples=["завтрак"])
     recipe: MenuRecipe | None = Field(description="null — подходящего рецепта нет")
+    cooked: bool = Field(description="Отмечено «Готово»: блюдо записано в траты", examples=[False])
+    can_cook: bool = Field(
+        description="Можно отметить «Готово»: блюдо есть, ещё не отмечено и день уже наступил",
+        examples=[True],
+    )
 
 
 class MenuDay(BaseModel):

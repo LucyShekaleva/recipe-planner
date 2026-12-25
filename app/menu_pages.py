@@ -104,6 +104,8 @@ def replace_dish(
     # меню удалили в другой вкладке или неделя уже прошла
     if chosen is None or menu.read_menu(user["id"], chosen) is None:
         return redirect(menu_url(week or menu.current_week()))
+    if menu.is_cooked(user["id"], chosen, day, meal):  # кнопки нет, но форму могли отправить из старой вкладки
+        return redirect(menu_url(chosen, f"#day-{day}"))
     replaced = menu.replace_dish(user["id"], chosen, day, meal)
     if not replaced:
         url = menu_url(chosen)
@@ -124,7 +126,30 @@ def remove_dish(
     chosen = editable_week(week)
     if chosen is None:
         return redirect(menu_url(week))
-    menu.remove_dish(user["id"], chosen, day, meal)
+    if not menu.is_cooked(user["id"], chosen, day, meal):
+        menu.remove_dish(user["id"], chosen, day, meal)
+    return redirect(menu_url(chosen, f"#day-{day}"))
+
+
+@router.post("/menu/cooked")
+def cook_dish(
+    request: Request,
+    day: Annotated[int, Form(ge=1, le=menu.DAYS)],
+    meal: Annotated[Literal[tuple(menu.PLACES)], Form()],
+    week: WeekForm = None,
+    undo: Annotated[bool, Form()] = False,
+):
+    """«Готово» и «Отменить» в строке меню. Возвращаемся к тому же дню, а не наверх."""
+    user = site_user(request)
+    if user is None:
+        return redirect("/login")
+    chosen = week or menu.current_week()
+    if chosen.weekday() != 0:
+        return redirect("/menu")
+    if undo:
+        menu.uncook_dish(user["id"], chosen, day, meal)
+    else:
+        menu.cook_dish(user["id"], chosen, day, meal)  # не вышло — строка просто останется как была
     return redirect(menu_url(chosen, f"#day-{day}"))
 
 

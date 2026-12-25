@@ -1123,6 +1123,226 @@
         }
       }
     },
+    "/api/menu/{day}/{meal}/cooked": {
+      "post": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api Cook Dish",
+        "description": "«Готово»: блюдо меню записывается в траты (GET /api/spending).\n\nНа столько человек, на сколько меню, по стоимости из меню; дата — день меню.\nМожно и для прошлых недель, но не для дней, которые ещё не наступили.",
+        "operationId": "api_cook_dish_api_menu__day___meal__cooked_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 7,
+              "minimum": 1,
+              "title": "Day"
+            }
+          },
+          {
+            "name": "meal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "завтрак",
+                "обед",
+                "ужин",
+                "перекус 1",
+                "перекус 2",
+                "перекус 3"
+              ],
+              "type": "string",
+              "title": "Meal"
+            }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя",
+              "title": "Week"
+            },
+            "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "week — не понедельник",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Меню не составлено или блюда на этом месте нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Уже отмечено или день ещё не наступил",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Меню"
+        ],
+        "summary": "Api Uncook Dish",
+        "description": "Отменить «Готово»: запись удаляется из трат.",
+        "operationId": "api_uncook_dish_api_menu__day___meal__cooked_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 7,
+              "minimum": 1,
+              "title": "Day"
+            }
+          },
+          {
+            "name": "meal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "завтрак",
+                "обед",
+                "ужин",
+                "перекус 1",
+                "перекус 2",
+                "перекус 3"
+              ],
+              "type": "string",
+              "title": "Meal"
+            }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя",
+              "title": "Week"
+            },
+            "description": "Понедельник недели, например 2026-12-21; не указан — текущая неделя"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "week — не понедельник",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Меню не составлено или блюдо не отмечено «Готово»",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/prices": {
       "get": {
         "tags": [
@@ -4046,12 +4266,30 @@
               }
             ],
             "description": "null — подходящего рецепта нет"
+          },
+          "cooked": {
+            "type": "boolean",
+            "title": "Cooked",
+            "description": "Отмечено «Готово»: блюдо записано в траты",
+            "examples": [
+              false
+            ]
+          },
+          "can_cook": {
+            "type": "boolean",
+            "title": "Can Cook",
+            "description": "Можно отметить «Готово»: блюдо есть, ещё не отмечено и день уже наступил",
+            "examples": [
+              true
+            ]
           }
         },
         "type": "object",
         "required": [
           "meal",
-          "recipe"
+          "recipe",
+          "cooked",
+          "can_cook"
         ],
         "title": "MenuDish"
       },

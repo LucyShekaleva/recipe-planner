@@ -11,7 +11,7 @@ from collections import Counter
 from contextlib import closing
 from datetime import date, timedelta
 
-from app import db, filters, prices, profiles, shopping
+from app import db, filters, prices, profiles, shopping, spending
 from app.formatting import round_half_up
 from app.recipes import MEALS, load_recipes, scale_ingredients, suits_meal
 
@@ -446,6 +446,8 @@ def get_menu(user_id, week):
         for recipe in meal_recipes
     }
 
+    today = date.today()
+
     def show(dish):
         """Блюдо для ответа: свежее — для недель, которые можно менять, иначе запомненное."""
         if dish is None:
@@ -476,10 +478,19 @@ def get_menu(user_id, week):
     for day in range(1, DAYS + 1):
         dishes = []
         for meal in PLACES:
-            recipe = show(places.get((day, meal)))
+            saved_dish = places.get((day, meal))
+            recipe = show(saved_dish)
             if recipe is None and meal in SNACK_PLACES:
                 continue  # перекус — по желанию, пустое место не показываем
-            dishes.append({"meal": meal, "recipe": recipe})
+            cooked = bool(saved_dish and saved_dish.get("cooked_dish_id"))
+            dishes.append({
+                "meal": meal,
+                "recipe": recipe,
+                "cooked": cooked,
+                # «Готово» — для блюд в дни до сегодня включительно
+                "can_cook": recipe is not None and not cooked
+                            and week + timedelta(days=day - 1) <= today,
+            })
         chosen = [dish["recipe"] for dish in dishes if dish["recipe"]]
         free = [place for place in SNACK_PLACES if show(places.get((day, place))) is None]
         calories = sum(recipe["calories_per_serving"] for recipe in chosen)
@@ -565,6 +576,54 @@ def replace_dish(user_id, week, day, meal):
         connection.execute(INSERT_DISH, dish_row(user_id, week, day, meal, new))
         save_budget(connection, user_id, week, profile)
     return True
+
+
+def is_cooked(user_id, week, day, meal):
+    saved = read_menu(user_id, week)
+    dish = saved and saved[1].get((day, meal))
+    return bool(dish and dish.get("cooked_dish_id"))
+
+
+def cook_dish(user_id, week, day, meal):
+    """Кнопка «Готово»: блюдо меню записывается в траты.
+
+    Сколько человек и сколько стоит — как в меню; дата — день из меню, чтобы
+    вчерашний ужин, отмеченный сегодня, попал во вчера. Возвращает None, если
+    записали, иначе что не так: «нет блюда», «день не наступил», «уже готово».
+    """
+    current = get_menu(user_id, week)
+    if current is None:
+        return "нет блюда"
+    menu_day = current["days"][day - 1]
+    dish = next((item for item in menu_day["dishes"] if item["meal"] == meal), None)
+    if dish is None or dish["recipe"] is None:
+        return "нет блюда"
+    if dish["cooked"]:
+        return "уже готово"
+    if menu_day["date"] > date.today():
+        return "день не наступил"
+    recipe = dish["recipe"]
+    with closing(db.connect()) as connection, connection:
+        cooked = spending.add_dish(
+            user_id, recipe, current["servings"], recipe["cost"],
+            cooked_on=menu_day["date"], connection=connection,
+        )
+        connection.execute(
+            "UPDATE week_menu_dishes SET cooked_dish_id = ?"
+            " WHERE user_id = ? AND week = ? AND day = ? AND meal = ?",
+            (cooked["id"], user_id, week.isoformat(), day, meal),
+        )
+    return None
+
+
+def uncook_dish(user_id, week, day, meal):
+    """«Отменить»: запись удаляется из трат. Блюдо не было отмечено — False."""
+    saved = read_menu(user_id, week)
+    dish = saved and saved[1].get((day, meal))
+    if not dish or not dish.get("cooked_dish_id"):
+        return False
+    # ссылка в меню обнулится сама: ON DELETE SET NULL
+    return spending.remove_dish(user_id, dish["cooked_dish_id"])
 
 
 def remove_dish(user_id, week, day, meal):

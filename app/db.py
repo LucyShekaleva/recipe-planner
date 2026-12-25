@@ -148,6 +148,8 @@ CREATE TABLE IF NOT EXISTS week_menu_dishes (
     title                TEXT    NOT NULL,
     calories_per_serving INTEGER NOT NULL,
     cost                 NUMERIC,           -- рублей за блюдо на всех; NULL — меню из старой версии
+    -- кнопка «Готово»: запись в тратах; удалили её там — блюдо снова не приготовлено
+    cooked_dish_id       INTEGER REFERENCES cooked_dishes(id) ON DELETE SET NULL,
     PRIMARY KEY (user_id, week, day, meal),
     FOREIGN KEY (user_id, week) REFERENCES week_menus(user_id, week) ON DELETE CASCADE
 );
@@ -247,6 +249,7 @@ def connect():
     connection.executescript(SCHEMA)
     migrate_calorie_goals(connection)
     migrate_menus(connection)
+    migrate_menu_cooked(connection)
     # Сначала пользователи: у каждого рецепта должен быть хозяин.
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
@@ -282,6 +285,17 @@ def sync_price_history(connection):
         with connection:
             connection.execute("DELETE FROM price_history")
             connection.executemany("INSERT INTO price_history VALUES (?, ?, ?)", rows)
+
+
+def migrate_menu_cooked(connection):
+    """В базах до кнопки «Готово» у блюд меню нет колонки cooked_dish_id — добавляем."""
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(week_menu_dishes)")}
+    if "cooked_dish_id" not in columns:
+        with connection:
+            connection.execute(
+                "ALTER TABLE week_menu_dishes ADD COLUMN cooked_dish_id INTEGER"
+                " REFERENCES cooked_dishes(id) ON DELETE SET NULL"
+            )
 
 
 def migrate_calorie_goals(connection):
