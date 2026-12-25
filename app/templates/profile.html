@@ -51,11 +51,16 @@
         </fieldset>
         <fieldset data-testid="products">
             <legend>Продукты, которые есть всегда</legend>
-            {% for item in all_products %}
-            <label>
-                <input type="checkbox" name="products" value="{{ item }}"{% if item in profile.products %} checked{% endif %}>
-                {{ item }}
-            </label>
+            {% for group in all_products | by_section %}
+            <div class="product-section" data-testid="product-section">
+                <p class="product-section-title">{{ group.section }}</p>
+                {% for item in group["items"] %}
+                <label>
+                    <input type="checkbox" name="products" value="{{ item }}"{% if item in profile.products %} checked{% endif %}>
+                    {{ item }}
+                </label>
+                {% endfor %}
+            </div>
             {% endfor %}
         </fieldset>
         <fieldset>

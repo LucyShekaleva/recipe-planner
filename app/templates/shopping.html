@@ -7,8 +7,10 @@
     {% if recipes %}
     {% if products %}
     <form method="post" action="/shopping/bought" id="shopping-form" data-testid="shopping-form">
+        {% for group in products | by_section("product") %}
+        <p class="product-section-title" data-testid="shopping-section">{{ group.section }}</p>
         <ul class="shopping-list" data-testid="shopping-list">
-            {% for item in products %}
+            {% for item in group["items"] %}
             <li>
                 <label>
                     <input type="checkbox" name="bought" value="{{ item.product }}"{% if item.bought %} checked{% endif %}>
@@ -18,6 +20,7 @@
             </li>
             {% endfor %}
         </ul>
+        {% endfor %}
         <noscript><button type="submit">Сохранить отметки</button></noscript>
     </form>
     <p class="cost" id="shopping-total" data-testid="shopping-total">Всего: {{ total | rubles }}, осталось купить на {{ left | rubles }}</p>

@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import replace
 from typing import Annotated, Literal
 
@@ -15,6 +16,7 @@ from app import (
     prices,
     profiles,
     recipe_form_pages,
+    sections,
     shopping,
     shopping_pages,
     spending,
@@ -39,6 +41,7 @@ from app.schemas import (
     LoginRequest,
     PhotoInfo,
     ProductList,
+    ProductSectionList,
     RecipeDetail,
     RecipeIn,
     RecipeList,
@@ -294,10 +297,30 @@ def api_list_own_recipes(user: CurrentUser):
 
 
 @app.get("/api/products", response_model=ProductList, tags=["Продукты"])
-def api_list_products():
-    """Все продукты из рецептов по алфавиту, с ценами. Воды нет: она бесплатная."""
+def api_list_products(
+    section: Annotated[
+        Literal[tuple(sections.section_names())] | None,
+        Query(description="Только продукты этого раздела; список разделов — GET /api/product-sections"),
+    ] = None,
+):
+    """Все продукты из рецептов по алфавиту, с ценами и разделом. Воды нет: она бесплатная."""
     price_list = prices.load_prices()
-    items = [price_list[product] for product in list_products()]
+    items = [
+        {**price_list[product], "section": sections.section_of(product)}
+        for product in list_products()
+    ]
+    if section is not None:
+        items = [item for item in items if item["section"] == section]
+    return {"total": len(items), "items": items}
+
+
+@app.get("/api/product-sections", response_model=ProductSectionList, tags=["Продукты"])
+def api_list_sections():
+    """Разделы продуктов, как в магазине, по порядку. «Другое» — последний."""
+    count = Counter(sections.section_of(product) for product in list_products())
+    items = [
+        {"section": name, "products_count": count[name]} for name in sections.section_names()
+    ]
     return {"total": len(items), "items": items}
 
 

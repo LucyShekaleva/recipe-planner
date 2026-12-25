@@ -205,6 +205,7 @@ class Product(BaseModel):
     """Продукт и его цена."""
 
     product: str = Field(examples=["картофель"])
+    section: str = Field(description="Раздел, как в магазине", examples=["Овощи и грибы"])
     price: float = Field(description="Цена за unit, ₽", examples=[52.02])
     unit: Literal["кг", "л", "шт"]
     piece_weight_g: float | None = Field(
@@ -219,6 +220,18 @@ class ProductList(BaseModel):
 
     total: int = Field(description="Сколько продуктов в списке", examples=[47])
     items: list[Product]
+
+
+class ProductSection(BaseModel):
+    section: str = Field(examples=["Овощи и грибы"])
+    products_count: int = Field(description="Сколько в разделе продуктов из рецептов", examples=[13])
+
+
+class ProductSectionList(BaseModel):
+    """Ответ GET /api/product-sections: разделы в том порядке, как идёшь по магазину."""
+
+    total: int = Field(examples=[10])
+    items: list[ProductSection]
 
 
 # ---------- Настройки ----------
@@ -332,6 +345,7 @@ class ProductAmount(BaseModel):
 
 class ShoppingProduct(BaseModel):
     product: str = Field(examples=["яйца"])
+    section: str = Field(description="Раздел, как в магазине", examples=["Молочное и яйца"])
     amounts: list[ProductAmount] = Field(
         description="Обычно одно; несколько — если единицы в рецептах разные"
     )

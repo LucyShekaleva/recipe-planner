@@ -7,7 +7,7 @@
 
 from contextlib import closing
 
-from app import db, prices
+from app import db, prices, sections
 from app.recipes import get_recipe, scale_ingredients
 
 
@@ -119,9 +119,12 @@ def get_list(user_id, always_have):
         item for item in ingredients
         if db.product_key(item["name"]) not in at_home | db.FREE_PRODUCTS
     ]
+    merged = sorted(  # по разделам, как в магазине
+        merge_products(to_buy, price_list), key=lambda row: sections.sort_key(row["product"])
+    )
     products = [
-        {**row, "bought": row["product"] in bought}
-        for row in merge_products(to_buy, price_list)
+        {**row, "section": sections.section_of(row["product"]), "bought": row["product"] in bought}
+        for row in merged
     ]
     return {
         "recipes": recipes,

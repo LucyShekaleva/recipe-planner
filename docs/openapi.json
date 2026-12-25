@@ -1450,8 +1450,40 @@
           "Продукты"
         ],
         "summary": "Api List Products",
-        "description": "Все продукты из рецептов по алфавиту, с ценами. Воды нет: она бесплатная.",
+        "description": "Все продукты из рецептов по алфавиту, с ценами и разделом. Воды нет: она бесплатная.",
         "operationId": "api_list_products_api_products_get",
+        "parameters": [
+          {
+            "name": "section",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Овощи и грибы",
+                    "Фрукты",
+                    "Молочное и яйца",
+                    "Мясо и птица",
+                    "Рыба",
+                    "Хлеб",
+                    "Крупы и макароны",
+                    "Консервы",
+                    "Бакалея",
+                    "Другое"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Только продукты этого раздела; список разделов — GET /api/product-sections",
+              "title": "Section"
+            },
+            "description": "Только продукты этого раздела; список разделов — GET /api/product-sections"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1459,6 +1491,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/product-sections": {
+      "get": {
+        "tags": [
+          "Продукты"
+        ],
+        "summary": "Api List Sections",
+        "description": "Разделы продуктов, как в магазине, по порядку. «Другое» — последний.",
+        "operationId": "api_list_sections_api_product_sections_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSectionList"
                 }
               }
             }
@@ -3176,6 +3240,14 @@
               "картофель"
             ]
           },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "description": "Раздел, как в магазине",
+            "examples": [
+              "Овощи и грибы"
+            ]
+          },
           "price": {
             "type": "number",
             "title": "Price",
@@ -3225,6 +3297,7 @@
         "type": "object",
         "required": [
           "product",
+          "section",
           "price",
           "unit",
           "piece_weight_g",
@@ -3288,6 +3361,56 @@
         ],
         "title": "ProductList",
         "description": "Ответ GET /api/products."
+      },
+      "ProductSection": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "examples": [
+              "Овощи и грибы"
+            ]
+          },
+          "products_count": {
+            "type": "integer",
+            "title": "Products Count",
+            "description": "Сколько в разделе продуктов из рецептов",
+            "examples": [
+              13
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "section",
+          "products_count"
+        ],
+        "title": "ProductSection"
+      },
+      "ProductSectionList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "examples": [
+              10
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSection"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "ProductSectionList",
+        "description": "Ответ GET /api/product-sections: разделы в том порядке, как идёшь по магазину."
       },
       "RecipeCard": {
         "properties": {
@@ -3998,6 +4121,14 @@
               "яйца"
             ]
           },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "description": "Раздел, как в магазине",
+            "examples": [
+              "Молочное и яйца"
+            ]
+          },
           "amounts": {
             "items": {
               "$ref": "#/components/schemas/ProductAmount"
@@ -4025,6 +4156,7 @@
         "type": "object",
         "required": [
           "product",
+          "section",
           "amounts",
           "cost",
           "bought"

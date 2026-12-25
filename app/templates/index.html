@@ -12,11 +12,16 @@
             <legend>Мои продукты</legend>
             <details{% if filters.have %} open{% endif %}>
                 <summary>{% if filters.have %}Выбрано: {{ filters.have | length }}{% else %}Выбрать, что есть дома{% endif %}</summary>
-                {% for item in all_products %}
-                <label>
-                    <input type="checkbox" name="have" value="{{ item }}"{% if item in filters.have %} checked{% endif %}>
-                    {{ item }}
-                </label>
+                {% for group in all_products | by_section %}
+                <div class="product-section" data-testid="product-section">
+                    <p class="product-section-title">{{ group.section }}</p>
+                    {% for item in group["items"] %}
+                    <label>
+                        <input type="checkbox" name="have" value="{{ item }}"{% if item in filters.have %} checked{% endif %}>
+                        {{ item }}
+                    </label>
+                    {% endfor %}
+                </div>
                 {% endfor %}
             </details>
             {% if filters.always_have %}
