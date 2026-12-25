@@ -29,7 +29,7 @@ def cook(
         raise HTTPException(status_code=404, detail="Рецепт не найден")
     # Стоимость считаем сами, а не берём из формы: форму можно подделать
     _, cost, _ = prices.with_costs(
-        scale_ingredients(recipe, servings), servings, prices.load_prices()
+        scale_ingredients(recipe, servings), servings, prices.load_prices(user["id"])
     )
     spending.add_dish(user["id"], recipe, servings, cost)
 

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_price_form.html" import price_form, unknown_note %}
+
+{% block title %}Мои цены — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    <h1>Мои цены</h1>
+    <p class="hint">Здесь цены продуктов, которых нет у Росстата. Ваша цена видна только вам и учитывается во всех расчётах: стоимость рецептов, фильтр по бюджету, меню, список покупок. Вес штуки нужен, если цена за штуку, а в рецептах продукт в граммах.</p>
+
+    {% if error %}
+    <p class="over-budget" role="alert" data-testid="price-error">{{ error }}</p>
+    {% endif %}
+
+    <h2>Цена неизвестна</h2>
+    {% if without_price %}
+    <p>{{ unknown_note() }}</p>
+    {% for group in without_price | by_section("product") %}
+    <p class="product-section-title">{{ group.section }}</p>
+    <ul class="shopping-list" data-testid="without-price">
+        {% for item in group["items"] %}
+        {% set again = entered.product == item.product %}
+        <li id="price-{{ item.product }}">
+            <span>{{ item.product }}</span>
+            {{ price_form(item.product, entered.unit if again else item.unit, units,
+                          price=entered.price if again else "", piece_weight_g=entered.piece_weight_g if again else "") }}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endfor %}
+    {% else %}
+    <p data-testid="all-priced">У всех продуктов из рецептов есть цена.</p>
+    {% endif %}
+
+    <h2>Мои цены</h2>
+    {% if own %}
+    <table class="spending" data-testid="own-prices">
+        <thead>
+            <tr><th>Продукт</th><th>Цена</th><th>Откуда</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for item in own %}
+            {% set again = entered.product == item.product %}
+            <tr id="price-{{ item.product }}">
+                <td>{{ item.product }}<br><span class="hint">{{ item.section }}</span></td>
+                <td>
+                    {{ price_form(item.product, entered.unit if again else item.unit, units,
+                                  price=entered.price if again else (item.price | string).replace(".", ","),
+                                  piece_weight_g=entered.piece_weight_g if again else ((item.piece_weight_g | string).replace(".", ",") if item.piece_weight_g else ""),
+                                  button="Изменить") }}
+                </td>
+                <td>{{ item.source }}, {{ item.price_date.strftime("%d.%m.%Y") }}</td>
+                <td>
+                    <form method="post" action="/prices/delete">
+                        <input type="hidden" name="product" value="{{ item.product }}">
+                        <button type="submit" aria-label="Удалить цену: {{ item.product }}">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p data-testid="no-own-prices">Своих цен пока нет.</p>
+    {% endif %}
+{% endblock %}

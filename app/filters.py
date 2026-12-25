@@ -61,7 +61,7 @@ def add_missing(recipe, available):
     return {
         **recipe,
         "missing": list(dict.fromkeys(item["name"] for item in missing)),  # без повторов
-        "missing_cost": sum(item["cost"] for item in missing),
+        "missing_cost": sum(item["cost"] or 0 for item in missing),  # без неизвестных цен
     }
 
 

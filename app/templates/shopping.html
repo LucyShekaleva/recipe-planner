@@ -16,21 +16,29 @@
                     <input type="checkbox" name="bought" value="{{ item.product }}"{% if item.bought %} checked{% endif %}>
                     <span>{{ item.product }} — {% for part in item.amounts %}{{ part.amount | amount(part.unit) }}{% if not loop.last %} и {% endif %}{% endfor %}</span>
                 </label>
+                {% if item.cost is none %}
+                <a class="ingredient-cost over-budget" href="/prices#price-{{ item.product }}">цена неизвестна</a>
+                {% else %}
                 <span class="ingredient-cost">{{ item.cost | rubles }}</span>
+                {% endif %}
             </li>
             {% endfor %}
         </ul>
         {% endfor %}
         <noscript><button type="submit">Сохранить отметки</button></noscript>
     </form>
-    <p class="cost" id="shopping-total" data-testid="shopping-total">Всего: {{ total | rubles }}, осталось купить на {{ left | rubles }}</p>
+    {% set from = "от " if unknown_prices else "" %}
+    <p class="cost" id="shopping-total" data-testid="shopping-total">Всего: {{ from }}{{ total | rubles }}, осталось купить на {{ from }}{{ left | rubles }}</p>
+    {% if unknown_prices %}
+    <p class="hint" data-testid="unknown-prices">Нет цены: {{ unknown_prices | join(", ") }}. Укажите свою в разделе <a href="/prices">Мои цены</a>.</p>
+    {% endif %}
     <p class="hint">Сумма — за то количество, которое уйдёт на блюда. В магазине выйдет больше: там продают целыми упаковками.</p>
     <p class="hint" data-testid="price-notes">
         {% if price_notes.rosstat_date %}
         Цены Росстата, средние по России на {{ price_notes.rosstat_date.strftime("%d.%m.%Y") }}.
         {% endif %}
-        {% if price_notes.rough %}
-        Цена примерная, не Росстат: {{ price_notes.rough | map("lower") | unique | join(", ") }}.
+        {% if price_notes.own %}
+        Ваша цена: {{ price_notes.own | join(", ") }}.
         {% endif %}
     </p>
     {% else %}

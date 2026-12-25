@@ -79,7 +79,8 @@ def merge_products(ingredients, price_list):
             amount, unit = amount * weight, "г"
         row = merged.setdefault(product, {"amounts": {}, "cost": 0})
         row["amounts"][unit] = row["amounts"].get(unit, 0) + amount
-        row["cost"] += item["cost"]
+        # Цена неизвестна хотя бы для части — стоимость продукта неизвестна
+        row["cost"] = None if row["cost"] is None or item["cost"] is None else row["cost"] + item["cost"]
     return [
         {
             "product": product,
@@ -102,7 +103,7 @@ def get_list(user_id, always_have):
                 "SELECT product FROM shopping_bought WHERE user_id = ?", (user_id,)
             )
         }
-    price_list = prices.load_prices()
+    price_list = prices.load_prices(user_id)
     recipes, ingredients = [], []
     for row in chosen:
         recipe = get_recipe(row["recipe_id"])
@@ -130,7 +131,8 @@ def get_list(user_id, always_have):
         "recipes": recipes,
         "products": products,
         "at_home": sorted(needed & at_home),
-        "total": sum(row["cost"] for row in products),
-        "left": sum(row["cost"] for row in products if not row["bought"]),
+        "total": sum(row["cost"] or 0 for row in products),  # без неизвестных цен
+        "left": sum(row["cost"] or 0 for row in products if not row["bought"]),
+        "unknown_prices": [row["product"] for row in products if row["cost"] is None],
         "price_notes": prices.price_notes(to_buy, price_list),
     }

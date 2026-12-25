@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_recipe_card.html" import favorite_button %}
+{% from "_price_form.html" import price_form, unknown_note %}
 
 {% block title %}{{ recipe.title }} — Подбор рецептов{% endblock %}
 
@@ -42,14 +43,34 @@
         {% for ingredient in ingredients %}
         <li>
             <span data-testid="ingredient-text">{{ ingredient.name }} — {{ ingredient.amount | amount(ingredient.unit) }}</span>
+            {% if ingredient.cost is none %}
+            <span class="ingredient-cost over-budget" data-testid="ingredient-cost">цена неизвестна</span>
+            {% else %}
             <span class="ingredient-cost" data-testid="ingredient-cost">{{ ingredient.cost | rubles }}</span>
+            {% endif %}
         </li>
         {% endfor %}
     </ul>
+    {% set from = "от " if unknown_prices else "" %}
     <p class="cost">
-        Стоимость блюда: <span data-testid="cost-total">{{ cost | rubles }}</span>,
-        одной порции: <span data-testid="cost-per-serving">{{ cost_per_serving | rubles }}</span>
+        Стоимость блюда: <span data-testid="cost-total">{{ from }}{{ cost | rubles }}</span>,
+        одной порции: <span data-testid="cost-per-serving">{{ from }}{{ cost_per_serving | rubles }}</span>
     </p>
+    {% if unknown_prices %}
+    <div class="budget" data-testid="unknown-prices">
+        <p>Нет цены: {{ unknown_prices | join(", ") }}. Стоимость посчитана без {{ "него" if unknown_prices | length == 1 else "них" }}.</p>
+        <p>{{ unknown_note() }}</p>
+        {% if site_user %}
+        <ul class="shopping-list">
+            {% for product in unknown_prices %}
+            <li><span>{{ product }}</span>{{ price_form(product, unknown_units[product], price_units, next=request.url.path ~ "?servings=" ~ servings) }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p><a href="/login">Войдите</a>, чтобы указать свою цену.</p>
+        {% endif %}
+    </div>
+    {% endif %}
     <div class="budget" data-testid="budget">
         {% if budget %}
         <p class="budget-periods" data-testid="budget-periods">
@@ -82,7 +103,7 @@
         {% if budget %}
         <input type="hidden" name="budget" value="{{ budget.period }}">
         {% endif %}
-        <button type="submit">Приготовила {{ servings | servings_phrase }} за {{ cost | rubles }}</button>
+        <button type="submit">Приготовила {{ servings | servings_phrase }} за {{ from }}{{ cost | rubles }}</button>
     </form>
     {% if in_shopping_list %}
     <p data-testid="in-shopping-list">Уже в <a href="/shopping">списке покупок</a> {{ in_shopping_list | servings_phrase }}</p>
@@ -101,8 +122,8 @@
         {% if price_notes.rosstat_date %}
         Цены Росстата, средние по России на {{ price_notes.rosstat_date.strftime("%d.%m.%Y") }}.
         {% endif %}
-        {% if price_notes.rough %}
-        Цена примерная, не Росстат: {{ price_notes.rough | join(", ") }}.
+        {% if price_notes.own %}
+        Ваша цена: {{ price_notes.own | join(", ") }} — <a href="/prices">Мои цены</a>.
         {% endif %}
     </p>
 

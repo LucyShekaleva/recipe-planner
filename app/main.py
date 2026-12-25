@@ -8,13 +8,16 @@ from app import (
     account_pages,
     api_menu,
     api_planning,
+    api_prices,
     auth,
     favorites,
     filters,
     menu_pages,
     photos,
+    price_pages,
     prices,
     profiles,
+    own_prices,
     recipe_form_pages,
     sections,
     shopping,
@@ -22,7 +25,13 @@ from app import (
     spending,
     spending_pages,
 )
-from app.api_common import NOT_FOUND, UNAUTHORIZED, CurrentUser, find_recipe_or_404
+from app.api_common import (
+    NOT_FOUND,
+    UNAUTHORIZED,
+    CurrentUser,
+    OptionalUser,
+    find_recipe_or_404,
+)
 from app.recipes import (
     EQUIPMENT,
     MEALS,
@@ -84,6 +93,8 @@ app.include_router(shopping_pages.router)  # список покупок
 app.include_router(spending_pages.router)  # «Приготовила» и траты
 app.include_router(api_planning.router)  # API: настройки, траты, бюджет, покупки
 app.include_router(api_menu.router)  # API: меню на неделю
+app.include_router(price_pages.router)  # «Мои цены» на сайте
+app.include_router(api_prices.router)  # API: свои цены
 
 
 # ---------- HTML-страницы (для человека) ----------
@@ -146,7 +157,7 @@ def index(
         )
         from_profile = selected.diet != profiles.BASIC_DIET or bool(selected.allergies)
 
-    all_recipes = with_serving_cost(load_recipes())
+    all_recipes = with_serving_cost(load_recipes(), user and user["id"])
     # Сначала без приёма пищи: так видно, сколько рецептов будет на каждой вкладке
     any_meal = filters.sort_by_cost(
         filters.apply_filters(all_recipes, replace(selected, meal=None))
@@ -186,11 +197,11 @@ def recipe_page(
     recipe = get_recipe(recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="Рецепт не найден")
-    price_list = prices.load_prices()
+    user = site_user(request)
+    price_list = prices.load_prices(user and user["id"])
     ingredients, cost, cost_per_serving = prices.with_costs(
         scale_ingredients(recipe, servings), servings, price_list
     )
-    user = site_user(request)
     return templates.TemplateResponse(
         request,
         "recipe.html",
@@ -206,6 +217,9 @@ def recipe_page(
             "just_cooked": cooked and user is not None,
             "budget_periods": list(profiles.BUDGET_PERIODS),
             "price_notes": prices.price_notes(ingredients, price_list),
+            "unknown_prices": prices.unknown(ingredients),
+            "unknown_units": own_prices.suggested_units(prices.unknown(ingredients)),
+            "price_units": own_prices.UNITS,
             "photo_url": photos.photo_url(recipe_id) if photos.has_photo(recipe_id) else None,
             "min_servings": MIN_SERVINGS,
             "max_servings": MAX_SERVINGS,
@@ -218,7 +232,7 @@ def favorites_page(request: Request):
     user = site_user(request)
     if user is None:
         return redirect("/login")
-    recipes = with_serving_cost(favorites.list_recipes(user["id"]))
+    recipes = with_serving_cost(favorites.list_recipes(user["id"]), user["id"])
     return templates.TemplateResponse(
         request,
         "favorites.html",
@@ -271,8 +285,12 @@ def api_list_recipes(
     sort: Annotated[
         Literal["id", "cost"], Query(description="cost — сначала дешёвые")
     ] = "id",
+    user: OptionalUser = None,
 ):
-    """Список рецептов. Можно передать любые фильтры, они действуют вместе."""
+    """Список рецептов. Можно передать любые фильтры, они действуют вместе.
+
+    С токеном стоимость считается и по своим ценам пользователя.
+    """
     selected = filters.Filters(
         equipment=equipment,
         max_cost=max_cost,
@@ -283,7 +301,9 @@ def api_list_recipes(
         allergies=allergies or [],
         have=have or [],
     )
-    recipes = filters.apply_filters(with_serving_cost(load_recipes()), selected)
+    recipes = filters.apply_filters(
+        with_serving_cost(load_recipes(), user and user["id"]), selected
+    )
     if sort == "cost":
         recipes = filters.sort_by_cost(recipes)
     return recipe_list(recipes)
@@ -293,7 +313,7 @@ def api_list_recipes(
 def api_list_own_recipes(user: CurrentUser):
     """Рецепты, которые создал я, новые сверху."""
     own = [recipe for recipe in load_recipes() if recipe["owner_id"] == user["id"]]
-    return recipe_list(with_serving_cost(reversed(own)))
+    return recipe_list(with_serving_cost(reversed(own), user["id"]))
 
 
 @app.get("/api/products", response_model=ProductList, tags=["Продукты"])
@@ -303,15 +323,26 @@ def api_list_products(
         Query(description="Только продукты этого раздела; список разделов — GET /api/product-sections"),
     ] = None,
 ):
-    """Все продукты из рецептов по алфавиту, с ценами и разделом. Воды нет: она бесплатная."""
+    """Все продукты из рецептов по алфавиту, с общими ценами и разделом. Воды нет: она бесплатная.
+
+    Цены нет — price, unit и price_date равны null, source — «неизвестна».
+    Свои цены пользователя — в GET /api/me/prices.
+    """
     price_list = prices.load_prices()
     items = [
-        {**price_list[product], "section": sections.section_of(product)}
+        {**price_list.get(product, unknown_price(product)), "section": sections.section_of(product)}
         for product in list_products()
     ]
     if section is not None:
         items = [item for item in items if item["section"] == section]
     return {"total": len(items), "items": items}
+
+
+def unknown_price(product):
+    return {
+        "product": product, "price": None, "unit": None,
+        "piece_weight_g": None, "price_date": None, "source": "неизвестна",
+    }
 
 
 @app.get("/api/product-sections", response_model=ProductSectionList, tags=["Продукты"])
@@ -330,17 +361,23 @@ def api_list_sections():
     responses={404: {"model": ErrorResponse, "description": "Рецепта нет"}},
     tags=["Рецепты"],
 )
-def api_get_recipe(recipe_id: int, servings: ServingsQuery = DEFAULT_SERVINGS):
-    """Один рецепт; ингредиенты пересчитаны на `servings` порций (ТЗ 5.6)."""
-    return recipe_detail(find_recipe_or_404(recipe_id), servings)
+def api_get_recipe(
+    recipe_id: int, user: OptionalUser = None, servings: ServingsQuery = DEFAULT_SERVINGS
+):
+    """Один рецепт; ингредиенты пересчитаны на `servings` порций (ТЗ 5.6).
+
+    С токеном стоимость считается и по своим ценам пользователя.
+    """
+    return recipe_detail(find_recipe_or_404(recipe_id), servings, user and user["id"])
 
 
-def with_serving_cost(recipes):
+def with_serving_cost(recipes, user_id=None):
     """Добавляет рецептам стоимость порции — для карточек.
 
     Считаем на число порций по умолчанию: столько же покажет страница рецепта.
+    user_id — учесть свои цены пользователя.
     """
-    price_list = prices.load_prices()
+    price_list = prices.load_prices(user_id)
     result = []
     for recipe in recipes:
         scaled = scale_ingredients(recipe, DEFAULT_SERVINGS)
@@ -348,6 +385,7 @@ def with_serving_cost(recipes):
         result.append({
             **recipe,
             "cost_per_serving": cost_per_serving,
+            "unknown_prices": prices.unknown(priced),
             "priced_ingredients": priced,
             "missing": [],  # заполнит фильтр по продуктам
             "missing_cost": 0,
@@ -368,14 +406,18 @@ def recipe_list(recipes):
     return {"total": len(items), "items": items}
 
 
-def recipe_detail(recipe, servings):
+def recipe_detail(recipe, servings, user_id=None):
     """Ответ «рецепт целиком», ингредиенты и стоимость — на servings порций."""
     priced, cost, cost_per_serving = prices.with_costs(
-        scale_ingredients(recipe, servings), servings, prices.load_prices()
+        scale_ingredients(recipe, servings), servings, prices.load_prices(user_id)
     )
     ingredients = [
         # Округляем до сотых, чтобы не отдавать 33.333333333333336
-        {**item, "amount": round(item["amount"], 2), "cost": round(item["cost"], 2)}
+        {
+            **item,
+            "amount": round(item["amount"], 2),
+            "cost": None if item["cost"] is None else round(item["cost"], 2),
+        }
         for item in priced
     ]
     return {
@@ -384,6 +426,7 @@ def recipe_detail(recipe, servings):
         "source_servings": recipe["servings"],
         "cost": round(cost, 2),
         "cost_per_serving": round(cost_per_serving, 2),
+        "unknown_prices": prices.unknown(priced),
         "ingredients": ingredients,
         "photo_url": photos.photo_url(recipe["id"]) if photos.has_photo(recipe["id"]) else None,
     }
@@ -493,7 +536,7 @@ def api_create_recipe(data: RecipeIn, user: CurrentUser, response: Response):
     recipe = recipes_store.create_recipe(data.model_dump(), owner_id=user["id"])
     # Location — адрес нового рецепта: по нему его можно сразу получить через GET
     response.headers["Location"] = f"/api/recipes/{recipe['id']}"
-    return recipe_detail(recipe, recipe["servings"])
+    return recipe_detail(recipe, recipe["servings"], user["id"])
 
 
 @app.put(
@@ -508,7 +551,7 @@ def api_update_recipe(recipe_id: int, data: RecipeIn, user: CurrentUser):
     check_can_edit(user, recipe)
     check_title_free(data.title, except_id=recipe_id)
     updated = recipes_store.update_recipe(recipe_id, data.model_dump())
-    return recipe_detail(updated, updated["servings"])
+    return recipe_detail(updated, updated["servings"], user["id"])
 
 
 @app.delete(
@@ -610,7 +653,7 @@ def api_delete_photo(recipe_id: int, user: CurrentUser):
 def api_list_favorites(user: CurrentUser):
     """Мои избранные рецепты, последние добавленные — первыми."""
     items = favorites.list_recipes(user["id"])
-    return recipe_list(with_serving_cost(items))
+    return recipe_list(with_serving_cost(items, user["id"]))
 
 
 @app.put(

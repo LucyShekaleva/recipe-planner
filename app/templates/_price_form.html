@@ -1,0 +1,21 @@
+{# Форма своей цены. next — куда вернуться после сохранения. #}
+{% macro price_form(product, unit, units, next="/prices", price="", piece_weight_g="", button="Сохранить") %}
+<form method="post" action="/prices" class="price-form" data-testid="price-form">
+    <input type="hidden" name="product" value="{{ product }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="text" name="price" inputmode="decimal" required size="7" value="{{ price }}" placeholder="цена" aria-label="Цена: {{ product }}">
+    ₽ за
+    <select name="unit" aria-label="За что цена: {{ product }}">
+        {% for item in units %}
+        <option value="{{ item }}"{% if item == unit %} selected{% endif %}>{{ "1 " ~ item }}</option>
+        {% endfor %}
+    </select>
+    <label class="piece-weight">
+        штука весит
+        <input type="text" name="piece_weight_g" inputmode="decimal" size="5" value="{{ piece_weight_g }}" aria-label="Вес штуки, г: {{ product }}"> г
+    </label>
+    <button type="submit">{{ button }}</button>
+</form>
+{% endmacro %}
+
+{% macro unknown_note() %}Цена неизвестна. Введите её сами — по своим знаниям или после покупки, и мы учтём её в планировании.{% endmacro %}

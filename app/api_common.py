@@ -37,6 +37,18 @@ def current_user(
 CurrentUser = Annotated[dict, Depends(current_user)]
 
 
+def optional_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+):
+    """Для ручек, открытых всем: пользователь по токену или None. Ошибки 401 нет."""
+    user = None if credentials is None else auth.get_user_by_token(credentials.credentials)
+    return dict(user) if user else None
+
+
+# С токеном ответ учитывает свои цены пользователя, без токена — только общие
+OptionalUser = Annotated[dict | None, Depends(optional_user)]
+
+
 def find_recipe_or_404(recipe_id):
     recipe = get_recipe(recipe_id) if abs(recipe_id) <= MAX_ID else None
     if recipe is None:
