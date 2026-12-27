@@ -2,6 +2,7 @@ import httpx
 
 BASE_URL = "http://127.0.0.1:8000"
 
+
 class BaseClient:
     """Базовый клиент: обёртка над httpx.Client, подставляет токен авторизации."""
 
@@ -49,3 +50,33 @@ class BaseClient:
         :return: объект Response с данными ответа.
         """
         return self.request("POST", url, **kwargs)
+
+    def put(self, url: str, **kwargs) -> httpx.Response:
+        """
+        Выполняет PUT-запрос
+
+        :param url: адрес эндпоинта,
+        :param kwargs: параметры httpx (например, params={"recipe_id": 1}, data=..., headers=...)
+        :return: объект Response с данными ответа
+        """
+        return self.request("PUT", url, **kwargs)
+
+    def delete(self, url: str, **kwargs) -> httpx.Response:
+        """
+        Выполняет DELETE-запрос
+
+        :param url: адрес эндпоинта,
+        :param kwargs: параметры httpx (например, params={"recipe_id": 1}, data=..., headers=...)
+        :return: объект Response с данными ответа
+        """
+        return self.request("DELETE", url, **kwargs)
+
+    def patch(self, url: str, **kwargs) -> httpx.Response:
+        """
+        Выполняет PATCH-запрос, пока используем только для смены логина/пароля юзера
+
+        :param url: адрес эндпоинта,
+        :param kwargs: параметры httpx (например, json={"username": "u", "new_password": "u1", "current_password": "old_u1"}, data=..., headers=...)
+        :return: объект Response с данными ответа
+        """
+        return self.request("PATCH", url, **kwargs)
