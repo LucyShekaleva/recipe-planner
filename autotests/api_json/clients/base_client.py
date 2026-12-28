@@ -73,7 +73,7 @@ class BaseClient:
 
     def patch(self, url: str, **kwargs) -> httpx.Response:
         """
-        Выполняет PATCH-запрос, пока используем только для смены логина/пароля юзера
+        Выполняет PATCH-запрос
 
         :param url: адрес эндпоинта,
         :param kwargs: параметры httpx (например, json={"username": "u", "new_password": "u1", "current_password": "old_u1"}, data=..., headers=...)

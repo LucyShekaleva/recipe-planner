@@ -38,9 +38,13 @@ class UserClient(BaseClient):
         json_data = register_user_data(username, password)
         return self.post("/api/auth/login", json=json_data)
 
-    def update_me(self, username: str, new_password: str, current_password: str) -> httpx.Response:
+    def update_me(
+            self, username: str | None = None,
+            new_password: str | None = None,
+            current_password: str | None = None
+    ) -> httpx.Response:
         """
-        Изменение своего пароля
+        Изменение своего пароля или логина
 
         :param username: логин, 3–30 символов: латинские буквы, цифры и _.
         :param new_password: пароль, 8–128 символов
@@ -55,6 +59,6 @@ class UserClient(BaseClient):
         """
         Выход юзера из профиля (нужен токен), отзыв токена, ответ без тела
 
-        :return: объект Response (пустое тело, статус 200 или 204)
+        :return: объект Response (пустое тело, статус 204)
         """
         return self.post("/api/auth/logout")
