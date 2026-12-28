@@ -527,6 +527,37 @@ class UnknownPriceList(BaseModel):
     items: list[UnknownPriceProduct]
 
 
+# ---------- Свои товары ----------
+
+OwnProductName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class OwnProductSection(BaseModel):
+    """Тело PUT /api/me/products/{product}."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    section: str = Field(description="Раздел из GET /api/product-sections", examples=["Другое"])
+
+
+class OwnProductIn(OwnProductSection):
+    """Тело POST /api/me/products."""
+
+    product: OwnProductName = Field(description="Регистр не важен", examples=["корм для кота"])
+
+
+class OwnProduct(BaseModel):
+    product: str = Field(examples=["корм для кота"])
+    section: str = Field(examples=["Другое"])
+
+
+class OwnProductList(BaseModel):
+    """Ответ GET /api/me/products."""
+
+    total: int = Field(examples=[1])
+    items: list[OwnProduct]
+
+
 # ---------- Фактические покупки ----------
 
 

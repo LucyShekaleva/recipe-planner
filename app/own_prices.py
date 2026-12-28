@@ -7,8 +7,7 @@
 from contextlib import closing
 from datetime import date
 
-from app import db, sections
-from app.recipes import list_products
+from app import db, own_products, sections
 
 UNITS = ["кг", "л", "шт"]
 SOURCES = ["введена", "покупка"]
@@ -54,31 +53,34 @@ def list_prices(user_id):
             " FROM user_prices WHERE user_id = ?",
             (user_id,),
         ).fetchall()
+    own = own_products.sections_by_product(user_id)
     items = [
         {**dict(row), "price_date": date.fromisoformat(row["price_date"]),
-         "section": sections.section_of(row["product"])}
+         "section": sections.section_of(row["product"], own)}
         for row in rows
     ]
-    return sorted(items, key=lambda item: sections.sort_key(item["product"]))
+    return sorted(items, key=lambda item: sections.sort_key(item["product"], own))
 
 
 def without_price(user_id):
-    """Продукты из рецептов, у которых нет ни общей, ни своей цены, с подсказкой единицы."""
-    own = {item["product"] for item in list_prices(user_id)}
-    known = common_products() | own | db.FREE_PRODUCTS
+    """Продукты из рецептов и свои товары, у которых нет ни общей, ни своей цены, с подсказкой единицы."""
+    priced = {item["product"] for item in list_prices(user_id)}
+    known = common_products() | priced | db.FREE_PRODUCTS
     units = recipe_units()
+    own = own_products.sections_by_product(user_id)
+    products = own_products.known_products(user_id)
     return [
-        {"product": product, "section": sections.section_of(product),
+        {"product": product, "section": sections.section_of(product, own),
          "unit": suggested_unit(units.get(product, set()))}
-        for product in sorted(list_products(), key=sections.sort_key)
+        for product in sorted(products, key=lambda product: sections.sort_key(product, own))
         if product not in known
     ]
 
 
-def check(product, price, unit, piece_weight_g):
+def check(user_id, product, price, unit, piece_weight_g):
     """Ошибка в своей цене (текст) или None, если всё в порядке."""
-    if product not in list_products():
-        return "Такого продукта нет в рецептах"
+    if product not in own_products.known_products(user_id):
+        return "Такого продукта нет ни в рецептах, ни среди ваших товаров"
     if product in common_products():
         return "У этого продукта есть цена Росстата, своя не нужна"
     if unit not in UNITS:

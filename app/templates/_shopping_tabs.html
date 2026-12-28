@@ -1,0 +1,8 @@
+{# Вкладки раздела «Покупки»: одинаковые на трёх страницах. current — адрес открытой страницы. #}
+{% macro shopping_tabs(current) %}
+<nav class="meal-tabs" aria-label="Покупки" data-testid="shopping-tabs">
+    {% for url, title in [("/shopping", "Что купить"), ("/purchases", "Мои покупки и товары"), ("/prices", "Мои цены")] %}
+    {% if url == current %}<strong aria-current="page">{{ title }}</strong>{% else %}<a href="{{ url }}">{{ title }}</a>{% endif %}
+    {% endfor %}
+</nav>
+{% endmacro %}

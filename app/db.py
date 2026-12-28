@@ -187,6 +187,14 @@ CREATE TABLE IF NOT EXISTS user_prices (
     PRIMARY KEY (user_id, product)
 );
 
+-- Свои товары (ТЗ 4.12): чего нет в списке продуктов. Цена — в user_prices.
+CREATE TABLE IF NOT EXISTS user_products (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product TEXT    NOT NULL,  -- маленькими буквами, как в prices
+    section TEXT    NOT NULL,  -- раздел магазина из data/product_sections.json или «Другое»
+    PRIMARY KEY (user_id, product)
+);
+
 -- Фактические покупки (ТЗ 4.12): что купили, сколько и сколько заплатили.
 CREATE TABLE IF NOT EXISTS purchases (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,

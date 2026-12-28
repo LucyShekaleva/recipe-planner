@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import ValidationError
 
-from app import photos
+from app import own_products, photos
 from app import recipes as recipes_store
 from app.account_pages import redirect
 from app.schemas import RecipeIn
@@ -112,7 +112,7 @@ def show_form(request, form, recipe=None, errors=(), status=200):
             "errors": errors,
             "units": UNITS,
             "empty_rows": 1 if form.get("ingredients") else EMPTY_ROWS,
-            "products": recipes_store.list_products(),
+            "products": sorted(own_products.known_products(site_user(request)["id"])),
             "all_equipment": recipes_store.EQUIPMENT,
             "all_methods": recipes_store.COOKING_METHODS,
             "all_diets": recipes_store.DIETS,

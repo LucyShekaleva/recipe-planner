@@ -1386,7 +1386,7 @@
           "Свои цены"
         ],
         "summary": "Api Unknown Prices",
-        "description": "Продукты из рецептов, у которых нет ни общей цены, ни моей.",
+        "description": "Продукты из рецептов и свои товары, у которых нет ни общей цены, ни моей.",
         "operationId": "api_unknown_prices_api_me_prices_unknown_get",
         "responses": {
           "200": {
@@ -1475,7 +1475,7 @@
             }
           },
           "404": {
-            "description": "Такого продукта нет в рецептах",
+            "description": "Такого продукта нет ни в рецептах, ни среди своих товаров",
             "content": {
               "application/json": {
                 "schema": {
@@ -1537,6 +1537,249 @@
           },
           "401": {
             "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/products": {
+      "get": {
+        "tags": [
+          "Свои товары"
+        ],
+        "summary": "Api List Own Products",
+        "description": "Мои товары, по разделам, как в магазине.",
+        "operationId": "api_list_own_products_api_me_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProductList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Свои товары"
+        ],
+        "summary": "Api Add Own Product",
+        "description": "Добавить товар, которого ещё нет. Цена появится после покупки: POST /api/purchases.",
+        "operationId": "api_add_own_product_api_me_products_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnProductIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProduct"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Такой продукт уже есть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/products/{product}": {
+      "put": {
+        "tags": [
+          "Свои товары"
+        ],
+        "summary": "Api Update Own Product",
+        "description": "Поменять раздел своего товара.",
+        "operationId": "api_update_own_product_api_me_products__product__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Свой товар; регистр не важен",
+              "title": "Product"
+            },
+            "description": "Свой товар; регистр не важен"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnProductSection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProduct"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Такого своего товара нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Свои товары"
+        ],
+        "summary": "Api Delete Own Product",
+        "description": "Удалить свой товар и его цену. Покупки остаются.",
+        "operationId": "api_delete_own_product_api_me_products__product__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Свой товар; регистр не важен",
+              "title": "Product"
+            },
+            "description": "Свой товар; регистр не важен"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Такого своего товара нет",
             "content": {
               "application/json": {
                 "schema": {
@@ -4702,6 +4945,104 @@
           "source"
         ],
         "title": "OwnPriceShort"
+      },
+      "OwnProduct": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "корм для кота"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "examples": [
+              "Другое"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "section"
+        ],
+        "title": "OwnProduct"
+      },
+      "OwnProductIn": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "description": "Раздел из GET /api/product-sections",
+            "examples": [
+              "Другое"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Product",
+            "description": "Регистр не важен",
+            "examples": [
+              "корм для кота"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section",
+          "product"
+        ],
+        "title": "OwnProductIn",
+        "description": "Тело POST /api/me/products."
+      },
+      "OwnProductList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "examples": [
+              1
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnProduct"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "OwnProductList",
+        "description": "Ответ GET /api/me/products."
+      },
+      "OwnProductSection": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "description": "Раздел из GET /api/product-sections",
+            "examples": [
+              "Другое"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section"
+        ],
+        "title": "OwnProductSection",
+        "description": "Тело PUT /api/me/products/{product}."
       },
       "PhotoInfo": {
         "properties": {

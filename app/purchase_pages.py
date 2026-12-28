@@ -5,10 +5,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Form, Request
 
-from app import db, purchases, shopping
+from app import db, own_products, purchases, sections, shopping
 from app.account_pages import redirect
 from app.price_pages import parse_number, safe_next
-from app.recipes import list_products
 from app.templating import site_user, templates
 
 router = APIRouter(include_in_schema=False)
@@ -17,7 +16,7 @@ FormText = Annotated[str, Form()]
 
 
 def show_page(request, user, form=None, error=None, status=200):
-    """Страница: форма (новая покупка или изменение) и список покупок."""
+    """Страница: форма (покупка, новый товар или изменение), список покупок и свои товары."""
     return templates.TemplateResponse(
         request,
         "purchases.html",
@@ -25,7 +24,9 @@ def show_page(request, user, form=None, error=None, status=200):
             "purchases": purchases.list_purchases(user["id"]),
             "form": form or {"bought_on": date.today().isoformat(), "unit": "кг"},
             "units": purchases.UNITS,
-            "all_products": list_products(),
+            "all_products": sorted(own_products.known_products(user["id"])),
+            "own_products": own_products.list_own(user["id"]),
+            "sections": sections.section_names(),
             "today": date.today().isoformat(),
             "error": error,
         },
@@ -35,11 +36,13 @@ def show_page(request, user, form=None, error=None, status=200):
 
 
 @router.get("/purchases")
-def purchases_page(request: Request, edit: int | None = None):
+def purchases_page(request: Request, edit: int | None = None, new: bool = False):
     user = site_user(request)
     if user is None:
         return redirect("/login")
     form = None
+    if new:
+        form = {"new_product": True, "bought_on": date.today().isoformat(), "unit": "шт"}
     if edit is not None:
         item = purchases.get_purchase(user["id"], edit)
         if item is None:
@@ -62,6 +65,8 @@ def save_purchase(
     amount: FormText = "",
     unit: FormText = "",
     paid: FormText = "",
+    new_product: FormText = "",  # форма «Новый товар»: заодно запомнить товар
+    section: FormText = "",
     mark_bought: FormText = "",  # из списка покупок: заодно отметить «куплено»
     next_url: Annotated[str, Form(alias="next")] = "/purchases",
 ):
@@ -72,6 +77,7 @@ def save_purchase(
     entered = {
         "id": purchase_id, "bought_on": bought_on, "product": product,
         "amount": amount, "unit": unit, "paid": paid,
+        "new_product": bool(new_product), "section": section,
     }
     try:
         day = date.fromisoformat(bought_on) if bought_on else date.today()
@@ -86,6 +92,10 @@ def save_purchase(
         error = "Сумма: сколько заплатили, например 130 или 89,90"
     else:
         error = purchases.check(day, product, number, unit, money)
+    if new_product and not error:
+        error = own_products.check(product, section)
+        if not error and own_products.exists(user["id"], product):
+            error = f"«{product}» уже есть в списке продуктов. Запишите его обычной покупкой"
     if error:
         return show_page(request, user, entered, error, status=422)
 
@@ -93,6 +103,8 @@ def save_purchase(
         if purchases.update_purchase(user["id"], int(purchase_id), day, product, number, unit, money) is None:
             return redirect("/purchases")  # покупку удалили в другой вкладке
     else:
+        if new_product:  # сначала товар: тогда цена из покупки сохранится
+            own_products.add(user["id"], product, section)
         purchases.add_purchase(user["id"], day, product, number, unit, money)
     if mark_bought:
         shopping.mark_bought(user["id"], product)
@@ -107,3 +119,24 @@ def delete_purchase(request: Request, purchase_id: int):
         return redirect("/login")
     purchases.delete_purchase(user["id"], purchase_id)
     return redirect("/purchases")
+
+
+@router.post("/my-products")
+def save_product_section(request: Request, product: FormText = "", section: FormText = ""):
+    """Поменять раздел своего товара."""
+    user = site_user(request)
+    if user is None:
+        return redirect("/login")
+    product = db.product_key(product)
+    if own_products.check(product, section) is None:
+        own_products.set_section(user["id"], product, section)
+    return redirect("/purchases#my-products")
+
+
+@router.post("/my-products/delete")
+def delete_own_product(request: Request, product: FormText = ""):
+    user = site_user(request)
+    if user is None:
+        return redirect("/login")
+    own_products.delete(user["id"], db.product_key(product))
+    return redirect("/purchases#my-products")
