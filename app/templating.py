@@ -48,6 +48,7 @@ templates.env.filters["weekday"] = format_weekday
 templates.env.filters["by_section"] = by_section
 templates.env.filters["price_anchor"] = price_anchor
 templates.env.filters["calories"] = nutrition.calories_text
+templates.env.filters["macros"] = nutrition.macros_text
 templates.env.filters["week"] = format_week
 templates.env.filters["percent"] = percent_text
 templates.env.filters["price"] = format_price

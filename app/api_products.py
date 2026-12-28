@@ -19,8 +19,8 @@ def not_found():
     return HTTPException(status_code=404, detail="Такого своего товара нет")
 
 
-def check(product, section):
-    error = own_products.check(product, section)
+def check(product, data):
+    error = own_products.check(product, data.section, data.facts())
     if error:
         raise HTTPException(status_code=422, detail=error)
 
@@ -39,9 +39,9 @@ def api_list_own_products(user: CurrentUser):
 def api_add_own_product(data: OwnProductIn, user: CurrentUser):
     """Добавить товар, которого ещё нет. Цена появится после покупки: POST /api/purchases."""
     product = db.product_key(data.product)
-    check(product, data.section)
+    check(product, data)
     if own_products.exists(user["id"], product) or not own_products.add(
-        user["id"], product, data.section, data.kcal_per_100g, data.piece_weight_g
+        user["id"], product, data.section, data.facts()
     ):
         raise HTTPException(status_code=409, detail="Такой продукт уже есть")
     return own_products.get(user["id"], product)
@@ -52,11 +52,11 @@ def api_add_own_product(data: OwnProductIn, user: CurrentUser):
     responses={**UNAUTHORIZED, **NO_PRODUCT},
 )
 def api_update_own_product(product: ProductPath, data: OwnProductUpdate, user: CurrentUser):
-    """Поменять раздел, калории и вес штуки. Не прислали калории или вес — они сотрутся."""
+    """Поменять раздел, калории, БЖУ и вес штуки. Чего не прислали — то сотрётся."""
     product = db.product_key(product)
-    check(product, data.section)
+    check(product, data)
     if not own_products.update(
-        user["id"], product, data.section, data.kcal_per_100g, data.piece_weight_g
+        user["id"], product, data.section, data.facts()
     ):
         raise not_found()
     return own_products.get(user["id"], product)

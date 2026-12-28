@@ -11,7 +11,7 @@
 
     <h2>{{ "Изменить покупку" if form.id else "Новый товар" if form.new_product else "Записать покупку" }}</h2>
     {% if form.new_product %}
-    <p class="hint">Для товара, которого ещё нет в списке. Сайт запомнит его и цену и запишет покупку. Калории и вес нужны для своих рецептов: по ним сайт посчитает калории и стоимость блюда. Товар видите только вы.</p>
+    <p class="hint">Для товара, которого ещё нет в списке. Сайт запомнит его и цену и запишет покупку. Калории, белки, жиры, углеводы и вес нужны для своих рецептов: по ним сайт посчитает блюдо. Товар видите только вы.</p>
     {% elif not form.id %}
     <p>Товара нет в списке? <a href="/purchases?new=1" class="new-product-link" data-testid="new-product">+ Новый товар</a></p>
     {% endif %}
@@ -46,15 +46,14 @@
             {% for item in all_products %}<option value="{{ item }}">{% endfor %}
         </datalist>
         {% if form.new_product %}
-        <div class="form-row">
+        <p class="hint">Необязательно, есть на упаковке — на 100 г продукта:</p>
+        <div class="form-row product-facts">
+            {% for name, title in [("kcal_per_100g", "Ккал"), ("protein_per_100g", "Белки, г"), ("fat_per_100g", "Жиры, г"), ("carbs_per_100g", "Углеводы, г"), ("piece_weight_g", "Вес штуки/упаковки, г")] %}
             <label class="field">
-                <span>Ккал на 100 г <span class="hint">необязательно</span></span>
-                <input type="text" name="kcal" inputmode="decimal" value="{{ form.kcal or '' }}" placeholder="есть на упаковке">
+                <span>{{ title }}</span>
+                <input type="text" name="{{ name }}" inputmode="decimal" value="{{ form[name] or '' }}">
             </label>
-            <label class="field">
-                <span>Вес штуки или упаковки, г <span class="hint">необязательно</span></span>
-                <input type="text" name="piece_weight_g" inputmode="decimal" value="{{ form.piece_weight_g or '' }}" placeholder="если покупаете штуками">
-            </label>
+            {% endfor %}
         </div>
         {% endif %}
         <div class="form-row">
@@ -118,7 +117,7 @@
 
     {% if own_products %}
     <h2 id="my-products">Мои товары</h2>
-    <p class="hint">Товары, которые вы добавили сами. Их можно выбирать в <a href="/recipes/new">своём рецепте</a>: сайт учтёт цену, а если указать ккал — и калории. Цены — в разделе <a href="/prices">Мои цены</a>. Если удалить товар, его цена тоже удалится, а покупки останутся.</p>
+    <p class="hint">Товары, которые вы добавили сами. Их можно выбирать в <a href="/recipes/new">своём рецепте</a>: сайт учтёт цену, а если указать ккал, белки, жиры и углеводы на 100 г — посчитает и их. Цены — в разделе <a href="/prices">Мои цены</a>. Если удалить товар, его цена тоже удалится, а покупки останутся.</p>
     <ul class="price-list" data-testid="own-products">
         {% for item in own_products %}
         <li class="price-item">
@@ -137,8 +136,9 @@
                     {% endfor %}
                 </select>
                 {% macro number(value) %}{{ ("%g" | format(value)).replace(".", ",") if value is not none else "" }}{% endmacro %}
-                <label><input type="text" name="kcal" class="weight-input" inputmode="decimal" value="{{ number(item.kcal_per_100g) }}" aria-label="Ккал на 100 г: {{ item.product }}"> ккал на 100 г</label>
-                <label>штука/упаковка <input type="text" name="piece_weight_g" class="weight-input" inputmode="decimal" value="{{ number(item.piece_weight_g) }}" aria-label="Вес штуки, г: {{ item.product }}"> г</label>
+                {% for name, title in [("kcal_per_100g", "ккал"), ("protein_per_100g", "белки"), ("fat_per_100g", "жиры"), ("carbs_per_100g", "углеводы"), ("piece_weight_g", "вес штуки, г")] %}
+                <label>{{ title }} <input type="text" name="{{ name }}" class="weight-input" inputmode="decimal" value="{{ number(item[name]) }}" aria-label="{{ title }}: {{ item.product }}"></label>
+                {% endfor %}
                 <button type="submit">Сохранить</button>
             </form>
         </li>

@@ -18,10 +18,13 @@ def test_recipes_in_database_match_seed_file():
     with open(db.SEED_FILE, encoding="utf-8") as file:
         seed_recipes = json.load(file)
 
-    # Хозяина и сведений о расчёте калорий в файле нет — их добавляет приложение. Остальное должно совпасть полностью:
+    # Хозяина и сведений о расчёте калорий и БЖУ в файле нет — их добавляет приложение. Остальное должно совпасть полностью:
     # те же поля, значения, типы (3, а не 3.0) и порядок.
     recipes = load_recipes()
-    added = ("owner_id", "author", "calculated_fields", "unknown_calories")
+    added = (
+        "owner_id", "author", "calculated_fields", "unknown_calories",
+        "protein_g", "fat_g", "carbs_g", "unknown_macros",
+    )
     without_added = [
         {key: value for key, value in recipe.items() if key not in added}
         for recipe in recipes

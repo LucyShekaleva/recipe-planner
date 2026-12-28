@@ -76,6 +76,13 @@ class RecipeDetail(BaseModel):
     unknown_calories: list[str] = Field(
         description="Продукты, не вошедшие в расчёт калорий: на экране — «от N ккал»", examples=[[]]
     )
+    protein_g: float = Field(description="Белки на порцию, г; считаются по продуктам", examples=[9.7])
+    fat_g: float = Field(description="Жиры на порцию, г", examples=[8.1])
+    carbs_g: float = Field(description="Углеводы на порцию без клетчатки, г", examples=[3.1])
+    unknown_macros: list[str] = Field(
+        description="Продукты, для которых белки, жиры и углеводы не посчитать: на деле их больше",
+        examples=[[]],
+    )
     cost: float = Field(description="Стоимость блюда на servings порций, ₽", examples=[45.25])
     cost_per_serving: float = Field(description="Стоимость одной порции, ₽", examples=[22.63])
     unknown_prices: list[str] = Field(
@@ -555,9 +562,16 @@ class OwnProductUpdate(BaseModel):
     kcal_per_100g: float | None = Field(
         default=None, ge=0, le=900, description="Для калорий своих рецептов; можно не указывать", examples=[120]
     )
+    protein_per_100g: float | None = Field(default=None, ge=0, le=100, description="Белки, г", examples=[5])
+    fat_per_100g: float | None = Field(default=None, ge=0, le=100, description="Жиры, г", examples=[4])
+    carbs_per_100g: float | None = Field(default=None, ge=0, le=100, description="Углеводы, г", examples=[16])
     piece_weight_g: float | None = Field(
         default=None, gt=0, le=10_000, description="Вес штуки или упаковки", examples=[400]
     )
+
+    def facts(self):
+        """Калории, БЖУ и вес — как их ждёт app/own_products.py."""
+        return self.model_dump(exclude={"section", "product"})
 
 
 class OwnProductIn(OwnProductUpdate):
@@ -570,6 +584,9 @@ class OwnProduct(BaseModel):
     product: str = Field(examples=["корм для кота"])
     section: str = Field(examples=["Другое"])
     kcal_per_100g: float | None = Field(description="null — не указано", examples=[120])
+    protein_per_100g: float | None = Field(description="null — не указано", examples=[5])
+    fat_per_100g: float | None = Field(description="null — не указано", examples=[4])
+    carbs_per_100g: float | None = Field(description="null — не указано", examples=[16])
     piece_weight_g: float | None = Field(description="null — не указано", examples=[400])
 
 
