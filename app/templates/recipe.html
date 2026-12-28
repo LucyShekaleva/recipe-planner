@@ -25,9 +25,16 @@
     <p class="recipe-meta" data-testid="recipe-meta">
         {{ recipe.ready_in_minutes }} мин · {{ recipe | calories }}
     </p>
-    {% if "calories_per_serving" in recipe.calculated_fields %}
-    <p class="hint" data-testid="calories-note">Калории посчитаны по продуктам.{% if recipe.unknown_calories %} Не учтены: {{ recipe.unknown_calories | join(", ") }}.{% if site_user and site_user.id == recipe.owner_id %} Если знаете калории блюда, <a href="/recipes/{{ recipe.id }}/edit">укажите их сами</a>. Или добавьте ккал в <a href="/purchases">Моих товарах</a>, если продукт есть там.{% endif %}{% endif %}</p>
-    {% endif %}
+    <p class="recipe-meta" data-testid="recipe-macros">{{ recipe | macros }}</p>
+    <p class="hint" data-testid="calories-note">
+        {{ "Калории, белки, жиры и углеводы" if "calories_per_serving" in recipe.calculated_fields else "Белки, жиры и углеводы" }} — на порцию, посчитаны по сырым продуктам, примерно.
+        {% if recipe.unknown_macros %}
+        Не учтены полностью: {{ recipe.unknown_macros | join(", ") }}.
+        {% if site_user and site_user.id == recipe.owner_id %}
+        Если продукт есть в <a href="/purchases">Моих товарах</a>, укажите там ккал, белки, жиры и углеводы. Калории блюда можно <a href="/recipes/{{ recipe.id }}/edit">вписать самим</a>.
+        {% endif %}
+        {% endif %}
+    </p>
 
     <form method="get" action="/recipes/{{ recipe.id }}" data-testid="servings-form">
         <label>

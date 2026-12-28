@@ -196,6 +196,9 @@ CREATE TABLE IF NOT EXISTS user_products (
     section TEXT    NOT NULL,  -- раздел магазина из data/product_sections.json или «Другое»
     kcal_per_100g  NUMERIC CHECK (kcal_per_100g >= 0),  -- NULL — не указано
     piece_weight_g NUMERIC CHECK (piece_weight_g > 0),   -- вес штуки или упаковки
+    protein_per_100g NUMERIC,  -- граммы; NULL — не указано
+    fat_per_100g     NUMERIC,
+    carbs_per_100g   NUMERIC,
     PRIMARY KEY (user_id, product)
 );
 
@@ -272,11 +275,30 @@ def connect():
     sync_prices(connection)
     if DB_FILE not in _history_synced:
         sync_price_history(connection)
+        sync_calculated_fields(connection)
         _history_synced.add(DB_FILE)
     return connection
 
 
 _history_synced = set()  # в какие базы история уже перенесена за этот запуск сервера
+
+
+def sync_calculated_fields(connection):
+    """Готовые рецепты в старых базах: калории и сахар теперь считает сайт (ТЗ 4.15).
+
+    Если автор поменял калории рецепта на свои, оставляем его число.
+    """
+    with connection:
+        connection.executemany(
+            "UPDATE recipes SET calculated_fields = ? WHERE title = ? AND calculated_fields = ''"
+            " AND calories_per_serving = ? AND sugar_per_serving_g = ?"
+            " AND title IN (SELECT title FROM seeded_recipes)",
+            [
+                (",".join(recipe["calculated_fields"]), recipe["title"],
+                 recipe["calories_per_serving"], recipe["sugar_per_serving_g"])
+                for recipe in read_json(SEED_FILE) if recipe.get("calculated_fields")
+            ],
+        )
 
 
 def sync_price_history(connection):
@@ -334,6 +356,9 @@ def migrate_own_products(connection):
             connection.execute(
                 "ALTER TABLE user_products ADD COLUMN piece_weight_g NUMERIC CHECK (piece_weight_g > 0)"
             )
+        for column in ("protein_per_100g", "fat_per_100g", "carbs_per_100g"):
+            if column not in columns:
+                connection.execute(f"ALTER TABLE user_products ADD COLUMN {column} NUMERIC")
 
 
 def migrate_calorie_goals(connection):
@@ -461,10 +486,11 @@ def sync_recipes(connection):
                 continue  # рецепт с таким названием уже есть
             cursor = connection.execute(
                 "INSERT INTO recipes (owner_id, title, servings, ready_in_minutes,"
-                " calories_per_serving, sugar_per_serving_g, calories_per_100g)"
+                " calories_per_serving, sugar_per_serving_g, calories_per_100g, calculated_fields)"
                 " VALUES (:owner_id, :title, :servings, :ready_in_minutes,"
-                " :calories_per_serving, :sugar_per_serving_g, :calories_per_100g)",
-                {**recipe, "owner_id": admin_id},
+                " :calories_per_serving, :sugar_per_serving_g, :calories_per_100g, :calculated_fields)",
+                {**recipe, "owner_id": admin_id,
+                 "calculated_fields": ",".join(recipe.get("calculated_fields", []))},
             )
             insert_recipe_parts(connection, cursor.lastrowid, recipe)
 

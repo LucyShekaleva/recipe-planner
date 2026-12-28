@@ -26,6 +26,11 @@ def unit_price(amount, unit, paid):
     return paid * divider / amount, base
 
 
+def total_paid(amount, unit, price):
+    """Сколько заплатили, если известна цена за кг, л или шт: 500 г по 300 ₽ за кг -> 150."""
+    return round(price * amount / BASE_UNITS[unit][1], 2)
+
+
 def common_price_in(product, base, price_list):
     """Общая цена продукта в той же единице, что и покупка, или None.
 

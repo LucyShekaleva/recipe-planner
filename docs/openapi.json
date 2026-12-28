@@ -1666,7 +1666,7 @@
           "Свои товары"
         ],
         "summary": "Api Update Own Product",
-        "description": "Поменять раздел, калории и вес штуки. Не прислали калории или вес — они сотрутся.",
+        "description": "Поменять раздел, калории, БЖУ и вес штуки. Чего не прислали — то сотрётся.",
         "operationId": "api_update_own_product_api_me_products__product__put",
         "security": [
           {
@@ -4977,6 +4977,51 @@
               120
             ]
           },
+          "protein_per_100g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein Per 100G",
+            "description": "null — не указано",
+            "examples": [
+              5
+            ]
+          },
+          "fat_per_100g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat Per 100G",
+            "description": "null — не указано",
+            "examples": [
+              4
+            ]
+          },
+          "carbs_per_100g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs Per 100G",
+            "description": "null — не указано",
+            "examples": [
+              16
+            ]
+          },
           "piece_weight_g": {
             "anyOf": [
               {
@@ -4998,6 +5043,9 @@
           "product",
           "section",
           "kcal_per_100g",
+          "protein_per_100g",
+          "fat_per_100g",
+          "carbs_per_100g",
           "piece_weight_g"
         ],
         "title": "OwnProduct"
@@ -5027,6 +5075,57 @@
             "description": "Для калорий своих рецептов; можно не указывать",
             "examples": [
               120
+            ]
+          },
+          "protein_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein Per 100G",
+            "description": "Белки, г",
+            "examples": [
+              5
+            ]
+          },
+          "fat_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat Per 100G",
+            "description": "Жиры, г",
+            "examples": [
+              4
+            ]
+          },
+          "carbs_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs Per 100G",
+            "description": "Углеводы, г",
+            "examples": [
+              16
             ]
           },
           "piece_weight_g": {
@@ -5116,6 +5215,57 @@
             "description": "Для калорий своих рецептов; можно не указывать",
             "examples": [
               120
+            ]
+          },
+          "protein_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein Per 100G",
+            "description": "Белки, г",
+            "examples": [
+              5
+            ]
+          },
+          "fat_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat Per 100G",
+            "description": "Жиры, г",
+            "examples": [
+              4
+            ]
+          },
+          "carbs_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs Per 100G",
+            "description": "Углеводы, г",
+            "examples": [
+              16
             ]
           },
           "piece_weight_g": {
@@ -6139,6 +6289,41 @@
               []
             ]
           },
+          "protein_g": {
+            "type": "number",
+            "title": "Protein G",
+            "description": "Белки на порцию, г; считаются по продуктам",
+            "examples": [
+              9.7
+            ]
+          },
+          "fat_g": {
+            "type": "number",
+            "title": "Fat G",
+            "description": "Жиры на порцию, г",
+            "examples": [
+              8.1
+            ]
+          },
+          "carbs_g": {
+            "type": "number",
+            "title": "Carbs G",
+            "description": "Углеводы на порцию без клетчатки, г",
+            "examples": [
+              3.1
+            ]
+          },
+          "unknown_macros": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Macros",
+            "description": "Продукты, для которых белки, жиры и углеводы не посчитать: на деле их больше",
+            "examples": [
+              []
+            ]
+          },
           "cost": {
             "type": "number",
             "title": "Cost",
@@ -6231,6 +6416,10 @@
           "calories_per_100g",
           "calculated_fields",
           "unknown_calories",
+          "protein_g",
+          "fat_g",
+          "carbs_g",
+          "unknown_macros",
           "cost",
           "cost_per_serving",
           "unknown_prices",
