@@ -28,6 +28,7 @@ class RecipeCard(StrictModel):
     cost_per_serving: float = Field(ge=0)
     missing: list[str]
     missing_cost: float = Field(ge=0)
+    unknown_prices: list[str]
 
 
 class RecipeList(StrictModel):
@@ -61,6 +62,9 @@ class RecipeDetail(StrictModel):
     cooking_methods: list[str]
     diets: list[Literal["вегетарианское", "веган"]]
     meals: list[Literal["завтрак", "обед", "ужин", "перекус"]]
+    unknown_prices: list[str]
+    calculated_fields: list[str]
+    unknown_calories: list[str]
 
 
 class Error(StrictModel):
