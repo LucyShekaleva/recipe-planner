@@ -1,7 +1,7 @@
 import math
 from contextlib import closing
 
-from app import db
+from app import db, nutrition
 
 EQUIPMENT = [  # ТЗ 5.2
     "плита", "духовка", "микроволновка", "блендер",
@@ -35,6 +35,12 @@ def _build_recipe(connection, row):
             (recipe["id"],),
         )
     ]
+    # «a,b» -> ["a", "b"]; если калории указал автор, неизвестных продуктов для них нет
+    recipe["calculated_fields"] = [item for item in recipe["calculated_fields"].split(",") if item]
+    recipe["unknown_calories"] = (
+        nutrition.unknown_products(recipe["ingredients"])
+        if "calories_per_serving" in recipe["calculated_fields"] else []
+    )
     recipe["steps"] = [
         step["text"]
         for step in connection.execute(
@@ -124,6 +130,7 @@ def filter_by_equipment(recipes, available_equipment):
 RECIPE_COLUMNS = [
     "title", "servings", "ready_in_minutes",
     "calories_per_serving", "sugar_per_serving_g", "calories_per_100g",
+    "calculated_fields",
 ]
 
 
@@ -143,6 +150,7 @@ def title_taken(title, except_id=None):
 
 def create_recipe(data, owner_id):
     """Создаёт рецепт и возвращает его целиком (с id и автором)."""
+    data = nutrition.fill(data)
     with closing(db.connect()) as connection, connection:
         cursor = connection.execute(
             f"INSERT INTO recipes (owner_id, {', '.join(RECIPE_COLUMNS)})"
@@ -156,6 +164,7 @@ def create_recipe(data, owner_id):
 
 def update_recipe(recipe_id, data):
     """Перезаписывает рецепт целиком (PUT) и возвращает новую версию."""
+    data = nutrition.fill(data)
     with closing(db.connect()) as connection, connection:
         connection.execute(
             f"UPDATE recipes SET {', '.join(f'{column} = ?' for column in RECIPE_COLUMNS)}"

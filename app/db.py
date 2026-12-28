@@ -45,7 +45,9 @@ CREATE TABLE IF NOT EXISTS recipes (
     ready_in_minutes     INTEGER NOT NULL,
     calories_per_serving INTEGER NOT NULL,
     sugar_per_serving_g  INTEGER NOT NULL,
-    calories_per_100g    INTEGER NOT NULL
+    calories_per_100g    INTEGER NOT NULL,
+    -- какие из трёх полей выше посчитал сайт, через запятую; пусто — всё указал автор
+    calculated_fields    TEXT    NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS ingredients (
@@ -258,6 +260,7 @@ def connect():
     migrate_calorie_goals(connection)
     migrate_menus(connection)
     migrate_menu_cooked(connection)
+    migrate_calculated_fields(connection)
     # Сначала пользователи: у каждого рецепта должен быть хозяин.
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
@@ -303,6 +306,16 @@ def migrate_menu_cooked(connection):
             connection.execute(
                 "ALTER TABLE week_menu_dishes ADD COLUMN cooked_dish_id INTEGER"
                 " REFERENCES cooked_dishes(id) ON DELETE SET NULL"
+            )
+
+
+def migrate_calculated_fields(connection):
+    """В старых базах у рецептов нет колонки calculated_fields — добавляем."""
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(recipes)")}
+    if "calculated_fields" not in columns:
+        with connection:
+            connection.execute(
+                "ALTER TABLE recipes ADD COLUMN calculated_fields TEXT NOT NULL DEFAULT ''"
             )
 
 

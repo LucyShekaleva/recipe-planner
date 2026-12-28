@@ -79,7 +79,11 @@ def apply_filters(recipes, filters):
         recipe for recipe in recipes
         if (filters.max_cost is None or shown_cost(recipe) <= filters.max_cost)
         and (filters.max_minutes is None or recipe["ready_in_minutes"] <= filters.max_minutes)
-        and (filters.max_calories is None or recipe["calories_per_serving"] <= filters.max_calories)
+        # Калории известны не полностью — нельзя обещать, что их не больше
+        and (filters.max_calories is None or (
+            recipe["calories_per_serving"] <= filters.max_calories
+            and not recipe["unknown_calories"]
+        ))
         and (filters.meal is None or suits_meal(recipe, filters.meal))
         and fits_diet(recipe, filters.diet)
         and not (allergies and allergies & recipe_allergens(recipe))

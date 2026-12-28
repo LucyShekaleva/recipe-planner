@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import ValidationError
 
-from app import own_products, photos
+from app import nutrition, own_products, photos
 from app import recipes as recipes_store
 from app.account_pages import redirect
 from app.schemas import RecipeIn
@@ -72,9 +72,10 @@ def read_form(
         "title": title,
         "servings": servings.strip(),
         "ready_in_minutes": ready_in_minutes.strip(),
-        "calories_per_serving": calories_per_serving.strip(),
-        "sugar_per_serving_g": sugar_per_serving_g.strip(),
-        "calories_per_100g": calories_per_100g.strip(),
+        # Пустое поле — None: посчитаем по продуктам
+        "calories_per_serving": calories_per_serving.strip() or None,
+        "sugar_per_serving_g": sugar_per_serving_g.strip() or None,
+        "calories_per_100g": calories_per_100g.strip() or None,
         "ingredients": [
             {"name": name.strip(), "amount": amount.strip().replace(",", "."), "unit": unit}
             for name, amount, unit in rows
@@ -112,7 +113,9 @@ def show_form(request, form, recipe=None, errors=(), status=200):
             "errors": errors,
             "units": UNITS,
             "empty_rows": 1 if form.get("ingredients") else EMPTY_ROWS,
-            "products": sorted(own_products.known_products(site_user(request)["id"])),
+            "products": sorted(
+                {*own_products.known_products(site_user(request)["id"]), *nutrition.load_nutrition()}
+            ),
             "all_equipment": recipes_store.EQUIPMENT,
             "all_methods": recipes_store.COOKING_METHODS,
             "all_diets": recipes_store.DIETS,
@@ -180,7 +183,9 @@ def edit_recipe_page(request: Request, recipe_id: int):
     if user is None:
         return redirect("/login")
     recipe = own_recipe(user, recipe_id)
-    return show_form(request, recipe, recipe)
+    # Посчитанное сайтом показываем пустым: сохранят другие продукты — посчитаем заново
+    form = {**recipe, **{field: None for field in recipe["calculated_fields"]}}
+    return show_form(request, form, recipe)
 
 
 @router.post("/recipes/{recipe_id}/edit")

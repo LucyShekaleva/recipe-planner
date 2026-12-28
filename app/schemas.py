@@ -69,6 +69,13 @@ class RecipeDetail(BaseModel):
     calories_per_serving: int
     sugar_per_serving_g: int
     calories_per_100g: int
+    calculated_fields: list[str] = Field(
+        description="Какие из трёх полей выше посчитаны по продуктам, а не указаны автором",
+        examples=[["calories_per_serving"]],
+    )
+    unknown_calories: list[str] = Field(
+        description="Продукты, не вошедшие в расчёт калорий: на экране — «от N ккал»", examples=[[]]
+    )
     cost: float = Field(description="Стоимость блюда на servings порций, ₽", examples=[45.25])
     cost_per_serving: float = Field(description="Стоимость одной порции, ₽", examples=[22.63])
     unknown_prices: list[str] = Field(
@@ -183,9 +190,16 @@ class RecipeIn(BaseModel):
     title: text(100) = Field(examples=["Гречка с грибами"])
     servings: int = Field(ge=1, le=20, description="На сколько порций рецепт", examples=[3])
     ready_in_minutes: int = Field(ge=1, le=1440, examples=[30])
-    calories_per_serving: int = Field(ge=1, le=5000, examples=[310])
-    sugar_per_serving_g: int = Field(ge=0, le=500, examples=[2])
-    calories_per_100g: int = Field(ge=1, le=900, examples=[120])
+    # Не прислали или null — посчитаем по составу (app/nutrition.py)
+    calories_per_serving: int | None = Field(
+        default=None, ge=1, le=5000, description="Не указано — посчитаем по продуктам", examples=[310]
+    )
+    sugar_per_serving_g: int | None = Field(
+        default=None, ge=0, le=500, description="Не указано — посчитаем по продуктам", examples=[2]
+    )
+    calories_per_100g: int | None = Field(
+        default=None, ge=1, le=900, description="Не указано — посчитаем по продуктам", examples=[120]
+    )
     ingredients: list[IngredientIn] = Field(min_length=1, max_length=50)
     steps: list[text(500)] = Field(min_length=1, max_length=50, examples=[["Сварить гречку."]])
     equipment: list[Literal[tuple(EQUIPMENT)]] = Field(default=[], examples=[["плита"]])

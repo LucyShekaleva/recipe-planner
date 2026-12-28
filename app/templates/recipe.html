@@ -23,8 +23,11 @@
     <img src="{{ photo_url }}" alt="{{ recipe.title }}" class="recipe-photo" data-testid="recipe-photo">
     {% endif %}
     <p class="recipe-meta" data-testid="recipe-meta">
-        {{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию
+        {{ recipe.ready_in_minutes }} мин · {{ recipe | calories }}
     </p>
+    {% if "calories_per_serving" in recipe.calculated_fields %}
+    <p class="hint" data-testid="calories-note">Калории посчитаны по продуктам.{% if recipe.unknown_calories %} Не учтены: {{ recipe.unknown_calories | join(", ") }}.{% if site_user and site_user.id == recipe.owner_id %} Если знаете калории блюда, <a href="/recipes/{{ recipe.id }}/edit">укажите их сами</a>.{% endif %}{% endif %}</p>
+    {% endif %}
 
     <form method="get" action="/recipes/{{ recipe.id }}" data-testid="servings-form">
         <label>
