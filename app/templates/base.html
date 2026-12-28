@@ -207,6 +207,31 @@
             }
         });
 
+        // Покупка: цена за кг, л или шт × количество = всего. Ввели «Всего» — считаем цену.
+        const PRICE_UNITS = { "г": ["1 кг", 1000], "кг": ["1 кг", 1], "мл": ["1 л", 1000], "л": ["1 л", 1], "шт": ["1 шт", 1] };
+        document.addEventListener("input", (event) => {
+            const form = event.target.form;
+            if (!form || !("purchase" in form.dataset)) return;
+            const { amount, unit, price, paid } = form.elements;
+            if (![amount, unit, price, paid].includes(event.target)) return;
+            const read = (input) => Number(input.value.replace(/\s/g, "").replace(",", "."));
+            const show = (value) => String(Number(value.toFixed(2))).replace(".", ",");
+            const [title, divider] = PRICE_UNITS[unit.value];
+            const label = form.querySelector("[data-price-unit]")
+                ?? document.querySelector(`[data-price-unit="${form.id}"]`);
+            if (label) label.textContent = title;
+            // Что ввели последним, то и главное; пока не вводили — цена
+            if (event.target === paid) form.dataset.main = paid.value.trim() ? "paid" : "price";
+            if (event.target === price) form.dataset.main = price.value.trim() ? "price" : "paid";
+            const main = form.dataset.main ?? "price";
+            const [from, to] = main === "paid" ? [paid, price] : [price, paid];
+            if (to === event.target) return;  // поле, в котором печатают, не трогаем
+            const count = read(amount) / divider;
+            const value = read(from);
+            const result = main === "paid" ? value / count : value * count;
+            to.value = value > 0 && count > 0 && Number.isFinite(result) ? show(result) : "";
+        });
+
         // Форма своей цены: вес и единица не спорят друг с другом.
         // Выбрали кг или л — вес стираем; ввели вес — цена за штуку или упаковку.
         document.addEventListener("change", (event) => {

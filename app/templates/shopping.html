@@ -36,7 +36,8 @@
                         <option value="{{ unit }}"{% if unit == part.unit %} selected{% endif %}>{{ unit }}</option>
                         {% endfor %}
                     </select>
-                    за <input form="{{ buy }}" type="text" name="paid" inputmode="decimal" size="6" required aria-label="Сколько заплатили: {{ item.product }}"> ₽
+                    по <input form="{{ buy }}" type="text" name="price" inputmode="decimal" size="6" aria-label="Цена за кг, л или шт: {{ item.product }}"> ₽ за <span data-price-unit="{{ buy }}">{{ {"г": "1 кг", "мл": "1 л"}.get(part.unit, "1 " ~ part.unit) }}</span>,
+                    всего <input form="{{ buy }}" type="text" name="paid" inputmode="decimal" size="6" aria-label="Сколько заплатили всего: {{ item.product }}"> ₽
                     <button form="{{ buy }}" type="submit">Записать</button>
                 </details>
             </li>
@@ -46,7 +47,7 @@
         <noscript><button type="submit">Сохранить отметки</button></noscript>
     </form>
     {% for item in products %}
-    <form method="post" action="/purchases" id="buy-{{ item.product.replace(' ', '-') }}" hidden>
+    <form method="post" action="/purchases" id="buy-{{ item.product.replace(' ', '-') }}" data-purchase hidden>
         <input type="hidden" name="product" value="{{ item.product }}">
         <input type="hidden" name="mark_bought" value="1">
         <input type="hidden" name="next" value="/shopping">

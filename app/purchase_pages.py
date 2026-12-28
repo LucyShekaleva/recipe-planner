@@ -77,6 +77,7 @@ def purchases_page(request: Request, edit: int | None = None, new: bool = False)
         form = {
             **item,
             "bought_on": item["bought_on"].isoformat(),
+            "price": f"{item['unit_price']:.2f}".rstrip("0").rstrip(".").replace(".", ","),
             "amount": f"{item['amount']:g}".replace(".", ","),
             "paid": f"{item['paid']:g}".replace(".", ","),
         }
@@ -92,7 +93,8 @@ def save_purchase(
     product: FormText = "",
     amount: FormText = "",
     unit: FormText = "",
-    paid: FormText = "",
+    price: FormText = "",  # за кг, л или шт
+    paid: FormText = "",  # всего; пусто — посчитаем из цены и количества
     new_product: FormText = "",  # форма «Новый товар»: заодно запомнить товар
     section: FormText = "",
     mark_bought: FormText = "",  # из списка покупок: заодно отметить «куплено»
@@ -104,7 +106,7 @@ def save_purchase(
     product = db.product_key(product)
     entered = {
         "id": purchase_id, "bought_on": bought_on, "product": product,
-        "amount": amount, "unit": unit, "paid": paid,
+        "amount": amount, "unit": unit, "price": price, "paid": paid,
         "new_product": bool(new_product), "section": section,
         **facts_form,
     }
@@ -112,13 +114,15 @@ def save_purchase(
         day = date.fromisoformat(bought_on) if bought_on else date.today()
     except ValueError:
         day = None
-    number, money = parse_number(amount), parse_number(paid)
+    number, money, unit_price = parse_number(amount), parse_number(paid), parse_number(price)
+    if money is None and unit_price and number and unit in purchases.UNITS:
+        money = purchases.total_paid(number, unit, unit_price)
     if day is None:
         error = "Дата: выберите день покупки"
     elif number in (None, False):
         error = "Количество: число больше 0, например 2 или 0,5"
     elif money in (None, False):
-        error = "Сумма: сколько заплатили, например 130 или 89,90"
+        error = "Укажите цену за кг, л или штуку либо сколько заплатили всего, например 89,90"
     else:
         error = purchases.check(day, product, number, unit, money)
     if new_product and not error:
