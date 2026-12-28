@@ -194,6 +194,8 @@ CREATE TABLE IF NOT EXISTS user_products (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     product TEXT    NOT NULL,  -- маленькими буквами, как в prices
     section TEXT    NOT NULL,  -- раздел магазина из data/product_sections.json или «Другое»
+    kcal_per_100g  NUMERIC CHECK (kcal_per_100g >= 0),  -- NULL — не указано
+    piece_weight_g NUMERIC CHECK (piece_weight_g > 0),   -- вес штуки или упаковки
     PRIMARY KEY (user_id, product)
 );
 
@@ -261,6 +263,7 @@ def connect():
     migrate_menus(connection)
     migrate_menu_cooked(connection)
     migrate_calculated_fields(connection)
+    migrate_own_products(connection)
     # Сначала пользователи: у каждого рецепта должен быть хозяин.
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
@@ -316,6 +319,20 @@ def migrate_calculated_fields(connection):
         with connection:
             connection.execute(
                 "ALTER TABLE recipes ADD COLUMN calculated_fields TEXT NOT NULL DEFAULT ''"
+            )
+
+
+def migrate_own_products(connection):
+    """В старых базах у своих товаров нет калорий и веса штуки — добавляем колонки."""
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(user_products)")}
+    with connection:
+        if "kcal_per_100g" not in columns:
+            connection.execute(
+                "ALTER TABLE user_products ADD COLUMN kcal_per_100g NUMERIC CHECK (kcal_per_100g >= 0)"
+            )
+        if "piece_weight_g" not in columns:
+            connection.execute(
+                "ALTER TABLE user_products ADD COLUMN piece_weight_g NUMERIC CHECK (piece_weight_g > 0)"
             )
 
 

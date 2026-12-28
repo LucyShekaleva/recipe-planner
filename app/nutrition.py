@@ -13,8 +13,26 @@ NUTRITION_FILE = db.DATA_DIR / "nutrition.json"
 FIELDS = ["calories_per_serving", "sugar_per_serving_g", "calories_per_100g"]
 
 
-def load_nutrition():
-    return {item["product"]: item for item in db.read_json(NUTRITION_FILE)}
+def load_nutrition(own=None):
+    """Таблица продуктов. own — свои товары автора рецепта: указанное им важнее."""
+    table = {item["product"]: item for item in db.read_json(NUTRITION_FILE)}
+    for product, info in (own or {}).items():
+        merged = {**table.get(product, {}), **info}
+        if "kcal" in merged:  # без калорий от веса штуки толку нет
+            table[product] = merged
+    return table
+
+
+def own_nutrition(connection, user_id):
+    """Калории и вес штуки своих товаров: {"соус": {"kcal": 120, "piece_weight_g": 400}}."""
+    rows = connection.execute(
+        "SELECT product, kcal_per_100g AS kcal, piece_weight_g FROM user_products"
+        " WHERE user_id = ?", (user_id,),
+    )
+    return {
+        row["product"]: {key: row[key] for key in ("kcal", "piece_weight_g") if row[key] is not None}
+        for row in rows
+    }
 
 
 def weight_g(ingredient, info):
@@ -27,9 +45,9 @@ def weight_g(ingredient, info):
     return ingredient["amount"] * piece if piece else None
 
 
-def unknown_products(ingredients):
+def unknown_products(ingredients, own=None):
     """Продукты, калории которых не посчитать, без повторов."""
-    table = load_nutrition()
+    table = load_nutrition(own)
     result = []
     for item in ingredients:
         product = db.product_key(item["name"])
@@ -40,13 +58,13 @@ def unknown_products(ingredients):
     return list(dict.fromkeys(result))
 
 
-def calculate(ingredients, servings):
+def calculate(ingredients, servings, own=None):
     """Калории и сахар из состава: {"calories_per_serving": 310, ...}.
 
     Калории на 100 г — на 100 г всех продуктов вместе с водой: сколько воды
     выкипит, мы не знаем. Продукты, которых нет в таблице, не учитываются.
     """
-    table = load_nutrition()
+    table = load_nutrition(own)
     calories = sugar = weight = 0
     for item in ingredients:
         product = db.product_key(item["name"])
@@ -59,7 +77,7 @@ def calculate(ingredients, servings):
             continue
         weight += grams
         calories += grams * info["kcal"] / 100
-        sugar += grams * (info["sugar_g"] or 0) / 100  # сахара нет в источнике — считаем 0
+        sugar += grams * (info.get("sugar_g") or 0) / 100  # сахар неизвестен — считаем 0
     return {
         "calories_per_serving": round_half_up(calories / servings),
         "sugar_per_serving_g": round_half_up(sugar / servings),
@@ -68,7 +86,11 @@ def calculate(ingredients, servings):
 
 
 def fill(data):
-    """Дописывает в рецепт то, что пользователь не указал, и запоминает, что посчитано."""
+    """Дописывает в рецепт то, что пользователь не указал, и запоминает, что посчитано.
+
+    При чтении рецепта эти поля считаются заново (refresh): у своего товара могли
+    появиться калории. В базу пишем число только потому, что колонка обязательная.
+    """
     empty = [field for field in FIELDS if data[field] is None]
     counted = calculate(data["ingredients"], data["servings"]) if empty else {}
     return {
@@ -76,6 +98,19 @@ def fill(data):
         **{field: counted[field] for field in empty},
         "calculated_fields": ",".join(empty),
     }
+
+
+def refresh(connection, recipe):
+    """Считает поля, которые автор не указал, по сегодняшним данным о продуктах."""
+    recipe["unknown_calories"] = []
+    fields = recipe["calculated_fields"]
+    if not fields:
+        return
+    own = own_nutrition(connection, recipe["owner_id"])
+    counted = calculate(recipe["ingredients"], recipe["servings"], own)
+    recipe.update({field: counted[field] for field in fields})
+    if "calories_per_serving" in fields:
+        recipe["unknown_calories"] = unknown_products(recipe["ingredients"], own)
 
 
 def is_incomplete(recipe):

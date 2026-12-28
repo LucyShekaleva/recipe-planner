@@ -546,15 +546,21 @@ class UnknownPriceList(BaseModel):
 OwnProductName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
-class OwnProductSection(BaseModel):
+class OwnProductUpdate(BaseModel):
     """Тело PUT /api/me/products/{product}."""
 
     model_config = ConfigDict(extra="forbid")
 
     section: str = Field(description="Раздел из GET /api/product-sections", examples=["Другое"])
+    kcal_per_100g: float | None = Field(
+        default=None, ge=0, le=900, description="Для калорий своих рецептов; можно не указывать", examples=[120]
+    )
+    piece_weight_g: float | None = Field(
+        default=None, gt=0, le=10_000, description="Вес штуки или упаковки", examples=[400]
+    )
 
 
-class OwnProductIn(OwnProductSection):
+class OwnProductIn(OwnProductUpdate):
     """Тело POST /api/me/products."""
 
     product: OwnProductName = Field(description="Регистр не важен", examples=["корм для кота"])
@@ -563,6 +569,8 @@ class OwnProductIn(OwnProductSection):
 class OwnProduct(BaseModel):
     product: str = Field(examples=["корм для кота"])
     section: str = Field(examples=["Другое"])
+    kcal_per_100g: float | None = Field(description="null — не указано", examples=[120])
+    piece_weight_g: float | None = Field(description="null — не указано", examples=[400])
 
 
 class OwnProductList(BaseModel):

@@ -1666,7 +1666,7 @@
           "Свои товары"
         ],
         "summary": "Api Update Own Product",
-        "description": "Поменять раздел своего товара.",
+        "description": "Поменять раздел, калории и вес штуки. Не прислали калории или вес — они сотрутся.",
         "operationId": "api_update_own_product_api_me_products__product__put",
         "security": [
           {
@@ -1691,7 +1691,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OwnProductSection"
+                "$ref": "#/components/schemas/OwnProductUpdate"
               }
             }
           }
@@ -4961,12 +4961,44 @@
             "examples": [
               "Другое"
             ]
+          },
+          "kcal_per_100g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal Per 100G",
+            "description": "null — не указано",
+            "examples": [
+              120
+            ]
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "description": "null — не указано",
+            "examples": [
+              400
+            ]
           }
         },
         "type": "object",
         "required": [
           "product",
-          "section"
+          "section",
+          "kcal_per_100g",
+          "piece_weight_g"
         ],
         "title": "OwnProduct"
       },
@@ -4978,6 +5010,40 @@
             "description": "Раздел из GET /api/product-sections",
             "examples": [
               "Другое"
+            ]
+          },
+          "kcal_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 900.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal Per 100G",
+            "description": "Для калорий своих рецептов; можно не указывать",
+            "examples": [
+              120
+            ]
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "description": "Вес штуки или упаковки",
+            "examples": [
+              400
             ]
           },
           "product": {
@@ -5025,7 +5091,7 @@
         "title": "OwnProductList",
         "description": "Ответ GET /api/me/products."
       },
-      "OwnProductSection": {
+      "OwnProductUpdate": {
         "properties": {
           "section": {
             "type": "string",
@@ -5034,6 +5100,40 @@
             "examples": [
               "Другое"
             ]
+          },
+          "kcal_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 900.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal Per 100G",
+            "description": "Для калорий своих рецептов; можно не указывать",
+            "examples": [
+              120
+            ]
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "description": "Вес штуки или упаковки",
+            "examples": [
+              400
+            ]
           }
         },
         "additionalProperties": false,
@@ -5041,7 +5141,7 @@
         "required": [
           "section"
         ],
-        "title": "OwnProductSection",
+        "title": "OwnProductUpdate",
         "description": "Тело PUT /api/me/products/{product}."
       },
       "PhotoInfo": {

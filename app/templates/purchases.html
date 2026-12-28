@@ -11,7 +11,7 @@
 
     <h2>{{ "Изменить покупку" if form.id else "Новый товар" if form.new_product else "Записать покупку" }}</h2>
     {% if form.new_product %}
-    <p class="hint">Для товара, которого ещё нет в списке. Сайт запомнит его и цену и запишет покупку. Товар видите только вы.</p>
+    <p class="hint">Для товара, которого ещё нет в списке. Сайт запомнит его и цену и запишет покупку. Калории и вес нужны для своих рецептов: по ним сайт посчитает калории и стоимость блюда. Товар видите только вы.</p>
     {% elif not form.id %}
     <p>Товара нет в списке? <a href="/purchases?new=1" class="new-product-link" data-testid="new-product">+ Новый товар</a></p>
     {% endif %}
@@ -45,6 +45,18 @@
         <datalist id="all-products">
             {% for item in all_products %}<option value="{{ item }}">{% endfor %}
         </datalist>
+        {% if form.new_product %}
+        <div class="form-row">
+            <label class="field">
+                <span>Ккал на 100 г <span class="hint">необязательно</span></span>
+                <input type="text" name="kcal" inputmode="decimal" value="{{ form.kcal or '' }}" placeholder="есть на упаковке">
+            </label>
+            <label class="field">
+                <span>Вес штуки или упаковки, г <span class="hint">необязательно</span></span>
+                <input type="text" name="piece_weight_g" inputmode="decimal" value="{{ form.piece_weight_g or '' }}" placeholder="если покупаете штуками">
+            </label>
+        </div>
+        {% endif %}
         <div class="form-row">
             <div class="field">
                 <label for="purchase-amount">Сколько</label>
@@ -106,7 +118,7 @@
 
     {% if own_products %}
     <h2 id="my-products">Мои товары</h2>
-    <p class="hint">Товары, которые вы добавили сами. Цены — в разделе <a href="/prices">Мои цены</a>. Если удалить товар, его цена тоже удалится, а покупки останутся.</p>
+    <p class="hint">Товары, которые вы добавили сами. Их можно выбирать в <a href="/recipes/new">своём рецепте</a>: сайт учтёт цену, а если указать ккал — и калории. Цены — в разделе <a href="/prices">Мои цены</a>. Если удалить товар, его цена тоже удалится, а покупки останутся.</p>
     <ul class="price-list" data-testid="own-products">
         {% for item in own_products %}
         <li class="price-item">
@@ -124,7 +136,10 @@
                     <option value="{{ name }}"{% if name == item.section %} selected{% endif %}>{{ name }}</option>
                     {% endfor %}
                 </select>
-                <button type="submit">Изменить раздел</button>
+                {% macro number(value) %}{{ ("%g" | format(value)).replace(".", ",") if value is not none else "" }}{% endmacro %}
+                <label><input type="text" name="kcal" class="weight-input" inputmode="decimal" value="{{ number(item.kcal_per_100g) }}" aria-label="Ккал на 100 г: {{ item.product }}"> ккал на 100 г</label>
+                <label>штука/упаковка <input type="text" name="piece_weight_g" class="weight-input" inputmode="decimal" value="{{ number(item.piece_weight_g) }}" aria-label="Вес штуки, г: {{ item.product }}"> г</label>
+                <button type="submit">Сохранить</button>
             </form>
         </li>
         {% endfor %}

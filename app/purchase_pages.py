@@ -15,6 +15,16 @@ router = APIRouter(include_in_schema=False)
 FormText = Annotated[str, Form()]
 
 
+def read_nutrition(kcal, piece_weight_g):
+    """Калории и вес штуки из формы: (ккал, вес, ошибка). Пусто — None, это не ошибка."""
+    numbers = parse_number(kcal), parse_number(piece_weight_g)
+    if numbers[0] is False:
+        return None, None, "Калории на 100 г: число, например 120"
+    if numbers[1] is False:
+        return None, None, "Вес штуки: число в граммах, например 400"
+    return *numbers, None
+
+
 def show_page(request, user, form=None, error=None, status=200):
     """Страница: форма (покупка, новый товар или изменение), список покупок и свои товары."""
     return templates.TemplateResponse(
@@ -67,6 +77,8 @@ def save_purchase(
     paid: FormText = "",
     new_product: FormText = "",  # форма «Новый товар»: заодно запомнить товар
     section: FormText = "",
+    kcal: FormText = "",
+    piece_weight_g: FormText = "",
     mark_bought: FormText = "",  # из списка покупок: заодно отметить «куплено»
     next_url: Annotated[str, Form(alias="next")] = "/purchases",
 ):
@@ -78,6 +90,7 @@ def save_purchase(
         "id": purchase_id, "bought_on": bought_on, "product": product,
         "amount": amount, "unit": unit, "paid": paid,
         "new_product": bool(new_product), "section": section,
+        "kcal": kcal, "piece_weight_g": piece_weight_g,
     }
     try:
         day = date.fromisoformat(bought_on) if bought_on else date.today()
@@ -93,7 +106,8 @@ def save_purchase(
     else:
         error = purchases.check(day, product, number, unit, money)
     if new_product and not error:
-        error = own_products.check(product, section)
+        calories, weight, error = read_nutrition(kcal, piece_weight_g)
+        error = error or own_products.check(product, section, calories, weight)
         if not error and own_products.exists(user["id"], product):
             error = f"«{product}» уже есть в списке продуктов. Запишите его обычной покупкой"
     if error:
@@ -104,7 +118,7 @@ def save_purchase(
             return redirect("/purchases")  # покупку удалили в другой вкладке
     else:
         if new_product:  # сначала товар: тогда цена из покупки сохранится
-            own_products.add(user["id"], product, section)
+            own_products.add(user["id"], product, section, calories, weight)
         purchases.add_purchase(user["id"], day, product, number, unit, money)
     if mark_bought:
         shopping.mark_bought(user["id"], product)
@@ -122,14 +136,23 @@ def delete_purchase(request: Request, purchase_id: int):
 
 
 @router.post("/my-products")
-def save_product_section(request: Request, product: FormText = "", section: FormText = ""):
-    """Поменять раздел своего товара."""
+def save_own_product(
+    request: Request,
+    product: FormText = "",
+    section: FormText = "",
+    kcal: FormText = "",
+    piece_weight_g: FormText = "",
+):
+    """Поменять раздел, калории и вес штуки своего товара."""
     user = site_user(request)
     if user is None:
         return redirect("/login")
     product = db.product_key(product)
-    if own_products.check(product, section) is None:
-        own_products.set_section(user["id"], product, section)
+    calories, weight, error = read_nutrition(kcal, piece_weight_g)
+    error = error or own_products.check(product, section, calories, weight)
+    if error:
+        return show_page(request, user, error=f"{product}: {error}", status=422)
+    own_products.update(user["id"], product, section, calories, weight)
     return redirect("/purchases#my-products")
 
 

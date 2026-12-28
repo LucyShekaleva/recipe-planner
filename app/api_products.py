@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Path, Response
 
 from app import db, own_products
 from app.api_common import UNAUTHORIZED, CurrentUser
-from app.schemas import ErrorResponse, OwnProduct, OwnProductIn, OwnProductList, OwnProductSection
+from app.schemas import ErrorResponse, OwnProduct, OwnProductIn, OwnProductList, OwnProductUpdate
 
 router = APIRouter(tags=["Свои товары"])
 
@@ -41,23 +41,25 @@ def api_add_own_product(data: OwnProductIn, user: CurrentUser):
     product = db.product_key(data.product)
     check(product, data.section)
     if own_products.exists(user["id"], product) or not own_products.add(
-        user["id"], product, data.section
+        user["id"], product, data.section, data.kcal_per_100g, data.piece_weight_g
     ):
         raise HTTPException(status_code=409, detail="Такой продукт уже есть")
-    return {"product": product, "section": data.section}
+    return own_products.get(user["id"], product)
 
 
 @router.put(
     "/api/me/products/{product}", response_model=OwnProduct,
     responses={**UNAUTHORIZED, **NO_PRODUCT},
 )
-def api_update_own_product(product: ProductPath, data: OwnProductSection, user: CurrentUser):
-    """Поменять раздел своего товара."""
+def api_update_own_product(product: ProductPath, data: OwnProductUpdate, user: CurrentUser):
+    """Поменять раздел, калории и вес штуки. Не прислали калории или вес — они сотрутся."""
     product = db.product_key(product)
     check(product, data.section)
-    if not own_products.set_section(user["id"], product, data.section):
+    if not own_products.update(
+        user["id"], product, data.section, data.kcal_per_100g, data.piece_weight_g
+    ):
         raise not_found()
-    return {"product": product, "section": data.section}
+    return own_products.get(user["id"], product)
 
 
 @router.delete(

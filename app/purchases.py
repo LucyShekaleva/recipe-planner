@@ -123,8 +123,11 @@ def update_own_price(user_id, product, purchase_id):
     if own and own["price_date"] > date.fromisoformat(last["bought_on"]):
         return False
     value, base = unit_price(last["amount"], last["unit"], last["paid"])
+    # Цена за упаковку известного веса: стоимость посчитается и для рецепта в граммах
+    item = own_products.get(user_id, product)
+    weight = item["piece_weight_g"] if item and base == "шт" else None
     own_prices.save_price(
-        user_id, product, round(value, 2), base, source="покупка",
+        user_id, product, round(value, 2), base, weight, source="покупка",
         price_date=date.fromisoformat(last["bought_on"]),
     )
     return True

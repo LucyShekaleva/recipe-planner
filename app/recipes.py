@@ -35,12 +35,9 @@ def _build_recipe(connection, row):
             (recipe["id"],),
         )
     ]
-    # «a,b» -> ["a", "b"]; если калории указал автор, неизвестных продуктов для них нет
+    # «a,b» -> ["a", "b"]
     recipe["calculated_fields"] = [item for item in recipe["calculated_fields"].split(",") if item]
-    recipe["unknown_calories"] = (
-        nutrition.unknown_products(recipe["ingredients"])
-        if "calories_per_serving" in recipe["calculated_fields"] else []
-    )
+    nutrition.refresh(connection, recipe)
     recipe["steps"] = [
         step["text"]
         for step in connection.execute(
