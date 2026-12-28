@@ -80,10 +80,13 @@ def for_planning(recipes):
 
 
 def find_candidates(recipes, profile):
-    """Приём пищи -> рецепты, которые подходят по типу питания и аллергиям."""
+    """Приём пищи -> рецепты, которые подходят по типу питания, аллергиям и рамкам калорий."""
     suitable = filters.apply_filters(
         recipes, filters.Filters(diet=profile["diet"], allergies=profile["allergies"])
     )
+    if profile["calories_min"] is not None or profile["calories_max"] is not None:
+        # Рамки не проверить, если калории блюда известны не полностью
+        suitable = [recipe for recipe in suitable if not recipe["unknown_calories"]]
     return {
         meal: [recipe for recipe in suitable if suits_meal(recipe, meal)]
         for meal in MEALS

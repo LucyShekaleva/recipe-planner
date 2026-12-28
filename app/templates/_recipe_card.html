@@ -13,7 +13,7 @@
         <h2><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a></h2>
         {% if favorites is not none %}{{ favorite_button(recipe, recipe.id in favorites) }}{% endif %}
     </div>
-    <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал на порцию</p>
+    <p data-testid="recipe-card-meta">{{ recipe.ready_in_minutes }} мин · {{ recipe | calories }}</p>
     <p class="cost" data-testid="recipe-card-cost">{% if recipe.unknown_prices %}от {% endif %}{{ recipe.cost_per_serving | rubles }} за порцию</p>
     {% if recipe.unknown_prices %}
     <p class="hint" data-testid="recipe-card-unknown">Нет цены: {{ recipe.unknown_prices | join(", ") }}</p>

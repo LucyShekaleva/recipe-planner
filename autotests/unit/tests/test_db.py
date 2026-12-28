@@ -18,14 +18,15 @@ def test_recipes_in_database_match_seed_file():
     with open(db.SEED_FILE, encoding="utf-8") as file:
         seed_recipes = json.load(file)
 
-    # Хозяина в файле нет — его добавляет база. Остальное должно совпасть полностью:
+    # Хозяина и сведений о расчёте калорий в файле нет — их добавляет приложение. Остальное должно совпасть полностью:
     # те же поля, значения, типы (3, а не 3.0) и порядок.
     recipes = load_recipes()
-    without_owner = [
-        {key: value for key, value in recipe.items() if key not in ("owner_id", "author")}
+    added = ("owner_id", "author", "calculated_fields", "unknown_calories")
+    without_added = [
+        {key: value for key, value in recipe.items() if key not in added}
         for recipe in recipes
     ]
-    assert without_owner == seed_recipes
+    assert without_added == seed_recipes
 
 
 def test_seed_recipes_belong_to_admin():

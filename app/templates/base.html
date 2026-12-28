@@ -100,6 +100,7 @@
         /* Список покупок: «Записать покупку» — отдельной строкой под продуктом */
         .shopping-list li { flex-wrap: wrap; align-items: center; }
         .shopping-list li > label { flex: 1; }
+        .new-product-link { display: inline-block; padding: 0.3rem 0.9rem; border: 1px solid #2a6db0; border-radius: 6px; text-decoration: none; }
         .record-purchase { flex-basis: 100%; margin-top: 0.3rem; font-size: 0.9rem; }
         .record-purchase summary { cursor: pointer; color: #2a6db0; width: fit-content; }
         .record-purchase[open] summary { margin-bottom: 0.4rem; }
@@ -209,14 +210,14 @@
         // Выбрали кг или л — вес стираем; ввели вес — цена за штуку или упаковку.
         document.addEventListener("change", (event) => {
             const form = event.target.form;
-            if (!form || !form.matches(".price-form")) return;
+            if (!form || !form.matches(".price-form") || !form.elements.unit) return;
             if (event.target.name === "unit" && event.target.value !== "шт") {
                 form.elements.piece_weight_g.value = "";
             }
         });
         document.addEventListener("input", (event) => {
             const form = event.target.form;
-            if (!form || !form.matches(".price-form")) return;
+            if (!form || !form.matches(".price-form") || !form.elements.unit) return;
             if (event.target.name === "piece_weight_g" && event.target.value.trim()) {
                 form.elements.unit.value = "шт";
             }

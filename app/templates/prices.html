@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_shopping_tabs.html" import shopping_tabs %}
 {% from "_price_form.html" import price_form, unknown_note %}
 {% from "_icons.html" import trash_icon %}
 
@@ -6,6 +7,7 @@
 
 {% block content %}
     <h1>Мои цены</h1>
+    {{ shopping_tabs("/prices") }}
     <p class="hint">Здесь цены продуктов, которых нет у Росстата. Ваша цена видна только вам и учитывается во всех расчётах: стоимость рецептов, фильтр по бюджету, меню, список покупок. Знаете цену упаковки и её вес — так и введите: «150 ₽, вес упаковки 120 г». Пересчитывать в цену за кг не нужно: если вес указан, цена считается за эту упаковку или штуку.</p>
 
     {% if error %}

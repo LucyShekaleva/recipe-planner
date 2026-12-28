@@ -1,31 +1,62 @@
 {% extends "base.html" %}
+{% from "_shopping_tabs.html" import shopping_tabs %}
 {% from "_icons.html" import trash_icon %}
 
 {% block title %}Мои покупки — Вкусно и экономно{% endblock %}
 
 {% block content %}
     <h1>Мои покупки</h1>
+    {{ shopping_tabs("/purchases") }}
     <p class="hint">Записывать покупки необязательно. Из каждой сайт посчитает цену за кг, л или штуку и сравнит её с ценой Росстата. Если у продукта цены Росстата нет, цена из последней покупки станет вашей ценой и будет учитываться в расчётах (<a href="/prices">Мои цены</a>).</p>
 
-    <h2>{{ "Изменить покупку" if form.id else "Записать покупку" }}</h2>
+    <h2>{{ "Изменить покупку" if form.id else "Новый товар" if form.new_product else "Записать покупку" }}</h2>
+    {% if form.new_product %}
+    <p class="hint">Для товара, которого ещё нет в списке. Сайт запомнит его и цену и запишет покупку. Калории и вес нужны для своих рецептов: по ним сайт посчитает калории и стоимость блюда. Товар видите только вы.</p>
+    {% elif not form.id %}
+    <p>Товара нет в списке? <a href="/purchases?new=1" class="new-product-link" data-testid="new-product">+ Новый товар</a></p>
+    {% endif %}
     {% if error %}
     <p class="over-budget" role="alert" data-testid="purchase-error">{{ error }}</p>
     {% endif %}
     <form method="post" action="/purchases" class="purchase-form" data-testid="purchase-form">
         {% if form.id %}<input type="hidden" name="purchase_id" value="{{ form.id }}">{% endif %}
+        {% if form.new_product %}<input type="hidden" name="new_product" value="1">{% endif %}
         <div class="form-row">
             <label class="field">
                 <span>Дата</span>
                 <input type="date" name="bought_on" value="{{ form.bought_on }}" max="{{ today }}" required>
             </label>
             <label class="field field-wide">
-                <span>Продукт</span>
-                <input type="text" name="product" value="{{ form.product or '' }}" list="all-products" required maxlength="100" autocomplete="off">
+                <span>{{ "Название" if form.new_product else "Продукт" }}</span>
+                <input type="text" name="product" value="{{ form.product or '' }}"{% if not form.new_product %} list="all-products"{% endif %} required maxlength="100" autocomplete="off">
             </label>
+            {% if form.new_product %}
+            <label class="field">
+                <span>Раздел</span>
+                <select name="section" required>
+                    <option value="">— выберите —</option>
+                    {% for item in sections %}
+                    <option value="{{ item }}"{% if item == form.section %} selected{% endif %}>{{ item }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            {% endif %}
         </div>
         <datalist id="all-products">
             {% for item in all_products %}<option value="{{ item }}">{% endfor %}
         </datalist>
+        {% if form.new_product %}
+        <div class="form-row">
+            <label class="field">
+                <span>Ккал на 100 г <span class="hint">необязательно</span></span>
+                <input type="text" name="kcal" inputmode="decimal" value="{{ form.kcal or '' }}" placeholder="есть на упаковке">
+            </label>
+            <label class="field">
+                <span>Вес штуки или упаковки, г <span class="hint">необязательно</span></span>
+                <input type="text" name="piece_weight_g" inputmode="decimal" value="{{ form.piece_weight_g or '' }}" placeholder="если покупаете штуками">
+            </label>
+        </div>
+        {% endif %}
         <div class="form-row">
             <div class="field">
                 <label for="purchase-amount">Сколько</label>
@@ -44,7 +75,7 @@
             </label>
             <div class="field field-actions">
                 <button type="submit">{{ "Сохранить" if form.id else "Записать" }}</button>
-                {% if form.id %}<a href="/purchases">Отмена</a>{% endif %}
+                {% if form.id or form.new_product %}<a href="/purchases">Отмена</a>{% endif %}
             </div>
         </div>
     </form>
@@ -83,5 +114,35 @@
     </table>
     {% else %}
     <p data-testid="no-purchases">Покупок пока нет.</p>
+    {% endif %}
+
+    {% if own_products %}
+    <h2 id="my-products">Мои товары</h2>
+    <p class="hint">Товары, которые вы добавили сами. Их можно выбирать в <a href="/recipes/new">своём рецепте</a>: сайт учтёт цену, а если указать ккал — и калории. Цены — в разделе <a href="/prices">Мои цены</a>. Если удалить товар, его цена тоже удалится, а покупки останутся.</p>
+    <ul class="price-list" data-testid="own-products">
+        {% for item in own_products %}
+        <li class="price-item">
+            <div class="price-item-head">
+                <span class="price-item-name">{{ item.product }}</span>
+                <form method="post" action="/my-products/delete" class="price-item-delete" onsubmit="return confirm('Удалить товар и его цену?')">
+                    <input type="hidden" name="product" value="{{ item.product }}">
+                    <button type="submit" class="icon-button" aria-label="Удалить товар: {{ item.product }}" title="Удалить">{{ trash_icon() }}</button>
+                </form>
+            </div>
+            <form method="post" action="/my-products" class="price-form">
+                <input type="hidden" name="product" value="{{ item.product }}">
+                <select name="section" aria-label="Раздел: {{ item.product }}">
+                    {% for name in sections %}
+                    <option value="{{ name }}"{% if name == item.section %} selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+                {% macro number(value) %}{{ ("%g" | format(value)).replace(".", ",") if value is not none else "" }}{% endmacro %}
+                <label><input type="text" name="kcal" class="weight-input" inputmode="decimal" value="{{ number(item.kcal_per_100g) }}" aria-label="Ккал на 100 г: {{ item.product }}"> ккал на 100 г</label>
+                <label>штука/упаковка <input type="text" name="piece_weight_g" class="weight-input" inputmode="decimal" value="{{ number(item.piece_weight_g) }}" aria-label="Вес штуки, г: {{ item.product }}"> г</label>
+                <button type="submit">Сохранить</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
     {% endif %}
 {% endblock %}

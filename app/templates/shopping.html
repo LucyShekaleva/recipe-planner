@@ -1,9 +1,12 @@
 {% extends "base.html" %}
+{% from "_shopping_tabs.html" import shopping_tabs %}
 
 {% block title %}Список покупок — Вкусно и экономно{% endblock %}
 
 {% block content %}
     <h1>Список покупок</h1>
+    {{ shopping_tabs("/shopping") }}
+    <p>Купили то, чего нет в списке? <a href="/purchases?new=1" class="new-product-link" data-testid="new-product">+ Новый товар</a></p>
     {% if recipes %}
     {% if products %}
     <form method="post" action="/shopping/bought" id="shopping-form" data-testid="shopping-form">
