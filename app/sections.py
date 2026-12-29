@@ -20,26 +20,34 @@ def section_names():
     return [item["section"] for item in load_sections()] + [OTHER]
 
 
-def section_of(product):
-    """Раздел продукта. Регистр и пробелы по краям не важны."""
+def section_of(product, own=None):
+    """Раздел продукта. Регистр и пробелы по краям не важны.
+
+    own — разделы своих товаров пользователя: {"корм для кота": "Другое"}.
+    """
     product = db.product_key(product)
     for item in load_sections():
         if product in item["products"]:
             return item["section"]
-    return OTHER
+    return (own or {}).get(product, OTHER)
 
 
-def sort_key(product):
+def sort_key(product, own=None):
     """Для сортировки: сначала по разделам, внутри раздела — по алфавиту."""
-    return section_names().index(section_of(product)), db.product_key(product)
+    return section_names().index(section_of(product, own)), db.product_key(product)
 
 
 def group(items, name=lambda item: item):
     """Раскладывает по разделам: [{"section", "items"}], пустых разделов нет.
 
     name — как из элемента получить название продукта (по умолчанию элемент — само название).
+    Если у элемента уже есть "section" (там учтены свои товары), берём его.
     """
-    groups = {section: [] for section in section_names()}
-    for item in sorted(items, key=lambda item: sort_key(name(item))):
-        groups[section_of(name(item))].append(item)
-    return [{"section": section, "items": found} for section, found in groups.items() if found]
+    def section(item):
+        known = item.get("section") if isinstance(item, dict) else None
+        return known or section_of(name(item))
+
+    groups = {title: [] for title in section_names()}
+    for item in sorted(items, key=lambda item: db.product_key(name(item))):
+        groups[section(item)].append(item)
+    return [{"section": title, "items": found} for title, found in groups.items() if found]

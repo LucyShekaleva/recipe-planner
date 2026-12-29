@@ -1386,7 +1386,7 @@
           "Свои цены"
         ],
         "summary": "Api Unknown Prices",
-        "description": "Продукты из рецептов, у которых нет ни общей цены, ни моей.",
+        "description": "Продукты из рецептов и свои товары, у которых нет ни общей цены, ни моей.",
         "operationId": "api_unknown_prices_api_me_prices_unknown_get",
         "responses": {
           "200": {
@@ -1475,7 +1475,7 @@
             }
           },
           "404": {
-            "description": "Такого продукта нет в рецептах",
+            "description": "Такого продукта нет ни в рецептах, ни среди своих товаров",
             "content": {
               "application/json": {
                 "schema": {
@@ -1537,6 +1537,249 @@
           },
           "401": {
             "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/products": {
+      "get": {
+        "tags": [
+          "Свои товары"
+        ],
+        "summary": "Api List Own Products",
+        "description": "Мои товары, по разделам, как в магазине.",
+        "operationId": "api_list_own_products_api_me_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProductList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Свои товары"
+        ],
+        "summary": "Api Add Own Product",
+        "description": "Добавить товар, которого ещё нет. Цена появится после покупки: POST /api/purchases.",
+        "operationId": "api_add_own_product_api_me_products_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnProductIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProduct"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Такой продукт уже есть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/products/{product}": {
+      "put": {
+        "tags": [
+          "Свои товары"
+        ],
+        "summary": "Api Update Own Product",
+        "description": "Поменять раздел, калории, БЖУ и вес штуки. Чего не прислали — то сотрётся.",
+        "operationId": "api_update_own_product_api_me_products__product__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Свой товар; регистр не важен",
+              "title": "Product"
+            },
+            "description": "Свой товар; регистр не важен"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnProductUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProduct"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Такого своего товара нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Свои товары"
+        ],
+        "summary": "Api Delete Own Product",
+        "description": "Удалить свой товар и его цену. Покупки остаются.",
+        "operationId": "api_delete_own_product_api_me_products__product__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Свой товар; регистр не важен",
+              "title": "Product"
+            },
+            "description": "Свой товар; регистр не важен"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Такого своего товара нет",
             "content": {
               "application/json": {
                 "schema": {
@@ -4703,6 +4946,354 @@
         ],
         "title": "OwnPriceShort"
       },
+      "OwnProduct": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "examples": [
+              "корм для кота"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "examples": [
+              "Другое"
+            ]
+          },
+          "kcal_per_100g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal Per 100G",
+            "description": "null — не указано",
+            "examples": [
+              120
+            ]
+          },
+          "protein_per_100g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein Per 100G",
+            "description": "null — не указано",
+            "examples": [
+              5
+            ]
+          },
+          "fat_per_100g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat Per 100G",
+            "description": "null — не указано",
+            "examples": [
+              4
+            ]
+          },
+          "carbs_per_100g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs Per 100G",
+            "description": "null — не указано",
+            "examples": [
+              16
+            ]
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "description": "null — не указано",
+            "examples": [
+              400
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "section",
+          "kcal_per_100g",
+          "protein_per_100g",
+          "fat_per_100g",
+          "carbs_per_100g",
+          "piece_weight_g"
+        ],
+        "title": "OwnProduct"
+      },
+      "OwnProductIn": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "description": "Раздел из GET /api/product-sections",
+            "examples": [
+              "Другое"
+            ]
+          },
+          "kcal_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 900.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal Per 100G",
+            "description": "Для калорий своих рецептов; можно не указывать",
+            "examples": [
+              120
+            ]
+          },
+          "protein_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein Per 100G",
+            "description": "Белки, г",
+            "examples": [
+              5
+            ]
+          },
+          "fat_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat Per 100G",
+            "description": "Жиры, г",
+            "examples": [
+              4
+            ]
+          },
+          "carbs_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs Per 100G",
+            "description": "Углеводы, г",
+            "examples": [
+              16
+            ]
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "description": "Вес штуки или упаковки",
+            "examples": [
+              400
+            ]
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Product",
+            "description": "Регистр не важен",
+            "examples": [
+              "корм для кота"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section",
+          "product"
+        ],
+        "title": "OwnProductIn",
+        "description": "Тело POST /api/me/products."
+      },
+      "OwnProductList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "examples": [
+              1
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnProduct"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "OwnProductList",
+        "description": "Ответ GET /api/me/products."
+      },
+      "OwnProductUpdate": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "description": "Раздел из GET /api/product-sections",
+            "examples": [
+              "Другое"
+            ]
+          },
+          "kcal_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 900.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal Per 100G",
+            "description": "Для калорий своих рецептов; можно не указывать",
+            "examples": [
+              120
+            ]
+          },
+          "protein_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein Per 100G",
+            "description": "Белки, г",
+            "examples": [
+              5
+            ]
+          },
+          "fat_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat Per 100G",
+            "description": "Жиры, г",
+            "examples": [
+              4
+            ]
+          },
+          "carbs_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs Per 100G",
+            "description": "Углеводы, г",
+            "examples": [
+              16
+            ]
+          },
+          "piece_weight_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Weight G",
+            "description": "Вес штуки или упаковки",
+            "examples": [
+              400
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section"
+        ],
+        "title": "OwnProductUpdate",
+        "description": "Тело PUT /api/me/products/{product}."
+      },
       "PhotoInfo": {
         "properties": {
           "recipe_id": {
@@ -5674,6 +6265,65 @@
             "type": "integer",
             "title": "Calories Per 100G"
           },
+          "calculated_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Calculated Fields",
+            "description": "Какие из трёх полей выше посчитаны по продуктам, а не указаны автором",
+            "examples": [
+              [
+                "calories_per_serving"
+              ]
+            ]
+          },
+          "unknown_calories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Calories",
+            "description": "Продукты, не вошедшие в расчёт калорий: на экране — «от N ккал»",
+            "examples": [
+              []
+            ]
+          },
+          "protein_g": {
+            "type": "number",
+            "title": "Protein G",
+            "description": "Белки на порцию, г; считаются по продуктам",
+            "examples": [
+              9.7
+            ]
+          },
+          "fat_g": {
+            "type": "number",
+            "title": "Fat G",
+            "description": "Жиры на порцию, г",
+            "examples": [
+              8.1
+            ]
+          },
+          "carbs_g": {
+            "type": "number",
+            "title": "Carbs G",
+            "description": "Углеводы на порцию без клетчатки, г",
+            "examples": [
+              3.1
+            ]
+          },
+          "unknown_macros": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Macros",
+            "description": "Продукты, для которых белки, жиры и углеводы не посчитать: на деле их больше",
+            "examples": [
+              []
+            ]
+          },
           "cost": {
             "type": "number",
             "title": "Cost",
@@ -5764,6 +6414,12 @@
           "calories_per_serving",
           "sugar_per_serving_g",
           "calories_per_100g",
+          "calculated_fields",
+          "unknown_calories",
+          "protein_g",
+          "fat_g",
+          "carbs_g",
+          "unknown_macros",
           "cost",
           "cost_per_serving",
           "unknown_prices",
@@ -5808,28 +6464,52 @@
             ]
           },
           "calories_per_serving": {
-            "type": "integer",
-            "maximum": 5000.0,
-            "minimum": 1.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Calories Per Serving",
+            "description": "Не указано — посчитаем по продуктам",
             "examples": [
               310
             ]
           },
           "sugar_per_serving_g": {
-            "type": "integer",
-            "maximum": 500.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Sugar Per Serving G",
+            "description": "Не указано — посчитаем по продуктам",
             "examples": [
               2
             ]
           },
           "calories_per_100g": {
-            "type": "integer",
-            "maximum": 900.0,
-            "minimum": 1.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 900.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Calories Per 100G",
+            "description": "Не указано — посчитаем по продуктам",
             "examples": [
               120
             ]
@@ -5946,9 +6626,6 @@
           "title",
           "servings",
           "ready_in_minutes",
-          "calories_per_serving",
-          "sugar_per_serving_g",
-          "calories_per_100g",
           "ingredients",
           "steps"
         ],

@@ -7,6 +7,7 @@
     "calories_per_serving": 220,
     "sugar_per_serving_g": 3,
     "calories_per_100g": 150,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "яйца", "amount": 3, "unit": "шт"},
       {"name": "молоко", "amount": 100, "unit": "мл"},
@@ -30,6 +31,7 @@
     "calories_per_serving": 340,
     "sugar_per_serving_g": 4,
     "calories_per_100g": 220,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "творог", "amount": 400, "unit": "г"},
       {"name": "яйца", "amount": 1, "unit": "шт"},
@@ -55,6 +57,7 @@
     "calories_per_serving": 210,
     "sugar_per_serving_g": 1,
     "calories_per_100g": 105,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "картофель", "amount": 800, "unit": "г"},
       {"name": "масло растительное", "amount": 40, "unit": "мл"},
@@ -78,6 +81,7 @@
     "calories_per_serving": 255,
     "sugar_per_serving_g": 7,
     "calories_per_100g": 45,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "фасоль консервированная", "amount": 2, "unit": "шт"},
       {"name": "картофель", "amount": 300, "unit": "г"},
@@ -107,6 +111,7 @@
     "calories_per_serving": 320,
     "sugar_per_serving_g": 9,
     "calories_per_100g": 50,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "говядина", "amount": 500, "unit": "г"},
       {"name": "свёкла", "amount": 300, "unit": "г"},
@@ -138,6 +143,7 @@
     "calories_per_serving": 235,
     "sugar_per_serving_g": 4,
     "calories_per_100g": 40,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "филе куриное", "amount": 300, "unit": "г"},
       {"name": "вермишель", "amount": 80, "unit": "г"},
@@ -165,6 +171,7 @@
     "calories_per_serving": 135,
     "sugar_per_serving_g": 8,
     "calories_per_100g": 35,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "тыква", "amount": 800, "unit": "г"},
       {"name": "лук репчатый", "amount": 100, "unit": "г"},
@@ -192,6 +199,7 @@
     "calories_per_serving": 355,
     "sugar_per_serving_g": 19,
     "calories_per_100g": 110,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "хлопья овсяные", "amount": 100, "unit": "г"},
       {"name": "молоко", "amount": 400, "unit": "мл"},
@@ -216,6 +224,7 @@
     "calories_per_serving": 295,
     "sugar_per_serving_g": 4,
     "calories_per_100g": 115,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "крупа гречневая", "amount": 250, "unit": "г"},
       {"name": "морковь", "amount": 150, "unit": "г"},
@@ -242,6 +251,7 @@
     "calories_per_serving": 525,
     "sugar_per_serving_g": 6,
     "calories_per_100g": 110,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "рис", "amount": 300, "unit": "г"},
       {"name": "филе куриное", "amount": 400, "unit": "г"},
@@ -271,6 +281,7 @@
     "calories_per_serving": 320,
     "sugar_per_serving_g": 6,
     "calories_per_100g": 95,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "рис", "amount": 250, "unit": "г"},
       {"name": "перец болгарский", "amount": 150, "unit": "г"},
@@ -299,6 +310,7 @@
     "calories_per_serving": 470,
     "sugar_per_serving_g": 7,
     "calories_per_100g": 125,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "макароны", "amount": 200, "unit": "г"},
       {"name": "помидоры", "amount": 360, "unit": "г"},
@@ -325,6 +337,7 @@
     "calories_per_serving": 565,
     "sugar_per_serving_g": 2,
     "calories_per_100g": 200,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "макароны", "amount": 200, "unit": "г"},
       {"name": "сыр твёрдый", "amount": 80, "unit": "г"},
@@ -350,6 +363,7 @@
     "calories_per_serving": 210,
     "sugar_per_serving_g": 2,
     "calories_per_100g": 110,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "филе куриное", "amount": 500, "unit": "г"},
       {"name": "лук репчатый", "amount": 100, "unit": "г"},
@@ -377,6 +391,7 @@
     "calories_per_serving": 390,
     "sugar_per_serving_g": 3,
     "calories_per_100g": 120,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "фарш говяжий", "amount": 500, "unit": "г"},
       {"name": "рис", "amount": 80, "unit": "г"},
@@ -405,6 +420,7 @@
     "calories_per_serving": 235,
     "sugar_per_serving_g": 1,
     "calories_per_100g": 100,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "филе минтая", "amount": 400, "unit": "г"},
       {"name": "лимоны", "amount": 60, "unit": "г"},
@@ -429,6 +445,7 @@
     "calories_per_serving": 285,
     "sugar_per_serving_g": 6,
     "calories_per_100g": 70,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "тунец консервированный", "amount": 1, "unit": "шт"},
       {"name": "яйца", "amount": 2, "unit": "шт"},
@@ -456,6 +473,7 @@
     "calories_per_serving": 250,
     "sugar_per_serving_g": 13,
     "calories_per_100g": 70,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "свёкла", "amount": 400, "unit": "г"},
       {"name": "картофель", "amount": 300, "unit": "г"},
@@ -485,6 +503,7 @@
     "calories_per_serving": 150,
     "sugar_per_serving_g": 9,
     "calories_per_100g": 45,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "огурцы", "amount": 200, "unit": "г"},
       {"name": "помидоры", "amount": 240, "unit": "г"},
@@ -510,6 +529,7 @@
     "calories_per_serving": 400,
     "sugar_per_serving_g": 12,
     "calories_per_100g": 175,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "мука пшеничная", "amount": 250, "unit": "г"},
       {"name": "молоко", "amount": 500, "unit": "мл"},
@@ -536,6 +556,7 @@
     "calories_per_serving": 275,
     "sugar_per_serving_g": 34,
     "calories_per_100g": 170,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "яблоки", "amount": 510, "unit": "г"},
       {"name": "мука пшеничная", "amount": 150, "unit": "г"},
@@ -562,6 +583,7 @@
     "calories_per_serving": 270,
     "sugar_per_serving_g": 4,
     "calories_per_100g": 100,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "картофель", "amount": 900, "unit": "г"},
       {"name": "молоко", "amount": 150, "unit": "мл"},
@@ -587,6 +609,7 @@
     "calories_per_serving": 260,
     "sugar_per_serving_g": 3,
     "calories_per_100g": 150,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "яйца", "amount": 2, "unit": "шт"},
       {"name": "молоко", "amount": 50, "unit": "мл"},
@@ -611,6 +634,7 @@
     "calories_per_serving": 240,
     "sugar_per_serving_g": 13,
     "calories_per_100g": 50,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "кабачки", "amount": 400, "unit": "г"},
       {"name": "перец болгарский", "amount": 300, "unit": "г"},
@@ -636,6 +660,7 @@
     "calories_per_serving": 280,
     "sugar_per_serving_g": 25,
     "calories_per_100g": 90,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "бананы", "amount": 300, "unit": "г"},
       {"name": "молоко", "amount": 300, "unit": "мл"},
@@ -658,6 +683,7 @@
     "calories_per_serving": 345,
     "sugar_per_serving_g": 12,
     "calories_per_100g": 75,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "пшено", "amount": 200, "unit": "г"},
       {"name": "тыква", "amount": 400, "unit": "г"},
@@ -684,6 +710,7 @@
     "calories_per_serving": 405,
     "sugar_per_serving_g": 34,
     "calories_per_100g": 85,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "рис", "amount": 150, "unit": "г"},
       {"name": "яблоки", "amount": 255, "unit": "г"},
@@ -710,6 +737,7 @@
     "calories_per_serving": 310,
     "sugar_per_serving_g": 22,
     "calories_per_100g": 80,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "хлопья овсяные", "amount": 120, "unit": "г"},
       {"name": "яблоки", "amount": 170, "unit": "г"},
@@ -735,6 +763,7 @@
     "calories_per_serving": 430,
     "sugar_per_serving_g": 4,
     "calories_per_100g": 115,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "картофель", "amount": 900, "unit": "г"},
       {"name": "лук репчатый", "amount": 100, "unit": "г"},
@@ -760,6 +789,7 @@
     "calories_per_serving": 480,
     "sugar_per_serving_g": 7,
     "calories_per_100g": 165,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "хлеб белый", "amount": 200, "unit": "г"},
       {"name": "фасоль консервированная", "amount": 1, "unit": "шт"},
@@ -786,6 +816,7 @@
     "calories_per_serving": 395,
     "sugar_per_serving_g": 19,
     "calories_per_100g": 100,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "крупа гречневая", "amount": 150, "unit": "г"},
       {"name": "бананы", "amount": 300, "unit": "г"},
@@ -810,6 +841,7 @@
     "calories_per_serving": 695,
     "sugar_per_serving_g": 6,
     "calories_per_100g": 165,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "свинина", "amount": 500, "unit": "г"},
       {"name": "макароны", "amount": 300, "unit": "г"},
@@ -840,6 +872,7 @@
     "calories_per_serving": 495,
     "sugar_per_serving_g": 5,
     "calories_per_100g": 90,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "говядина", "amount": 500, "unit": "г"},
       {"name": "картофель", "amount": 900, "unit": "г"},
@@ -867,6 +900,7 @@
     "calories_per_serving": 585,
     "sugar_per_serving_g": 4,
     "calories_per_100g": 150,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "макароны", "amount": 250, "unit": "г"},
       {"name": "филе куриное", "amount": 300, "unit": "г"},
@@ -896,6 +930,7 @@
     "calories_per_serving": 475,
     "sugar_per_serving_g": 3,
     "calories_per_100g": 110,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "крупа гречневая", "amount": 300, "unit": "г"},
       {"name": "филе куриное", "amount": 400, "unit": "г"},
@@ -923,6 +958,7 @@
     "calories_per_serving": 360,
     "sugar_per_serving_g": 6,
     "calories_per_100g": 60,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "чечевица", "amount": 250, "unit": "г"},
       {"name": "картофель", "amount": 300, "unit": "г"},
@@ -951,6 +987,7 @@
     "calories_per_serving": 450,
     "sugar_per_serving_g": 7,
     "calories_per_100g": 100,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "фасоль консервированная", "amount": 2, "unit": "шт"},
       {"name": "рис", "amount": 250, "unit": "г"},
@@ -980,6 +1017,7 @@
     "calories_per_serving": 410,
     "sugar_per_serving_g": 6,
     "calories_per_100g": 90,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "картофель", "amount": 900, "unit": "г"},
       {"name": "шампиньоны", "amount": 300, "unit": "г"},
@@ -1005,6 +1043,7 @@
     "calories_per_serving": 455,
     "sugar_per_serving_g": 3,
     "calories_per_100g": 150,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "картофель", "amount": 900, "unit": "г"},
       {"name": "фарш говяжий", "amount": 500, "unit": "г"},
@@ -1034,6 +1073,7 @@
     "calories_per_serving": 440,
     "sugar_per_serving_g": 23,
     "calories_per_100g": 135,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "пшено", "amount": 120, "unit": "г"},
       {"name": "молоко", "amount": 500, "unit": "мл"},
@@ -1059,6 +1099,7 @@
     "calories_per_serving": 165,
     "sugar_per_serving_g": 36,
     "calories_per_100g": 85,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "яблоки", "amount": 340, "unit": "г"},
       {"name": "изюм", "amount": 60, "unit": "г"}
@@ -1080,6 +1121,7 @@
     "calories_per_serving": 245,
     "sugar_per_serving_g": 40,
     "calories_per_100g": 90,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "яблоки", "amount": 170, "unit": "г"},
       {"name": "бананы", "amount": 300, "unit": "г"},
@@ -1103,6 +1145,7 @@
     "calories_per_serving": 345,
     "sugar_per_serving_g": 15,
     "calories_per_100g": 175,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "творог", "amount": 300, "unit": "г"},
       {"name": "сметана", "amount": 60, "unit": "г"},
@@ -1125,6 +1168,7 @@
     "calories_per_serving": 375,
     "sugar_per_serving_g": 2,
     "calories_per_100g": 340,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "хлеб белый", "amount": 120, "unit": "г"},
       {"name": "сыр твёрдый", "amount": 80, "unit": "г"},
@@ -1147,6 +1191,7 @@
     "calories_per_serving": 240,
     "sugar_per_serving_g": 3,
     "calories_per_100g": 130,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "хлеб белый", "amount": 120, "unit": "г"},
       {"name": "тунец консервированный", "amount": 1, "unit": "шт"},
@@ -1169,6 +1214,7 @@
     "calories_per_serving": 335,
     "sugar_per_serving_g": 2,
     "calories_per_100g": 340,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "хлеб белый", "amount": 160, "unit": "г"},
       {"name": "масло растительное", "amount": 30, "unit": "мл"},
@@ -1193,6 +1239,7 @@
     "calories_per_serving": 265,
     "sugar_per_serving_g": 2,
     "calories_per_100g": 185,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "яйца", "amount": 4, "unit": "шт"},
       {"name": "хлеб белый", "amount": 80, "unit": "г"},
@@ -1216,6 +1263,7 @@
     "calories_per_serving": 195,
     "sugar_per_serving_g": 26,
     "calories_per_100g": 90,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "морковь", "amount": 200, "unit": "г"},
       {"name": "яблоки", "amount": 170, "unit": "г"},
@@ -1239,6 +1287,7 @@
     "calories_per_serving": 275,
     "sugar_per_serving_g": 17,
     "calories_per_100g": 215,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "хлопья овсяные", "amount": 150, "unit": "г"},
       {"name": "бананы", "amount": 200, "unit": "г"},
@@ -1262,6 +1311,7 @@
     "calories_per_serving": 295,
     "sugar_per_serving_g": 2,
     "calories_per_100g": 110,
+    "calculated_fields": ["calories_per_serving", "sugar_per_serving_g"],
     "ingredients": [
       {"name": "картофель", "amount": 500, "unit": "г"},
       {"name": "масло растительное", "amount": 25, "unit": "мл"},

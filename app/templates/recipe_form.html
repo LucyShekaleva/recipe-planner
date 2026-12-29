@@ -45,19 +45,21 @@
             <label>Время приготовления, минут
                 <input type="number" name="ready_in_minutes" value="{{ form.ready_in_minutes }}" required min="1" max="1440">
             </label>
-            <label>Калории на порцию
-                <input type="number" name="calories_per_serving" value="{{ form.calories_per_serving }}" required min="1" max="5000">
+            <label>Калории на порцию <span class="hint">необязательно</span>
+                <input type="number" name="calories_per_serving" value="{{ form.calories_per_serving if form.calories_per_serving is not none else '' }}" placeholder="посчитаем сами" min="1" max="5000">
             </label>
-            <label>Сахар на порцию, г
-                <input type="number" name="sugar_per_serving_g" value="{{ form.sugar_per_serving_g }}" required min="0" max="500">
+            <label>Сахар на порцию, г <span class="hint">необязательно</span>
+                <input type="number" name="sugar_per_serving_g" value="{{ form.sugar_per_serving_g if form.sugar_per_serving_g is not none else '' }}" placeholder="посчитаем сами" min="0" max="500">
             </label>
-            <label>Калории на 100 г
-                <input type="number" name="calories_per_100g" value="{{ form.calories_per_100g }}" required min="1" max="900">
+            <label>Калории на 100 г <span class="hint">необязательно</span>
+                <input type="number" name="calories_per_100g" value="{{ form.calories_per_100g if form.calories_per_100g is not none else '' }}" placeholder="посчитаем сами" min="1" max="900">
             </label>
         </div>
 
+        <p class="hint">Не знаете калории и сахар — оставьте пустыми: сайт посчитает их по продуктам. Белки, жиры и углеводы он считает всегда. Это примерные цифры, по сырым продуктам.</p>
+
         <h2>Продукты</h2>
-        <p class="hint">На все порции сразу. Выбирайте продукт из подсказки, если он там есть: тогда сайт посчитает цену и найдёт рецепт по продуктам. Лишние строки оставьте пустыми.</p>
+        <p class="hint">На все порции сразу. Выбирайте продукт из подсказки, если он там есть: тогда сайт посчитает цену, калории и найдёт рецепт по продуктам. Лишние строки оставьте пустыми.</p>
         <datalist id="products">
             {% for product in products %}
             <option value="{{ product }}"></option>

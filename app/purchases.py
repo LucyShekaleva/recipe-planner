@@ -8,7 +8,7 @@
 from contextlib import closing
 from datetime import date
 
-from app import db, own_prices, prices, sections
+from app import db, own_prices, own_products, prices, sections
 from app.formatting import round_half_up
 
 UNITS = ["г", "кг", "мл", "л", "шт"]
@@ -24,6 +24,11 @@ def unit_price(amount, unit, paid):
     """Цена за кг, л или шт: (цена, единица). 2 кг за 130 ₽ -> (65, "кг")."""
     base, divider = BASE_UNITS[unit]
     return paid * divider / amount, base
+
+
+def total_paid(amount, unit, price):
+    """Сколько заплатили, если известна цена за кг, л или шт: 500 г по 300 ₽ за кг -> 150."""
+    return round(price * amount / BASE_UNITS[unit][1], 2)
 
 
 def common_price_in(product, base, price_list):
@@ -44,11 +49,11 @@ def common_price_in(product, base, price_list):
     return None
 
 
-def describe(row, price_list):
+def describe(row, price_list, own=None):
     """Покупка для показа: с ценой за единицу и сравнением с общей ценой."""
     item = dict(row)
     item["bought_on"] = date.fromisoformat(item["bought_on"])
-    item["section"] = sections.section_of(item["product"])
+    item["section"] = sections.section_of(item["product"], own)
     value, base = unit_price(item["amount"], item["unit"], item["paid"])
     common = common_price_in(item["product"], base, price_list)
     item.update({
@@ -86,7 +91,8 @@ def list_purchases(user_id, limit=LIST_LIMIT):
             (user_id, limit),
         ).fetchall()
     price_list = prices.load_prices(user_id)
-    return [describe(row, price_list) for row in rows]
+    own = own_products.sections_by_product(user_id)
+    return [describe(row, price_list, own) for row in rows]
 
 
 def get_purchase(user_id, purchase_id):
@@ -95,7 +101,9 @@ def get_purchase(user_id, purchase_id):
         row = connection.execute(
             "SELECT * FROM purchases WHERE id = ? AND user_id = ?", (purchase_id, user_id)
         ).fetchone()
-    return None if row is None else describe(row, prices.load_prices(user_id))
+    if row is None:
+        return None
+    return describe(row, prices.load_prices(user_id), own_products.sections_by_product(user_id))
 
 
 def update_own_price(user_id, product, purchase_id):
@@ -105,7 +113,8 @@ def update_own_price(user_id, product, purchase_id):
     своей цены: покупка задним числом не затирает более свежую цену.
     Возвращает True, если своя цена изменилась.
     """
-    if product not in own_prices.list_products() or product in own_prices.common_products():
+    known = own_products.known_products(user_id)
+    if product not in known or product in own_prices.common_products():
         return False
     with closing(db.connect()) as connection:
         last = connection.execute(
@@ -119,8 +128,11 @@ def update_own_price(user_id, product, purchase_id):
     if own and own["price_date"] > date.fromisoformat(last["bought_on"]):
         return False
     value, base = unit_price(last["amount"], last["unit"], last["paid"])
+    # Цена за упаковку известного веса: стоимость посчитается и для рецепта в граммах
+    item = own_products.get(user_id, product)
+    weight = item["piece_weight_g"] if item and base == "шт" else None
     own_prices.save_price(
-        user_id, product, round(value, 2), base, source="покупка",
+        user_id, product, round(value, 2), base, weight, source="покупка",
         price_date=date.fromisoformat(last["bought_on"]),
     )
     return True

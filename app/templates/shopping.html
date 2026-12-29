@@ -1,9 +1,12 @@
 {% extends "base.html" %}
+{% from "_shopping_tabs.html" import shopping_tabs %}
 
 {% block title %}Список покупок — Вкусно и экономно{% endblock %}
 
 {% block content %}
     <h1>Список покупок</h1>
+    {{ shopping_tabs("/shopping") }}
+    <p>Купили то, чего нет в списке? <a href="/purchases?new=1" class="new-product-link" data-testid="new-product">+ Новый товар</a></p>
     {% if recipes %}
     {% if products %}
     <form method="post" action="/shopping/bought" id="shopping-form" data-testid="shopping-form">
@@ -33,7 +36,8 @@
                         <option value="{{ unit }}"{% if unit == part.unit %} selected{% endif %}>{{ unit }}</option>
                         {% endfor %}
                     </select>
-                    за <input form="{{ buy }}" type="text" name="paid" inputmode="decimal" size="6" required aria-label="Сколько заплатили: {{ item.product }}"> ₽
+                    по <input form="{{ buy }}" type="text" name="price" inputmode="decimal" size="6" aria-label="Цена за кг, л или шт: {{ item.product }}"> ₽ за <span data-price-unit="{{ buy }}">{{ {"г": "1 кг", "мл": "1 л"}.get(part.unit, "1 " ~ part.unit) }}</span>,
+                    всего <input form="{{ buy }}" type="text" name="paid" inputmode="decimal" size="6" aria-label="Сколько заплатили всего: {{ item.product }}"> ₽
                     <button form="{{ buy }}" type="submit">Записать</button>
                 </details>
             </li>
@@ -43,7 +47,7 @@
         <noscript><button type="submit">Сохранить отметки</button></noscript>
     </form>
     {% for item in products %}
-    <form method="post" action="/purchases" id="buy-{{ item.product.replace(' ', '-') }}" hidden>
+    <form method="post" action="/purchases" id="buy-{{ item.product.replace(' ', '-') }}" data-purchase hidden>
         <input type="hidden" name="product" value="{{ item.product }}">
         <input type="hidden" name="mark_bought" value="1">
         <input type="hidden" name="next" value="/shopping">

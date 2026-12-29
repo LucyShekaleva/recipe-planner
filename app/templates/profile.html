@@ -17,7 +17,7 @@
             <summary>{{ {"завтрак": "Завтраки", "обед": "Обеды", "ужин": "Ужины", "перекус": "Перекусы"}[meal] }} ({{ recipes | length }})</summary>
             <ul>
                 {% for recipe in recipes %}
-                <li><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a> <span class="hint">{{ recipe.ready_in_minutes }} мин · {{ recipe.calories_per_serving }} ккал</span></li>
+                <li><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a> <span class="hint">{{ recipe.ready_in_minutes }} мин · {{ recipe | calories }}</span></li>
                 {% endfor %}
             </ul>
         </details>

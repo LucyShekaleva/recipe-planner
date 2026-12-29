@@ -66,6 +66,8 @@ recipe-planner/
 │   ├── own_prices.py     свои цены для продуктов без цены Росстата
 │   ├── price_pages.py    страница «Мои цены»
 │   ├── api_prices.py     ручки API: свои цены
+│   ├── own_products.py   свои товары: чего нет в списке продуктов
+│   ├── api_products.py   ручки API: свои товары
 │   ├── purchases.py      фактические покупки и цена из них
 │   ├── purchase_pages.py страница «Мои покупки»
 │   ├── api_purchases.py  ручки API: покупки
@@ -77,6 +79,7 @@ recipe-planner/
 │   ├── api_price_history.py  ручка API: история цен продукта
 │   ├── sections.py       разделы продуктов, как в магазине
 │   ├── filters.py        фильтры и сортировка рецептов
+│   ├── nutrition.py      калории, БЖУ и сахар рецепта по составу
 │   ├── allergens.py      какие аллергены в продуктах
 │   ├── photos.py         проверка и хранение фото
 │   ├── favorites.py      избранное
@@ -97,6 +100,7 @@ recipe-planner/
 │   ├── api_html/         пока заготовка
 │   └── mobile/           пока заготовка
 ├── data/
+│   ├── nutrition.json    ккал, БЖУ и сахар на 100 г продукта (USDA)
 │   ├── recipes.json      начальные рецепты
 │   ├── prices.json       цены продуктов Росстата; чего нет — цена неизвестна
 │   ├── price_history.json  история цен Росстата по неделям с 2022 года

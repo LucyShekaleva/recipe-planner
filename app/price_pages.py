@@ -84,7 +84,7 @@ def save_price(
     elif weight is False:
         error = "Вес штуки: число в граммах, например 400"
     else:
-        error = own_prices.check(product, value, unit, weight)
+        error = own_prices.check(user["id"], product, value, unit, weight)
     if error:
         entered = {"product": product, "price": price, "unit": unit, "piece_weight_g": piece_weight_g}
         return show_prices(request, user, error, entered, status=422)

@@ -45,7 +45,9 @@ CREATE TABLE IF NOT EXISTS recipes (
     ready_in_minutes     INTEGER NOT NULL,
     calories_per_serving INTEGER NOT NULL,
     sugar_per_serving_g  INTEGER NOT NULL,
-    calories_per_100g    INTEGER NOT NULL
+    calories_per_100g    INTEGER NOT NULL,
+    -- какие из трёх полей выше посчитал сайт, через запятую; пусто — всё указал автор
+    calculated_fields    TEXT    NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS ingredients (
@@ -187,6 +189,19 @@ CREATE TABLE IF NOT EXISTS user_prices (
     PRIMARY KEY (user_id, product)
 );
 
+-- Свои товары (ТЗ 4.12): чего нет в списке продуктов. Цена — в user_prices.
+CREATE TABLE IF NOT EXISTS user_products (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product TEXT    NOT NULL,  -- маленькими буквами, как в prices
+    section TEXT    NOT NULL,  -- раздел магазина из data/product_sections.json или «Другое»
+    kcal_per_100g  NUMERIC CHECK (kcal_per_100g >= 0),  -- NULL — не указано
+    piece_weight_g NUMERIC CHECK (piece_weight_g > 0),   -- вес штуки или упаковки
+    protein_per_100g NUMERIC,  -- граммы; NULL — не указано
+    fat_per_100g     NUMERIC,
+    carbs_per_100g   NUMERIC,
+    PRIMARY KEY (user_id, product)
+);
+
 -- Фактические покупки (ТЗ 4.12): что купили, сколько и сколько заплатили.
 CREATE TABLE IF NOT EXISTS purchases (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -250,6 +265,8 @@ def connect():
     migrate_calorie_goals(connection)
     migrate_menus(connection)
     migrate_menu_cooked(connection)
+    migrate_calculated_fields(connection)
+    migrate_own_products(connection)
     # Сначала пользователи: у каждого рецепта должен быть хозяин.
     if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_users(connection)
@@ -258,11 +275,30 @@ def connect():
     sync_prices(connection)
     if DB_FILE not in _history_synced:
         sync_price_history(connection)
+        sync_calculated_fields(connection)
         _history_synced.add(DB_FILE)
     return connection
 
 
 _history_synced = set()  # в какие базы история уже перенесена за этот запуск сервера
+
+
+def sync_calculated_fields(connection):
+    """Готовые рецепты в старых базах: калории и сахар теперь считает сайт (ТЗ 4.15).
+
+    Если автор поменял калории рецепта на свои, оставляем его число.
+    """
+    with connection:
+        connection.executemany(
+            "UPDATE recipes SET calculated_fields = ? WHERE title = ? AND calculated_fields = ''"
+            " AND calories_per_serving = ? AND sugar_per_serving_g = ?"
+            " AND title IN (SELECT title FROM seeded_recipes)",
+            [
+                (",".join(recipe["calculated_fields"]), recipe["title"],
+                 recipe["calories_per_serving"], recipe["sugar_per_serving_g"])
+                for recipe in read_json(SEED_FILE) if recipe.get("calculated_fields")
+            ],
+        )
 
 
 def sync_price_history(connection):
@@ -296,6 +332,33 @@ def migrate_menu_cooked(connection):
                 "ALTER TABLE week_menu_dishes ADD COLUMN cooked_dish_id INTEGER"
                 " REFERENCES cooked_dishes(id) ON DELETE SET NULL"
             )
+
+
+def migrate_calculated_fields(connection):
+    """В старых базах у рецептов нет колонки calculated_fields — добавляем."""
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(recipes)")}
+    if "calculated_fields" not in columns:
+        with connection:
+            connection.execute(
+                "ALTER TABLE recipes ADD COLUMN calculated_fields TEXT NOT NULL DEFAULT ''"
+            )
+
+
+def migrate_own_products(connection):
+    """В старых базах у своих товаров нет калорий и веса штуки — добавляем колонки."""
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(user_products)")}
+    with connection:
+        if "kcal_per_100g" not in columns:
+            connection.execute(
+                "ALTER TABLE user_products ADD COLUMN kcal_per_100g NUMERIC CHECK (kcal_per_100g >= 0)"
+            )
+        if "piece_weight_g" not in columns:
+            connection.execute(
+                "ALTER TABLE user_products ADD COLUMN piece_weight_g NUMERIC CHECK (piece_weight_g > 0)"
+            )
+        for column in ("protein_per_100g", "fat_per_100g", "carbs_per_100g"):
+            if column not in columns:
+                connection.execute(f"ALTER TABLE user_products ADD COLUMN {column} NUMERIC")
 
 
 def migrate_calorie_goals(connection):
@@ -423,10 +486,11 @@ def sync_recipes(connection):
                 continue  # рецепт с таким названием уже есть
             cursor = connection.execute(
                 "INSERT INTO recipes (owner_id, title, servings, ready_in_minutes,"
-                " calories_per_serving, sugar_per_serving_g, calories_per_100g)"
+                " calories_per_serving, sugar_per_serving_g, calories_per_100g, calculated_fields)"
                 " VALUES (:owner_id, :title, :servings, :ready_in_minutes,"
-                " :calories_per_serving, :sugar_per_serving_g, :calories_per_100g)",
-                {**recipe, "owner_id": admin_id},
+                " :calories_per_serving, :sugar_per_serving_g, :calories_per_100g, :calculated_fields)",
+                {**recipe, "owner_id": admin_id,
+                 "calculated_fields": ",".join(recipe.get("calculated_fields", []))},
             )
             insert_recipe_parts(connection, cursor.lastrowid, recipe)
 
