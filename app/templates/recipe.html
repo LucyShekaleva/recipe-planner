@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_recipe_card.html" import favorite_button %}
+{% from "_mascots.html" import granny, strongman %}
 {% from "_price_form.html" import price_form, unknown_note %}
 
 {% block title %}{{ recipe.title }} — Подбор рецептов{% endblock %}
@@ -7,6 +8,10 @@
 {% block content %}
     <p><a href="/" data-testid="back-link">← Все рецепты</a></p>
 
+    {% if just_cooked %}
+    {{ strongman("Вот это мощь!", "Ужин побеждён, доставка плачет.") }}
+    <p class="saved" role="status" data-testid="saved">Записано в <a href="/spending">траты</a></p>
+    {% endif %}
     <div class="card-title">
         <h1>{{ recipe.title }}</h1>
         {% if favorites is not none %}{{ favorite_button(recipe, recipe.id in favorites) }}{% endif %}
@@ -81,6 +86,9 @@
         {% endif %}
     </div>
     {% endif %}
+    {% if budget and budget.left_after < 0 and not just_cooked %}
+    {{ granny("Бюджет такого не заказывал", "Бабушка ничего не говорит. Но вы всё поняли.") }}
+    {% endif %}
     <div class="budget" data-testid="budget">
         {% if budget %}
         <p class="budget-periods" data-testid="budget-periods">
@@ -105,15 +113,12 @@
         {% endif %}
     </div>
     {% if site_user %}
-    {% if just_cooked %}
-    <p class="saved" role="status" data-testid="saved">Записано в <a href="/spending">траты</a></p>
-    {% endif %}
     <form method="post" action="/recipes/{{ recipe.id }}/cooked" class="cook-form" data-testid="cook-form">
         <input type="hidden" name="servings" value="{{ servings }}">
         {% if budget %}
         <input type="hidden" name="budget" value="{{ budget.period }}">
         {% endif %}
-        <button type="submit">Приготовила {{ servings | servings_phrase }} за {{ from }}{{ cost | rubles }}</button>
+        <button type="submit" class="primary">Приготовила {{ servings | servings_phrase }} за {{ from }}{{ cost | rubles }}</button>
     </form>
     {% if in_shopping_list %}
     <p data-testid="in-shopping-list">Уже в <a href="/shopping">списке покупок</a> {{ in_shopping_list | servings_phrase }}</p>

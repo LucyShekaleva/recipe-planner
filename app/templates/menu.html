@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_mascots.html" import granny %}
 
 {% block title %}Меню на неделю — Вкусно и экономно{% endblock %}
 
@@ -19,7 +20,7 @@
             На сколько человек:
             <input type="number" name="servings" value="{{ menu.servings if menu else 2 }}" required min="1" max="{{ max_servings }}">
         </label>
-        <button type="submit">{{ "Составить заново" if menu else "Составить меню" }}</button>
+        <button type="submit" class="primary">{{ "Составить заново" if menu else "Составить меню" }}</button>
     </form>
     <p class="hint">Тип питания, аллергии, бюджет и рамки калорий берутся из <a href="/profile">профиля</a>.</p>
     {% else %}
@@ -32,6 +33,9 @@
     {% endif %}
 
     {% if menu %}
+    {% if editable and menu.week_budget is not none and menu.left < 0 %}
+    {{ granny("Меню хорошее. Денег на него нет", "Замените пару блюд, пока бабушка не увидела чек.") }}
+    {% endif %}
     <div class="budget" data-testid="menu-budget">
         <p class="cost">Всё меню: {% if menu.unknown_prices %}от {% endif %}{{ menu.total_cost | rubles }}</p>
         {% if menu.week_budget is none %}

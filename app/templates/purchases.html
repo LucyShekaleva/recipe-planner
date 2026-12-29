@@ -77,7 +77,7 @@
                 <input type="text" name="paid" inputmode="decimal" value="{{ form.paid or '' }}" placeholder="посчитаем сами">
             </label>
             <div class="field field-actions">
-                <button type="submit">{{ "Сохранить" if form.id else "Записать" }}</button>
+                <button type="submit" class="primary">{{ "Сохранить" if form.id else "Записать" }}</button>
                 {% if form.id or form.new_product %}<a href="/purchases">Отмена</a>{% endif %}
             </div>
         </div>
@@ -87,6 +87,7 @@
 
     <h2>Последние покупки</h2>
     {% if purchases %}
+    <div class="table-scroll">
     <table class="spending" data-testid="purchases">
         <thead>
             <tr><th>Дата</th><th>Продукт</th><th>Сколько</th><th>Заплатили</th><th>Цена</th><th>Росстат</th><th></th></tr>
@@ -117,6 +118,7 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
     {% else %}
     <p data-testid="no-purchases">Покупок пока нет.</p>
     {% endif %}

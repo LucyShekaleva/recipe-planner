@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_mascots.html" import granny, strongman %}
 
 {% block title %}Траты — Вкусно и экономно{% endblock %}
 
@@ -6,6 +7,11 @@
     <h1>Траты на еду</h1>
     <p class="hint">Здесь — по приготовленным блюдам. Что и за сколько купили на самом деле — в разделе <a href="/purchases">Мои покупки</a>.</p>
 
+    {% if budgets["месяц"] and budgets["месяц"].left < 0 %}
+    {{ granny("Денег нет, но вы держитесь", "Бюджет месяца всё. Дальше — на гречке и чувстве вины.") }}
+    {% elif budgets["месяц"] and spent["месяц"] %}
+    {{ strongman("Бюджет держим крепко", "Месяц идёт, а деньги ещё есть. Так и надо.") }}
+    {% endif %}
     <table class="spending" data-testid="spending-summary">
         <thead>
             <tr><th>Период</th><th>Потрачено</th><th>Бюджет</th><th>Осталось</th></tr>
@@ -28,6 +34,7 @@
 
     <h2>Что приготовлено</h2>
     {% if dishes %}
+    <div class="table-scroll">
     <table class="spending" data-testid="dishes">
         <thead>
             <tr><th>Дата</th><th>Блюдо</th><th>Порций</th><th>Стоимость</th><th></th></tr>
@@ -48,6 +55,7 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
     {% else %}
     <p class="empty-state" data-testid="empty-state">Пока ничего. Откройте рецепт и нажмите «Приготовила».</p>
     {% endif %}

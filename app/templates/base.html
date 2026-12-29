@@ -4,183 +4,31 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Подбор рецептов{% endblock %}</title>
-    <style>
-        body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
-        a { color: #2a6db0; }
-        .recipe-list { list-style: none; padding: 0; }
-        .recipe-card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
-        .recipe-card h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
-        .recipe-card p { margin: 0; color: #555; }
-        .recipe-meta { color: #555; }
-        .filters { margin-bottom: 1.5rem; }
-        .filters fieldset { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 0.75rem; }
-        .filters label { display: inline-block; margin: 0.25rem 0.75rem 0.25rem 0; }
-        .empty-state { color: #555; font-size: 1.1rem; }
-        .recipe-photo { max-width: 100%; border-radius: 8px; }
-        .recipe-card .cost, .cost { color: #17602b; font-weight: bold; }
-        .ingredient-cost { color: #555; margin-left: 0.5rem; }
-        .budget { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; }
-        .budget p { margin: 0.25rem 0; }
-        .budget-periods a { margin-left: 0.5rem; }
-        .budget-periods a[aria-current] { color: inherit; font-weight: bold; text-decoration: none; }
-        .over-budget { color: #a11; }
-        .cook-form { margin: 1rem 0; }
-        .spending { width: 100%; border-collapse: collapse; }
-        .spending th, .spending td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; }
-        .spending form { margin: 0; }
-        .recipe-card .missing { color: #8a4b00; }
-        .more-filters { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; margin: 0 2px 0.75rem; }
-        .more-filters[open] summary { margin-bottom: 0.75rem; }
-        .filters summary { cursor: pointer; }
-        .menu-day td:first-child { width: 5rem; }
-        .menu-day td:nth-child(3) { width: 4rem; }
-        .menu-day td:last-child { width: 7rem; }
-        .menu-day .dish-cooked td { background: #f0f8f1; }
-        .cooked-mark { color: #17602b; font-size: 0.9rem; white-space: nowrap; }
-        .cook-button { font: inherit; font-size: 0.9rem; padding: 0.15rem 0.6rem; border: 1px solid #17602b; border-radius: 6px; background: #fff; color: #17602b; cursor: pointer; }
-        .cook-button:hover, .cook-button:focus-visible { background: #17602b; color: #fff; }
-        .link-button { font: inherit; font-size: 0.9rem; padding: 0; border: none; background: none; color: #2a6db0; text-decoration: underline; cursor: pointer; }
-        .menu-day td form + form { margin-top: 0.25rem; }
-        .card-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-        .favorite-form { margin: 0; }
-        .favorite-form button { border: none; background: none; color: #c2185b; font-size: 1.6rem; line-height: 1; padding: 0.25rem; cursor: pointer; }
-        .meal-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
-        .meal-tabs button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid #2a6db0; border-radius: 999px; background: #fff; color: #2a6db0; cursor: pointer; }
-        .meal-tabs button[aria-pressed] { background: #2a6db0; color: #fff; }
-        .meal-tabs a, .meal-tabs strong { padding: 0.4rem 0.9rem; border: 1px solid #2a6db0; border-radius: 999px; text-decoration: none; }
-        .meal-tabs strong { background: #2a6db0; color: #fff; font-weight: normal; }
-        .product-section { margin: 0.5rem 0; }
-        .product-section-title { font-weight: bold; margin: 0.75rem 0 0.25rem; }
-        .recipe-group { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; margin-bottom: 0.5rem; }
-        .recipe-group summary { cursor: pointer; font-weight: bold; }
-        .recipe-group li { margin: 0.4rem 0; }
-        .shopping-list { list-style: none; padding: 0; }
-        .shopping-list li { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #ddd; }
-        .shopping-list input:checked + span { text-decoration: line-through; color: #555; }
-        .owner-actions { display: flex; gap: 1rem; align-items: center; }
-        .ingredient-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
-        .ingredient-row input[name=ingredient_name] { flex: 1; min-width: 0; }
-        .ingredient-row input[name=ingredient_amount] { width: 6rem; }
-        textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.25rem; font: inherit; }
-        .hint { color: #555; font-size: 0.9rem; }
-        .site-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
-        .site-nav .home { margin-right: auto; }
-        .site-nav form { margin: 0; }
-        .account-form label { display: block; margin-bottom: 1rem; }
-        .account-form input { display: block; width: 100%; max-width: 320px; box-sizing: border-box; padding: 0.4rem; margin-top: 0.25rem; }
-        .account-form small { color: #555; }
-        .errors { color: #a11; border: 1px solid #a11; border-radius: 8px; padding: 0.75rem 0.75rem 0.75rem 2rem; }
-        .saved { color: #17602b; border: 1px solid #17602b; border-radius: 8px; padding: 0.75rem; }
-        /* «Мои цены»: продукт — блок, форма под названием в одну строку */
-        .price-list { list-style: none; padding: 0; margin: 0; }
-        .price-item { padding: 0.6rem 0; border-bottom: 1px solid #ddd; }
-        .price-item-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; }
-        .price-item-name { font-weight: bold; }
-        .price-item-delete { margin: 0 0 0 auto; }
-        .price-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; }
-        .price-form .over-budget { flex-basis: 100%; margin: 0; }
-        .price-form .price-input { width: 5.5rem; }
-        .price-form .weight-input { width: 4rem; }
-        .price-form select { width: 11.5rem; }
-        .price-form .piece-weight { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
-        .price-form button { margin-left: auto; }
-        .price-form button, .purchase-form button, .record-purchase button { font: inherit; padding: 0.3rem 0.9rem; }
-        .row-actions { display: flex; align-items: center; gap: 0.5rem; }
-        .row-actions form { margin: 0; }
-        .price-form input, .price-form select, .purchase-form input, .purchase-form select { font: inherit; padding: 0.3rem; box-sizing: border-box; }
-        /* «Мои покупки»: подписи над полями, поля в две строки */
-        .purchase-form .form-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-bottom: 0.75rem; }
-        .purchase-form .field { display: flex; flex-direction: column; gap: 0.25rem; }
-        .purchase-form .field-wide { flex: 1; min-width: 14rem; }
-        .purchase-form .amount-unit { display: flex; gap: 0.4rem; }
-        .purchase-form #purchase-amount { width: 6rem; }
-        .purchase-form input[name=paid] { width: 8rem; }
-        .purchase-form .field-actions { flex-direction: row; align-items: center; gap: 0.75rem; }
-        .purchase-form button { font: inherit; padding: 0.3rem 1rem; }
-        /* Список покупок: «Записать покупку» — отдельной строкой под продуктом */
-        .shopping-list li { flex-wrap: wrap; align-items: center; }
-        .shopping-list li > label { flex: 1; }
-        .purchase-form .product-facts input { width: 7rem; }
-        .new-product-link { display: inline-block; padding: 0.3rem 0.9rem; border: 1px solid #2a6db0; border-radius: 6px; text-decoration: none; }
-        .record-purchase { flex-basis: 100%; margin-top: 0.3rem; font-size: 0.9rem; }
-        .record-purchase summary { cursor: pointer; color: #2a6db0; width: fit-content; }
-        .record-purchase[open] summary { margin-bottom: 0.4rem; }
-        .record-purchase input, .record-purchase select { font: inherit; padding: 0.2rem; }
-        .record-purchase input { width: 5rem; }
-        .record-purchase button { padding: 0.2rem 0.8rem; }
-        .unknown-prices-note { border: 1px solid #e0b252; background: #fff8e6; border-radius: 8px; padding: 0.5rem 0.75rem; margin-top: 0.75rem; }
-        .unknown-prices-note p { margin: 0.35rem 0; }
-        /* Аналитика: цвета — первые три слота проверенной палитры (синий, оранжевый, бирюзовый) */
-        .viz-root { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --budget: #191919; --grid: #e6e6e6; --text-secondary: #555; }
-        .analytics-chart { margin: 1rem 0; }
-        .chart-scroll, .table-scroll { overflow-x: auto; }
-        .analytics-chart svg { display: block; width: 100%; min-width: 560px; height: auto; }
-        .analytics-chart .bar.series-1 { fill: var(--series-1); }
-        .analytics-chart .bar.series-2 { fill: var(--series-2); }
-        .analytics-chart .bar.series-3 { fill: var(--series-3); }
-        .analytics-chart .grid { stroke: var(--grid); stroke-width: 1; }
-        .analytics-chart .baseline { stroke: #999; stroke-width: 1; }
-        .analytics-chart .axis { fill: var(--text-secondary); font-size: 11px; }
-        .analytics-chart .axis.current { fill: #191919; font-weight: bold; }
-        .analytics-chart .budget-line { fill: none; stroke: var(--budget); stroke-width: 2; stroke-dasharray: 6 4; }
-        .analytics-chart .hit { fill: transparent; }
-        .analytics-chart .bar-group:hover .hit { fill: rgba(0, 0, 0, 0.04); }
-        .chart-legend { list-style: none; padding: 0; margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.9rem; }
-        .chart-legend li { display: flex; align-items: center; gap: 0.35rem; }
-        .chart-legend .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-        .chart-legend .swatch.series-1 { background: var(--series-1); }
-        .chart-legend .swatch.series-2 { background: var(--series-2); }
-        .chart-legend .swatch.series-3 { background: var(--series-3); }
-        .chart-legend .swatch-budget { height: 0; border-top: 2px dashed var(--budget); border-radius: 0; width: 18px; }
-        .analytics-hints { border: 1px solid #e0b252; background: #fff8e6; border-radius: 8px; padding: 0.25rem 0.75rem; margin: 1rem 0; }
-        .analytics-table td { white-space: nowrap; }
-        .under-budget { color: #17602b; }
-        .share-bar { display: inline-block; height: 8px; max-width: 6rem; background: var(--series-3, #00b894); border-radius: 0 4px 4px 0; vertical-align: middle; }
-        /* Цены продуктов: подорожание — красным, подешевление — зелёным */
-        .price-up { color: #a11; }
-        .price-down { color: #17602b; }
-        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-        .products-table td { white-space: nowrap; }
-        .sparkline { width: 96px; height: 24px; display: block; }
-        .sparkline polyline { fill: none; stroke: #257de0; stroke-width: 1.5; }
-        .price-stats { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0; }
-        .price-stats > div { display: flex; flex-direction: column; gap: 0.15rem; border: 1px solid #ddd; border-radius: 8px; padding: 0.5rem 0.75rem; min-width: 7rem; }
-        .price-stats strong { font-size: 1.3rem; }
-        .price-stats .price-range { font-size: 1rem; }
-        .analytics-chart .price-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
-        .analytics-chart .price-area { fill: var(--series-1); opacity: 0.08; }
-        .analytics-chart .price-last { fill: var(--series-1); stroke: #fff; stroke-width: 2; }
-        .analytics-chart .purchase-dot { fill: var(--series-2); stroke: #fff; stroke-width: 2; }
-        .analytics-chart .hover-rule, .analytics-chart .hover-dot { visibility: hidden; }
-        .analytics-chart .hover-rule { stroke: #999; stroke-width: 1; }
-        .analytics-chart .hover-dot { fill: var(--series-1); stroke: #fff; stroke-width: 2; }
-        .analytics-chart .hover-week:hover .hover-rule, .analytics-chart .hover-week:hover .hover-dot { visibility: visible; }
-        .chart-legend .swatch-line { width: 18px; height: 0; border-top: 2px solid var(--series-1); display: inline-block; }
-        .chart-legend .swatch-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--series-2); display: inline-block; }
-        .price-table summary { cursor: pointer; color: #2a6db0; }
-        .icon-button { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem; background: none; border: 1px solid transparent; border-radius: 6px; color: #b03a2e; cursor: pointer; }
-        .icon-button:hover, .icon-button:focus-visible { border-color: #b03a2e; background: #fdecea; }
-    </style>
+    <link rel="stylesheet" href="/static/style.css?v={{ static_version() }}">
 </head>
 <body>
+    {% macro nav_link(url, title) %}<a href="{{ url }}"{% if request.url.path == url or request.url.path.startswith(url ~ "/") %} aria-current="page"{% endif %}>{{ title }}</a>{% endmacro %}
     <nav class="site-nav" data-testid="site-nav">
         <a href="/" class="home">Вкусно и экономно</a>
         {% if site_user %}
-        <a href="/favorites">Избранное</a>
-        <a href="/menu">Меню</a>
-        <a href="/shopping">Покупки</a>
-        <a href="/spending">Траты</a>
-        <a href="/analytics">Аналитика</a>
-        <a href="/products">Цены</a>
-        <a href="/profile">Профиль</a>
+        {{ nav_link("/favorites", "Избранное") }}
+        {{ nav_link("/menu", "Меню") }}
+        {{ nav_link("/shopping", "Покупки") }}
+        {{ nav_link("/spending", "Траты") }}
+        {{ nav_link("/analytics", "Аналитика") }}
+        {{ nav_link("/products", "Цены") }}
+        {{ nav_link("/profile", "Профиль") }}
         <form method="post" action="/logout"><button type="submit">Выйти</button></form>
         {% else %}
-        <a href="/products">Цены</a>
-        <a href="/login">Войти</a>
-        <a href="/register">Регистрация</a>
+        {{ nav_link("/products", "Цены") }}
+        {{ nav_link("/login", "Войти") }}
+        {{ nav_link("/register", "Регистрация") }}
         {% endif %}
     </nav>
+    <main>
     {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">Доставка еды временно расстроена.</footer>
     {% if site_user %}
     <script>
         // Сердечко меняется сразу, страница не перезагружается
