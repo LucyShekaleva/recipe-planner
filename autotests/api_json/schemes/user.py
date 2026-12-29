@@ -3,7 +3,6 @@ register_user_schema = {
     "properties": {
         "id": {"type": "integer"},
         "username": {"type": "string"}
-
     },
     "required": ["id", "username"],
     "additionalProperties": False
