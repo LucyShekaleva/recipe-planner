@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_mascots.html" import strongman %}
 {% from "_shopping_tabs.html" import shopping_tabs %}
 
 {% block title %}Список покупок — Вкусно и экономно{% endblock %}
@@ -69,6 +70,7 @@
         {% endif %}
     </p>
     {% else %}
+    {{ strongman("Холодильник укомплектован", "Сегодня качаем силу воли: в магазин не идём.") }}
     <p data-testid="nothing-to-buy">Покупать ничего не нужно: всё есть дома.</p>
     {% endif %}
     {% if at_home %}
@@ -111,6 +113,7 @@
         });
     </script>
     {% else %}
+    {{ strongman("Эти руки готовы нести пакеты", "Осталось решить, что в них положить.") }}
     <p class="empty-state" data-testid="empty-state">Пока пусто. Откройте рецепт и нажмите «В список покупок».</p>
     {% endif %}
 {% endblock %}

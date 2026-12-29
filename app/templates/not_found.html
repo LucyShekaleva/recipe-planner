@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "_mascots.html" import granny %}
+
+{% block title %}Не найдено — Вкусно и экономно{% endblock %}
+
+{% block content %}
+    {{ granny("404. Такой страницы нет", "Вы постоянно меня удивляете. Но не в хорошем смысле.", big=true) }}
+    <p><a href="/">Вернуться к рецептам</a>, пока никто не заметил.</p>
+{% endblock %}

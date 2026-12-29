@@ -1,0 +1,14 @@
+{# Картинки с характером. Силач хвалит, бабушка не одобряет. big — крупно, на всю страницу. #}
+{% macro strongman(title, text="") %}{{ mascot("strongman.jpg", title, text, false) }}{% endmacro %}
+{% macro granny(title, text="", big=false) %}{{ mascot("granny.jpg", title, text, big) }}{% endmacro %}
+
+{# alt пустой: картинка — украшение, весь смысл в подписи рядом #}
+{% macro mascot(image, title, text, big) %}
+<div class="mascot{{ ' mascot-big' if big }}" data-testid="mascot">
+    <img src="/static/img/{{ image }}" alt="">
+    <div>
+        {% if big %}<h1 class="mascot-title">{{ title }}</h1>{% else %}<p class="mascot-title">{{ title }}</p>{% endif %}
+        {% if text %}<p class="mascot-text">{{ text }}</p>{% endif %}
+    </div>
+</div>
+{% endmacro %}

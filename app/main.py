@@ -1,8 +1,12 @@
+import mimetypes
 from collections import Counter
 from dataclasses import replace
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import (
     account_pages,
@@ -67,7 +71,7 @@ from app.schemas import (
     User,
     UserUpdate,
 )
-from app.templating import site_user, templates
+from app.templating import STATIC_DIR, site_user, templates
 
 DEFAULT_SERVINGS = 2  # ТЗ 5.6
 
@@ -92,6 +96,21 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+# Типы файлов Windows берёт из реестра, и там бывает ошибка. С nosniff браузер
+# не применит стили с неверным типом, поэтому указываем его сами.
+mimetypes.add_type("text/css", ".css")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def not_found_page(request: Request, error: StarletteHTTPException):
+    """Человеку в браузере на 404 — страница с бабушкой. API отвечает JSON, как и раньше."""
+    wants_page = "text/html" in request.headers.get("accept", "")
+    if error.status_code == 404 and wants_page and not request.url.path.startswith("/api/"):
+        return templates.TemplateResponse(request, "not_found.html", status_code=404)
+    return await http_exception_handler(request, error)
 
 
 app.include_router(account_pages.router)  # регистрация, вход и профиль на сайте

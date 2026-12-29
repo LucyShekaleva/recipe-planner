@@ -1,10 +1,22 @@
 {% extends "base.html" %}
+{% from "_mascots.html" import granny %}
 
 {% from "_errors.html" import show_errors %}
 {% from "_recipe_card.html" import recipe_card %}
 
 {% block content %}
+    {% if request.query_params %}
     <h1>Рецепты</h1>
+    {% else %}
+    <section class="hero" data-testid="hero">
+        <div class="hero-text">
+            <h1>Рецепты</h1>
+            <p class="hero-title">Сила есть. Осталось приготовить ужин</p>
+            <p>Скажите, что лежит в холодильнике, а мы посчитаем рубли и калории.</p>
+        </div>
+        <img src="/static/img/strongman.jpg" alt="">
+    </section>
+    {% endif %}
 
     <form method="get" action="/#recipes" class="filters" id="filters-form">
         <input type="hidden" name="filtered" value="1">
@@ -74,7 +86,7 @@
             </fieldset>
         </details>
         {# Выбранная вкладка не сбрасывается, когда меняют другие фильтры #}
-        <button type="submit" name="meal" value="{{ filters.meal or '' }}">Показать рецепты</button>
+        <button type="submit" class="primary" name="meal" value="{{ filters.meal or '' }}">Показать рецепты</button>
         <a href="/">Сбросить</a>
     </form>
     {{ show_errors(errors) }}
@@ -98,6 +110,7 @@
         {% endfor %}
     </ul>
     {% else %}
+    {{ granny("С такими запросами — только в ресторан", "Бабушка пересмотрела все рецепты и осталась при своём мнении.") }}
     <p class="empty-state" data-testid="empty-state">Ничего не нашлось</p>
     {% if relax %}
     <p data-testid="relax">Попробуйте изменить фильтр: {{ relax | join(" или ") }}.</p>
