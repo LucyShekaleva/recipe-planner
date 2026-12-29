@@ -18,6 +18,8 @@ from app.formatting import (
     servings_phrase,
 )
 
+STATIC_DIR = Path(__file__).parent / "static"  # стили и картинки сайта
+
 SESSION_COOKIE = "session"  # в ней браузер хранит токен вошедшего пользователя
 
 
@@ -41,6 +43,14 @@ templates = Jinja2Templates(
     directory=Path(__file__).parent / "templates",
     context_processors=[common_context],
 )
+
+
+def static_version():
+    """Время изменения стилей — в адрес файла: поправили CSS — браузер не возьмёт старый из кеша."""
+    return int((STATIC_DIR / "style.css").stat().st_mtime)
+
+
+templates.env.globals["static_version"] = static_version
 templates.env.filters["amount"] = format_amount
 templates.env.filters["rubles"] = format_rubles
 templates.env.filters["servings_phrase"] = servings_phrase

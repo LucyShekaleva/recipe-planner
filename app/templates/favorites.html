@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_mascots.html" import strongman %}
 {% from "_recipe_card.html" import recipe_card %}
 
 {% block title %}Избранное — Вкусно и экономно{% endblock %}
@@ -12,6 +13,7 @@
         {% endfor %}
     </ul>
     {% else %}
+    {{ strongman("Сердце большое, а избранного нет", "Любимое блюдо пока не нашлось. Бывает.") }}
     <p class="empty-state" data-testid="empty-state">Пока пусто. Нажмите ♡ рядом с рецептом, и он появится здесь.</p>
     <p><a href="/">Все рецепты</a></p>
     {% endif %}

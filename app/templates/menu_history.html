@@ -7,6 +7,7 @@
     <p class="hint">Меню прошлых недель — это план: стоимость и бюджет такие, какими были, когда меню составляли. Текущая и следующая недели считаются по сегодняшним ценам.</p>
 
     {% if menus %}
+    <div class="table-scroll">
     <table class="spending" data-testid="menu-history">
         <thead>
             <tr><th>Неделя</th><th>Человек</th><th>План</th><th>Бюджет</th><th>Осталось</th></tr>
@@ -23,6 +24,7 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
     {% else %}
     <p>Меню ещё не составляли. <a href="/menu">Составить меню</a></p>
     {% endif %}

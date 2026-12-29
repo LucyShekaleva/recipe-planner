@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% from "_mascots.html" import granny %}
 {% from "_errors.html" import show_errors %}
 
 {% block title %}Вход — Вкусно и экономно{% endblock %}
 
 {% block content %}
     <h1>Вход</h1>
+    {% if errors %}{{ granny("Опять забыли пароль?", "Бабушка свои пароли помнит с 1974 года.") }}{% endif %}
     {{ show_errors(errors) }}
     <form method="post" action="/login" class="account-form" data-testid="login-form">
         <label>
@@ -15,7 +17,7 @@
             Пароль
             <input type="password" name="password" required autocomplete="current-password">
         </label>
-        <button type="submit">Войти</button>
+        <button type="submit" class="primary">Войти</button>
     </form>
     <p>Ещё нет аккаунта? <a href="/register">Зарегистрироваться</a></p>
 {% endblock %}

@@ -1,0 +1,273 @@
+/* Оформление всего сайта. Цвета меняются здесь, в одном месте. */
+:root {
+    color-scheme: dark;
+    --bg: #121114;
+    --surface: #1c1a21;
+    --surface-2: #26232d;
+    --border: #37333f;
+    --text: #edeaf2;
+    --muted: #a9a3b5;
+    --violet: #b79cff;          /* ссылки и мелкие акценты */
+    --violet-soft: rgba(139, 92, 246, 0.16);
+    --gradient: linear-gradient(120deg, #6d28d9, #9333ea);
+    --good: #6fd6a0;
+    --bad: #ff8f8f;
+    --warn: #f3c26b;
+    --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+body {
+    margin: 0 auto; max-width: 960px; min-height: 100vh; padding: 0 1.25rem 2rem;
+    display: flex; flex-direction: column;
+    font: 16px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--text);
+    background: radial-gradient(900px 420px at 85% -120px, rgba(124, 58, 237, 0.28), transparent 70%) no-repeat, var(--bg);
+}
+main { flex: 1; }
+h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -0.02em; margin: 1.5rem 0 1rem; }
+h2 { font-size: 1.3rem; line-height: 1.3; margin: 2rem 0 0.75rem; }
+a { color: var(--violet); text-underline-offset: 3px; }
+a:hover { color: #d4c4ff; }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+::selection { background: #6d28d9; color: #fff; }
+
+/* Кнопки и поля */
+button, .new-product-link {
+    font: inherit; padding: 0.4rem 0.95rem; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); color: var(--text); cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+button:hover, .new-product-link:hover { border-color: var(--violet); background: #302b3a; }
+button.primary { border-color: transparent; background: var(--gradient) border-box; color: #fff; font-weight: 600; padding: 0.55rem 1.25rem; }
+button.primary:hover { filter: brightness(1.15); }
+button:disabled { opacity: 0.6; cursor: wait; }
+.new-product-link { display: inline-block; text-decoration: none; }
+input:not([type=checkbox], [type=radio], [type=file]), select, textarea {
+    font: inherit; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); color: var(--text);
+}
+input[type=number] { width: 6.5rem; }
+input[type=checkbox], input[type=radio] { accent-color: #8b5cf6; }
+textarea { display: block; width: 100%; margin-top: 0.25rem; }
+::placeholder { color: #8b8597; opacity: 1; }
+.link-button { font-size: 0.9rem; padding: 0; border: none; background: none; color: var(--violet); text-decoration: underline; }
+.link-button:hover { background: none; }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem; background: none; border: 1px solid transparent; border-radius: 8px; color: var(--bad); }
+.icon-button:hover, .icon-button:focus-visible { border-color: var(--bad); background: rgba(255, 143, 143, 0.12); }
+
+/* Шапка и подвал */
+.site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; padding: 0.9rem 0; border-bottom: 1px solid var(--border); }
+.site-nav a { padding: 0.35rem 0.7rem; border-radius: 10px; color: var(--muted); text-decoration: none; }
+.site-nav a:hover { color: var(--text); background: var(--surface-2); }
+.site-nav a[aria-current] { color: var(--text); background: var(--violet-soft); }
+.site-nav .home, .site-nav .home:hover {
+    margin-right: auto; padding-left: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(100deg, #b79cff, #e6a5ff); background-clip: text; -webkit-background-clip: text; color: transparent;
+}
+.site-nav form { margin: 0; }
+.site-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
+
+/* Обложка главной */
+.hero { position: relative; display: flex; align-items: center; min-height: 290px; margin: 1.5rem 0; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: linear-gradient(115deg, #2b1650, var(--surface) 65%); }
+.hero-text { position: relative; z-index: 1; width: 52%; padding: 2rem; }
+.hero h1 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--violet); }
+.hero-title { margin: 0 0 0.75rem; font-size: 2.1rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; }
+.hero-text p:last-child { margin: 0; color: var(--muted); }
+.hero img { position: absolute; right: 0; top: 0; width: 58%; height: 100%; object-fit: cover; object-position: 50% 45%; mask-image: linear-gradient(90deg, transparent, #000 35%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); }
+
+/* Силач хвалит, бабушка не одобряет */
+.mascot { display: flex; align-items: center; gap: 1.25rem; margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: 20px; background: linear-gradient(115deg, #2b1650, var(--surface) 60%); }
+.mascot img { flex: none; width: 170px; height: 170px; object-fit: cover; border-radius: 14px; }
+.mascot-title { margin: 0 0 0.35rem; font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+.mascot-text { margin: 0; color: var(--muted); }
+.mascot-big { margin-top: 2.5rem; padding: 1.5rem; gap: 2rem; }
+.mascot-big img { width: 340px; height: 340px; }
+.mascot-big .mascot-title { margin-top: 0; font-size: 2rem; }
+
+/* Карточки рецептов */
+.recipe-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1rem; }
+.recipe-card { display: flex; flex-direction: column; padding: 1.1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: border-color 0.15s, transform 0.15s; }
+.recipe-card:hover { border-color: #8b5cf6; transform: translateY(-2px); }
+.recipe-card h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.recipe-card h2 a { color: var(--text); text-decoration: none; }
+.recipe-card h2 a:hover { color: var(--violet); }
+.recipe-card p { margin: 0; color: var(--muted); }
+.recipe-card .cost { margin-top: 0.35rem; }
+.recipe-card .missing { color: var(--warn); }
+.recipe-meta { color: var(--muted); }
+.recipe-photo { max-width: 100%; border-radius: var(--radius); }
+.card-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.card-title h1 { margin: 0 0 0.5rem; }
+.filters button.primary { margin-right: 0.75rem; }
+.favorite-form { margin: 0; }
+.favorite-form button { border: none; background: none; color: #e58cff; font-size: 1.6rem; line-height: 1; padding: 0.25rem; }
+.recipe-card .favorite-form button { margin: -0.3rem -0.3rem 0 0; }
+.recipe-card .cost, .cost { color: var(--violet); font-weight: 700; }
+.ingredient-cost { color: var(--muted); margin-left: 0.5rem; }
+.over-budget, .ingredient-cost.over-budget { color: var(--bad); }
+.under-budget { color: var(--good); }
+.empty-state { color: var(--muted); font-size: 1.1rem; }
+.hint { color: var(--muted); font-size: 0.9rem; }
+ol li::marker { color: var(--violet); font-weight: 700; }
+ol li { margin-bottom: 0.4rem; }
+
+/* Фильтры и блоки */
+.filters { margin-bottom: 1.5rem; }
+fieldset, .more-filters, .recipe-group, .budget { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 0.85rem 1rem; }
+fieldset { min-width: 0; margin: 0 0 0.85rem; }
+legend { padding: 0 0.4rem; color: var(--violet); font-weight: 600; }
+.more-filters fieldset { background: none; }
+.filters label { display: inline-block; margin: 0.25rem 0.75rem 0.25rem 0; }
+.more-filters { margin: 0 0 0.85rem; }
+.more-filters[open] > summary { margin-bottom: 0.85rem; }
+summary { cursor: pointer; }
+summary::marker { color: var(--violet); }
+.budget p { margin: 0.25rem 0; }
+.budget-periods a { margin-left: 0.5rem; }
+.budget-periods a[aria-current] { color: inherit; font-weight: bold; text-decoration: none; }
+.cook-form { margin: 1rem 0; }
+.product-section { margin: 0.5rem 0; }
+.product-section-title { font-weight: 600; margin: 0.85rem 0 0.25rem; }
+.recipe-group { margin-bottom: 0.5rem; }
+.recipe-group summary { font-weight: 600; }
+.recipe-group li { margin: 0.4rem 0; }
+.owner-actions { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+
+/* Вкладки */
+.meal-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.meal-tabs button, .meal-tabs a, .meal-tabs strong { padding: 0.4rem 0.95rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-weight: normal; text-decoration: none; }
+.meal-tabs button:hover, .meal-tabs a:hover { border-color: var(--violet); }
+.meal-tabs button[aria-pressed], .meal-tabs strong { border-color: transparent; background: var(--gradient) border-box; color: #fff; }
+
+/* Таблицы */
+.spending { width: 100%; border-collapse: collapse; }
+.spending th, .spending td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
+.spending th { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.spending td { font-variant-numeric: tabular-nums; }
+.spending tbody tr:hover { background: rgba(139, 92, 246, 0.07); }
+.spending form { margin: 0; }
+.chart-scroll, .table-scroll { overflow-x: auto; }
+.menu-day td:first-child { width: 6.5rem; color: var(--muted); }
+.menu-day td:nth-child(3) { width: 6rem; }
+.menu-day td:last-child { width: 8rem; }
+.menu-day .dish-cooked td { background: rgba(111, 214, 160, 0.08); }
+.menu-day td form + form { margin-top: 0.35rem; }
+.menu-day button { font-size: 0.9rem; padding: 0.2rem 0.65rem; }
+.menu-day .link-button { padding: 0; }
+.cooked-mark { color: var(--good); font-size: 0.9rem; white-space: nowrap; }
+.cook-button { border-color: var(--good); background: none; color: var(--good); }
+.cook-button:hover, .cook-button:focus-visible { background: var(--good); color: #10251a; border-color: var(--good); }
+
+/* Формы */
+.ingredient-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+.ingredient-row input[name=ingredient_name] { flex: 1; min-width: 0; }
+.ingredient-row input[name=ingredient_amount] { width: 6rem; }
+.account-form label { display: block; margin-bottom: 1rem; }
+.account-form input:not([type=checkbox], [type=radio]) { display: block; width: 100%; max-width: 360px; margin-top: 0.25rem; }
+.account-form small { color: var(--muted); }
+.errors { color: var(--bad); border: 1px solid var(--bad); border-radius: var(--radius); background: rgba(255, 143, 143, 0.08); padding: 0.75rem 0.75rem 0.75rem 2rem; }
+.saved { color: var(--good); border: 1px solid var(--good); border-radius: var(--radius); background: rgba(111, 214, 160, 0.08); padding: 0.75rem 1rem; }
+.unknown-prices-note, .analytics-hints { border: 1px solid #7a6233; background: rgba(243, 194, 107, 0.08); border-radius: var(--radius); padding: 0.5rem 1rem; margin: 1rem 0; }
+.unknown-prices-note p { margin: 0.35rem 0; }
+
+/* Список покупок: «Записать покупку» — отдельной строкой под продуктом */
+.shopping-list { list-style: none; padding: 0; }
+.shopping-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+.shopping-list li > label { flex: 1; }
+.shopping-list input:checked + span { text-decoration: line-through; color: var(--muted); }
+.record-purchase { flex-basis: 100%; margin-top: 0.3rem; font-size: 0.9rem; }
+.record-purchase summary { color: var(--violet); width: fit-content; }
+.record-purchase[open] summary { margin-bottom: 0.4rem; }
+.record-purchase input, .record-purchase select, .record-purchase button { padding: 0.2rem 0.5rem; }
+.record-purchase input { width: 5rem; }
+
+/* «Мои цены»: продукт — блок, форма под названием в одну строку */
+.price-list { list-style: none; padding: 0; margin: 0; }
+.price-item { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+.price-item:target { background: var(--violet-soft); }
+.price-item-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; }
+.price-item-name { font-weight: 600; }
+.price-item-delete { margin: 0 0 0 auto; }
+.price-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; }
+.price-form .over-budget { flex-basis: 100%; margin: 0; }
+.price-form .price-input { width: 5.5rem; }
+.price-form .weight-input { width: 4rem; }
+.price-form select { width: 12rem; }
+.price-form .piece-weight { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.price-form button { margin-left: auto; }
+.row-actions { display: flex; align-items: center; gap: 0.5rem; }
+
+/* «Мои покупки»: подписи над полями, поля в две строки */
+.purchase-form .form-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-bottom: 0.75rem; }
+.purchase-form .field { display: flex; flex-direction: column; gap: 0.25rem; }
+.purchase-form .field-wide { flex: 1; min-width: 14rem; }
+.purchase-form .amount-unit { display: flex; gap: 0.4rem; }
+.purchase-form #purchase-amount { width: 6rem; }
+.purchase-form input[name=paid] { width: 9.5rem; }
+.purchase-form .product-facts input { width: 7rem; }
+.purchase-form .field-actions { flex-direction: row; align-items: center; gap: 0.75rem; }
+
+/* Графики: цвета рядов проверены на тёмном фоне и для дальтоников */
+:root { --series-1: #8b5cf6; --series-2: #e0662c; --series-3: #12a383; }
+.analytics-chart { margin: 1rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.analytics-chart svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.analytics-chart .bar.series-1 { fill: var(--series-1); }
+.analytics-chart .bar.series-2 { fill: var(--series-2); }
+.analytics-chart .bar.series-3 { fill: var(--series-3); }
+.analytics-chart .grid { stroke: var(--border); stroke-width: 1; }
+.analytics-chart .baseline { stroke: #6d6779; stroke-width: 1; }
+.analytics-chart .axis { fill: var(--muted); font-size: 11px; }
+.analytics-chart .axis.current { fill: var(--text); font-weight: bold; }
+.analytics-chart .budget-line { fill: none; stroke: var(--text); stroke-width: 2; stroke-dasharray: 6 4; }
+.analytics-chart .hit { fill: transparent; }
+.analytics-chart .bar-group:hover .hit { fill: rgba(255, 255, 255, 0.05); }
+.analytics-chart .price-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
+.analytics-chart .price-area { fill: var(--series-1); opacity: 0.12; }
+.analytics-chart .price-last, .analytics-chart .hover-dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
+.analytics-chart .purchase-dot { fill: var(--series-2); stroke: var(--surface); stroke-width: 2; }
+.analytics-chart .hover-rule, .analytics-chart .hover-dot { visibility: hidden; }
+.analytics-chart .hover-rule { stroke: #6d6779; stroke-width: 1; }
+.analytics-chart .hover-week:hover .hover-rule, .analytics-chart .hover-week:hover .hover-dot { visibility: visible; }
+.chart-legend { list-style: none; padding: 0; margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.9rem; }
+.chart-legend li { display: flex; align-items: center; gap: 0.35rem; }
+.chart-legend .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.chart-legend .swatch.series-1 { background: var(--series-1); }
+.chart-legend .swatch.series-2 { background: var(--series-2); }
+.chart-legend .swatch.series-3 { background: var(--series-3); }
+.chart-legend .swatch-budget { height: 0; border-top: 2px dashed var(--text); border-radius: 0; width: 18px; }
+.chart-legend .swatch-line { width: 18px; height: 0; border-top: 2px solid var(--series-1); display: inline-block; }
+.chart-legend .swatch-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--series-2); display: inline-block; }
+.analytics-table td, .products-table td { white-space: nowrap; }
+.share-bar { display: inline-block; height: 8px; max-width: 6rem; background: var(--series-1); border-radius: 0 4px 4px 0; vertical-align: middle; }
+.sparkline { width: 96px; height: 24px; display: block; }
+.sparkline polyline { fill: none; stroke: var(--violet); stroke-width: 1.5; }
+
+/* Цены продуктов: подорожание — красным, подешевление — зелёным */
+.price-up { color: var(--bad); }
+.price-down { color: var(--good); }
+.price-stats { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0; }
+.price-stats > div { display: flex; flex-direction: column; gap: 0.15rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 0.6rem 1rem; min-width: 7rem; }
+.price-stats strong { font-size: 1.3rem; }
+.price-stats .price-range { font-size: 1rem; }
+.price-table summary { color: var(--violet); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Телефон */
+@media (max-width: 640px) {
+    body { padding: 0 1rem 1.5rem; }
+    h1 { font-size: 1.6rem; }
+    .site-nav .home { flex-basis: 100%; }
+    .site-nav a { padding: 0.3rem 0.5rem; }
+    .hero { flex-direction: column-reverse; align-items: stretch; }
+    .hero-text { width: auto; padding: 0 1.25rem 1.25rem; }
+    .hero-title { font-size: 1.6rem; }
+    .hero img { position: static; width: 100%; height: 210px; mask-image: linear-gradient(#000 65%, transparent); -webkit-mask-image: linear-gradient(#000 65%, transparent); }
+    .mascot { gap: 0.9rem; padding: 0.8rem; }
+    .mascot img { width: 110px; height: 110px; }
+    .mascot-title { font-size: 1.1rem; }
+    .mascot-big { flex-direction: column; align-items: flex-start; }
+    .mascot-big img { width: 100%; height: auto; }
+    .menu-day td:first-child { width: 4.5rem; }
+    .menu-day td:nth-child(3) { width: 4.5rem; }
+    .menu-day td:last-child { width: 6.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
