@@ -109,6 +109,8 @@ recipe-planner/
 ├── docs/                 документация
 ├── scripts/
 │   └── load_price_history.py  скачать историю цен заново
+├── Dockerfile            как собрать образ для Docker
+├── .dockerignore         что не класть в образ
 ├── pytest.ini            настройки pytest
 └── requirements.txt      список библиотек с версиями
 ```
@@ -133,6 +135,7 @@ recipe-planner/
 
 - [Windows](#windows)
 - [Mac](#mac)
+- [Docker](#docker) — Python и библиотеки ставить не нужно
 
 ### Windows
 
@@ -205,6 +208,47 @@ python3 -m venv .venv
 ```
 
 Остановить сервер — `Ctrl+C` (именно Control, не Command).
+
+### Docker
+
+Python и библиотеки на компьютер ставить не нужно: они будут внутри контейнера. Нужны Git
+и [Docker Desktop](https://www.docker.com/products/docker-desktop/), Docker Desktop должен быть запущен. Команды
+одинаковые для Windows и Mac.
+
+**1. Скачать проект и зайти в его папку:**
+
+```
+git clone https://github.com/LucyShekaleva/recipe-planner.git
+cd recipe-planner
+```
+
+**2. Собрать образ** (точка в конце обязательна):
+
+```
+docker build -t recipe-planner .
+```
+
+**3. Создать контейнер и запустить сайт:**
+
+```
+docker run --name recipe-site -p 8000:8000 -v recipe-db:/code/db recipe-planner
+```
+
+Остановить сайт — `Ctrl+C`. Дальше — [открыть в браузере](#открыть-в-браузере).
+
+| Что сделать                  | Команда                    |
+|------------------------------|----------------------------|
+| Запустить снова, в фоне      | `docker start recipe-site` |
+| Остановить                   | `docker stop recipe-site`  |
+| Посмотреть, что пишет сервер | `docker logs recipe-site`  |
+
+**После изменений в коде** останови сайт, удали контейнер командой `docker rm recipe-site` и повтори шаги 2 и 3.
+
+**База** в Docker своя, `data/recipes.db` она не трогает. Она лежит в томе `recipe-db` и не пропадает вместе с
+контейнером. Команда `docker volume rm recipe-db` удаляет том со всеми пользователями и покупками.
+
+Путь к файлу базы задаёт переменная `RECIPES_DB`, в `Dockerfile` она уже указана. Без этой переменной сайт берёт
+`data/recipes.db`.
 
 ### Открыть в браузере
 
