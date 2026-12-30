@@ -230,6 +230,8 @@ docker build -t recipe-planner .
 
 **3. Создать контейнер и запустить сайт:**
 
+> **Важно:** создавай контейнер командой ниже, а не кнопкой **Run** в Docker Desktop. Кнопка сама не подключает порт и том с базой: контейнер запустится, но сайт не откроется.
+
 ```
 docker run --name recipe-site -p 8000:8000 -v recipe-db:/code/db recipe-planner
 ```
