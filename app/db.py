@@ -5,6 +5,7 @@
 Чтобы пересоздать базу с нуля, достаточно удалить этот файл.
 """
 
+import os
 import json
 import sqlite3
 from datetime import date
@@ -12,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 DATA_DIR = Path(__file__).parent.parent / "data"
-DB_FILE = DATA_DIR / "recipes.db"
+DB_FILE = Path(os.environ.get("RECIPES_DB", DATA_DIR / "recipes.db"))
 SEED_FILE = DATA_DIR / "recipes.json"  # начальные данные
 PRICES_FILE = DATA_DIR / "prices.json"  # цены продуктов
 HISTORY_FILE = DATA_DIR / "price_history.json"  # история цен Росстата по неделям
